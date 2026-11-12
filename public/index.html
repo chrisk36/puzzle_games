@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEAVY 13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07050a;--panel:#110c13;--edge:#3b2630;--bone:#d9cdb8;--dim:#8a7a74;--blood:#c1121f;
+  --red:#d0273a;--blue:#3b6fe0;--green:#35a455}
+*{box-sizing:border-box}
+html{image-rendering:pixelated}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--bone);font:22px/1.15 VT323,ui-monospace,monospace;
+  background-image:radial-gradient(ellipse at 50% -10%,#3a0a12 0,transparent 60%)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 160px 40px #000}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 2px,transparent 2px 4px)}
+h1,h2,h3,button,input,.px{font-family:"Press Start 2P",ui-monospace,monospace}
+#app{max-width:920px;margin:0 auto;padding:14px 12px 60px}
+h1.title{font-size:clamp(30px,9vw,64px);text-align:center;margin:8vh 0 8px;color:var(--blood);
+  text-shadow:4px 4px 0 #000,-2px 0 0 #5a0810;animation:flick 5s infinite steps(1)}
+h1.title span{color:var(--bone);margin-left:.3em}
+@keyframes flick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.4}49%{opacity:1}73%{opacity:.7}74%{opacity:1}}
+.tag{text-align:center;color:var(--dim);margin:0 0 28px}
+h2{font-size:12px;color:var(--dim);margin:0 0 10px;letter-spacing:1px}
+.panel{background:var(--panel);border:4px solid var(--edge);box-shadow:4px 4px 0 #000;padding:12px;margin:12px 0}
+.center{text-align:center}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.spread{justify-content:space-between}
+button{font-size:11px;line-height:1.3;color:var(--bone);background:#241620;border:0;padding:12px;margin:3px;cursor:pointer;
+  text-transform:uppercase;box-shadow:0 0 0 3px #000,inset -3px -3px 0 #120a10,inset 3px 3px 0 #40283a}
+button:hover:not(:disabled){filter:brightness(1.3)}
+button:active:not(:disabled){transform:translate(2px,2px)}
+button:disabled{opacity:.3;cursor:not-allowed}
+button.go{background:var(--blood);box-shadow:0 0 0 3px #000,inset -3px -3px 0 #6d0a12,inset 3px 3px 0 #ef4050}
+button.sel{box-shadow:0 0 0 3px var(--bone),inset -3px -3px 0 rgba(0,0,0,.4)}
+button.sm{font-size:8px;padding:7px}
+input{font-size:14px;width:100%;max-width:320px;padding:12px;margin:6px 0;background:#000;color:var(--bone);
+  border:4px solid var(--edge);text-transform:uppercase;text-align:center}
+input:focus{outline:0;border-color:var(--blood)}
+.red{background:var(--red)}.blue{background:var(--blue)}.green{background:var(--green)}
+.rainbow{background:linear-gradient(90deg,var(--red) 0 33%,var(--green) 33% 66%,var(--blue) 66%)}
+button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
+.chip{display:inline-block;width:14px;height:14px;box-shadow:0 0 0 2px #000;vertical-align:-1px;margin:0 3px}
+.card{display:inline-block;min-width:22px;text-align:center;background:var(--bone);color:#000;box-shadow:0 0 0 2px #000;padding:0 4px;margin:0 3px}
+.card.back{background:#3b2630;color:var(--dim)}#clock.low{color:#ff4a5a}
+.dim{color:var(--dim)}.bad{color:#ff4a5a}.code{font-size:32px;color:var(--blood);letter-spacing:6px;text-shadow:3px 3px 0 #000}
+.top{font-size:10px}
+/* scales */
+.scales{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scale{background:var(--panel);border:4px solid var(--edge);box-shadow:4px 4px 0 #000;padding:8px 6px;text-align:center;display:flex;flex-direction:column}
+.scale.live{border-color:var(--bone);animation:pulse 1s infinite steps(2)}
+@keyframes pulse{50%{border-color:var(--blood)}}
+.scale h3{font-size:10px;margin:0 0 6px}
+.scale.s-red h3{color:var(--red)}.scale.s-blue h3{color:var(--blue)}.scale.s-green h3{color:var(--green)}
+.total{font-size:20px}.total.hot{color:#ff4a5a;animation:flick 1s infinite steps(1)}
+.pips{display:flex;gap:2px;justify-content:center;margin:6px 0}
+.pips i{width:calc((100% - 24px)/13);max-width:10px;aspect-ratio:1;background:#2a1c24}
+.pile{flex:1;display:flex;flex-direction:column-reverse;gap:3px;min-height:150px;padding:0 6px}
+.w{display:flex;justify-content:space-between;gap:4px;color:#000;padding:1px 6px;font-size:20px;
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.25);overflow:hidden;white-space:nowrap}
+.w i{font-style:normal;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.pan{height:6px;background:var(--bone);margin-top:3px}
+.stand{width:8px;height:14px;background:var(--dim);margin:0 auto}
+.base{height:6px;width:60%;background:var(--dim);margin:0 auto 6px}
+.scale button{margin:4px 0 0;width:100%}
+/* players */
+.pl{display:flex;align-items:center;gap:8px;padding:5px 6px;border-bottom:2px dashed #241822;flex-wrap:wrap}
+.pl:last-child{border:0}
+.pl.cur{background:#2a0c12;box-shadow:inset 4px 0 0 var(--blood)}
+.pl.away{opacity:.55}
+.pl .nm{flex:1;min-width:90px}
+.pl .sc{min-width:44px;text-align:right;font-size:26px}
+.mark{color:#f0c040}
+.mini{font-size:16px;color:var(--dim);width:100%}
+.mini .chip{width:8px;height:8px;margin:0 1px;box-shadow:0 0 0 1px #000}
+.order{font-size:20px}
+.order b{color:var(--bone);font-weight:400}.order .now{color:#ff4a5a}
+.log{max-height:220px;overflow:auto;font-size:19px}
+.log div{padding:2px 0;border-bottom:1px solid #1c1319}
+.log .round{color:var(--dim)}.log .break{color:#ff4a5a}
+details summary{cursor:pointer;color:var(--dim)}
+details li{margin:4px 0}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--blood);color:#fff;padding:10px 16px;
+  box-shadow:4px 4px 0 #000;z-index:20;display:none;max-width:90vw;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:520px){body{font-size:20px}.pile{min-height:120px;padding:0}.w{font-size:17px;padding:1px 3px}button{padding:10px 8px;font-size:9px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="alert"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COLORS = ['red', 'blue', 'green'];
+const TOKENS = ['red', 'blue', 'green', 'rainbow'];
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+
+let S = null, es = null, sess = null, selTok = null, selCard = null, lastRound = -1, homeMsg = '', skew = 0;
+try { sess = JSON.parse(store.get('heavy13')); } catch {}
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 3000); }
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  return j;
+}
+function send(type, extra) { post('/api/action', { code: sess.code, pid: sess.pid, type, ...extra }).catch((e) => toast(e.message)); }
+function leave(msg) { if (es) es.close(); es = null; S = null; sess = null; store.set('heavy13', null); homeMsg = msg || ''; render(); }
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/api/events?code=${sess.code}&pid=${sess.pid}`);
+  es.onmessage = (e) => { S = JSON.parse(e.data); skew = S.now - Date.now(); render(); };
+  es.onerror = () => { if (es && es.readyState === 2) leave('That room no longer exists.'); };
+}
+
+const P = (id) => S.players.find((p) => p.id === id) || { name: '?' };
+const chip = (t) => `<span class="chip ${t}" title="${t}"></span>`;
+const card = (n) => `<span class="card">${n}</span>`;
+const sum = (pile) => pile.reduce((s, w) => s + w.v, 0);
+
+function home() {
+  const hash = location.hash.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
+  return `<h1 class="title">HEAVY<span>13</span></h1><p class="tag">three scales. thirteen breaks them.</p>
+  <div class="panel center">
+    ${homeMsg ? `<p class="bad">${esc(homeMsg)}</p>` : ''}
+    <input id="name" maxlength="12" placeholder="Your name" value="${esc(store.get('heavy13name') || '')}" aria-label="Your name"><br>
+    <button class="go" data-act="create">Create room</button>
+    <p class="dim">— or join one —</p>
+    <input id="code" maxlength="4" placeholder="Code" value="${hash}" aria-label="Room code"><br>
+    <button data-act="join">Join room</button>
+  </div>${rules()}`;
+}
+
+function rules() {
+  return `<details class="panel"><summary>How to play</summary><ul>
+  <li>Three scales: red, blue, green. Everyone holds 7 tokens (2 red, 2 blue, 2 green, 1 rainbow) and cards 0–6.</li>
+  <li>Each round everyone has 1 minute to secretly lock in one token and one card. The token picks the scale, the card is the weight. Rainbow lets you pick any scale on your turn.</li>
+  <li>Tokens flip face-up first, then the weights. Nobody can see what you have left in hand.</li>
+  <li>Each turn lasts 90 seconds. Run out and your weight is dropped for you.</li>
+  <li>Order: rainbows first, then heavier weights first. Ties go clockwise from the Priority marker <span class="mark">◆</span>.</li>
+  <li>If your weight takes a scale to 13 or more, every other weight on it is cleared and you lose 1 point per weight cleared. Your weight stays.</li>
+  <li>On your turn you may pass once. Passers go after everyone else; the first to pass goes last.</li>
+  <li>14 rounds, fresh hand after round 7. The bottom third on points loses.</li></ul></details>`;
+}
+
+function topbar() {
+  return `<div class="row spread px top"><span><span class="bad">HEAVY 13</span> · ROOM ${S.code}</span>
+  <span>${S.phase === 'lobby' ? 'LOBBY' : S.phase === 'over' ? 'GAME OVER' : `ROUND ${S.round}/${S.totalRounds} · <span id="clock"></span>`}</span>
+  <button class="sm" data-act="leave">Leave</button></div>`;
+}
+
+function lobby() {
+  const n = S.players.filter((p) => p.connected).length;
+  return `${topbar()}<div class="panel center"><h2>ROOM CODE</h2><div class="px code">${S.code}</div>
+    <p class="dim">Friends join with this code.</p><button class="sm" data-act="copy">Copy invite link</button></div>
+  <div class="panel"><h2>PLAYERS (${S.players.length}) — seated clockwise in this order</h2>
+    ${S.players.map((p) => `<div class="pl ${p.connected ? '' : 'away'}"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}${p.id === S.hostId ? ' <span class="dim">· host</span>' : ''}</span><span class="dim">${p.connected ? '' : 'away'}</span></div>`).join('')}
+  </div>
+  <div class="panel center">${S.canHost
+    ? `<button data-act="setting">Priority marker: ${S.settings.rotatePriority ? 'moves clockwise each round' : 'stays put'}</button><br>
+       <button class="go" data-act="start" ${n < 2 ? 'disabled' : ''}>Start game</button>${n < 2 ? '<p class="dim">Need at least 2 players.</p>' : ''}`
+    : `<p class="dim">Waiting for the host to start…</p><p class="dim">Priority marker ${S.settings.rotatePriority ? 'moves clockwise each round' : 'stays put'}.</p>`}</div>${rules()}`;
+}
+
+function scaleHtml(c, me) {
+  const pile = S.scales[c], total = sum(pile);
+  const myTurn = S.phase === 'resolve' && S.current === S.you && me && me.play;
+  const can = myTurn && (me.play.token === 'rainbow' || me.play.token === c);
+  let btn = '';
+  if (can) {
+    const after = total + me.play.card;
+    btn = after >= 13 ? `<button class="go" data-act="place" data-v="${c}">Break −${pile.length}</button>`
+                      : `<button class="${c}" data-act="place" data-v="${c}">Drop → ${after}</button>`;
+  }
+  let pips = '';
+  for (let i = 0; i < 13; i++) pips += `<i ${i < total ? `class="${c}"` : ''}></i>`;
+  return `<div class="scale s-${c} ${can ? 'live' : ''}"><h3>${c.toUpperCase()}</h3>
+    <div class="total ${total >= 9 ? 'hot' : ''}">${total}<span class="dim">/13</span></div><div class="pips">${pips}</div>
+    <div class="pile">${pile.map((w) => `<div class="w ${c}"><b>${w.v}</b><i>${esc(P(w.by).name)}</i></div>`).join('')}</div>
+    <div class="pan"></div><div class="stand"></div><div class="base"></div>
+    <div class="dim">${pile.length} weight${pile.length === 1 ? '' : 's'}</div>${btn}</div>`;
+}
+
+function playerRow(p) {
+  let st = '';
+  if (S.phase === 'choose') st = p.locked ? 'READY' : '<span class="dim">choosing…</span>';
+  if (S.phase === 'tokens' && p.play) st = chip(p.play.token) + '<span class="card back">?</span>';
+  if (S.phase === 'resolve' && p.play) {
+    st = chip(p.play.token) + card(p.play.card) + ' ' +
+      (p.placed ? '<span class="dim">placed</span>' : p.id === S.current ? '<span class="bad">◄ TURN</span>' : p.passed ? '<span class="dim">passed</span>' : '');
+  }
+  if (!p.connected) st += ' <span class="dim">away</span>';
+  return `<div class="pl ${p.id === S.current ? 'cur' : ''} ${p.connected ? '' : 'away'}">
+    <span class="mark" title="Priority marker">${p.id === S.priority ? '◆' : '&nbsp;'}</span>
+    <span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span><span>${st}</span>
+    <span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`;
+}
+
+function actionPanel(me) {
+  if (!me) return '';
+  if (S.phase === 'choose') {
+    if (me.locked) {
+      const wait = S.players.filter((p) => !p.locked).map((p) => esc(p.name)).join(', ');
+      return `<div class="panel center"><h2>LOCKED IN</h2><p>${chip(me.play.token)} ${me.play.token.toUpperCase()} ${card(me.play.card)}</p>
+        <p class="dim">Waiting for ${wait}…</p><button class="sm" data-act="unplay">Change</button></div>`;
+    }
+    return `<div class="panel center"><h2>CHOOSE A TOKEN</h2>
+      ${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t} ×${me.tokens[t]}</button>`).join('')}
+      <h2 style="margin-top:14px">CHOOSE A WEIGHT</h2>
+      ${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="${selCard === n ? 'sel' : ''}" data-act="card" data-v="${n}" ${me.cards.includes(n) ? '' : 'disabled'}>${n}</button>`).join('')}
+      <br><button class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
+      <p class="dim">If the clock runs out before you lock in, a random token and weight are played for you.</p></div>`;
+  }
+  if (S.phase === 'tokens') {
+    return `<div class="panel center"><h2 class="bad">TOKENS REVEALED</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p class="dim">The weights flip in a moment…</p></div>`;
+  }
+  const order = [S.current, ...S.queue, ...[...S.passStack].reverse()].filter(Boolean);
+  const strip = `<p class="order dim">Order: ${order.map((id, i) => `<b class="${i ? '' : 'now'}">${esc(P(id).name)}</b>`).join(' → ')}</p>`;
+  if (S.current === S.you) {
+    const rb = me.play.token === 'rainbow';
+    return `<div class="panel center"><h2 class="bad">YOUR TURN</h2>
+      <p>You hold ${chip(me.play.token)} ${card(me.play.card)}. ${rb ? 'Pick any scale above.' : `Drop it on ${me.play.token.toUpperCase()} above`}${me.passed ? '.' : ', or pass to go later.'}</p>
+      ${me.passed ? '' : '<button data-act="pass">Pass</button>'}${strip}</div>`;
+  }
+  return `<div class="panel center"><p>Waiting for <span class="bad">${esc(P(S.current).name)}</span>…</p>${strip}</div>`;
+}
+
+function logHtml() {
+  return `<div class="panel"><h2>LOG</h2><div class="log">${[...S.log].reverse().map((l) => `<div class="${l.k}">${esc(l.t)}</div>`).join('')}</div></div>`;
+}
+
+function game() {
+  const me = S.players.find((p) => p.id === S.you);
+  return `${topbar()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
+    ${actionPanel(me)}
+    <div class="panel"><h2>PLAYERS — clockwise · <span class="mark">◆</span> priority</h2>${S.players.map(playerRow).join('')}</div>
+    ${logHtml()}${rules()}`;
+}
+
+function over() {
+  const rank = [...S.players].sort((a, b) => b.score - a.score);
+  return `${topbar()}<h1 class="title" style="margin-top:4vh;font-size:clamp(22px,7vw,44px)">GAME OVER</h1>
+    <div class="panel"><h2>FINAL WEIGHT OF GUILT</h2>
+    ${rank.map((p) => `<div class="pl"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span>
+      <span>${S.losers.includes(p.id) ? '<span class="bad">☠ CRUSHED</span>' : 'survives'}</span><span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`).join('')}
+    ${S.losers.length ? '' : '<p class="dim center">A perfect tie. Nobody is crushed.</p>'}</div>
+    <div class="panel center">${S.canHost ? '<button class="go" data-act="lobby">Back to lobby</button>' : '<p class="dim">Waiting for the host…</p>'}</div>${logHtml()}`;
+}
+
+function render() {
+  if (!S) { $('#app').innerHTML = home(); return; }
+  const key = S.phase + S.round;
+  if (key !== lastRound) { lastRound = key; selTok = selCard = null; }
+  const log = $('.log'), top = log ? log.scrollTop : 0;
+  $('#app').innerHTML = S.phase === 'lobby' ? lobby() : S.phase === 'over' ? over() : game();
+  if ($('.log')) $('.log').scrollTop = top;
+}
+
+async function enter(kind) {
+  const name = $('#name').value.trim(), code = $('#code').value.trim().toUpperCase();
+  if (!name) return toast('Enter a name');
+  if (kind === 'join' && code.length !== 4) return toast('Enter the 4-letter code');
+  store.set('heavy13name', name);
+  try {
+    const r = await post('/api/' + kind, { name, code });
+    sess = { code: r.code, pid: r.pid };
+    store.set('heavy13', JSON.stringify(sess));
+    history.replaceState(null, '', '#' + r.code);
+    connect();
+  } catch (e) { toast(e.message); }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === 'create' || a === 'join') enter(a);
+  else if (a === 'leave') { history.replaceState(null, '', location.pathname); leave(); }
+  else if (a === 'copy') { const link = location.origin + '/#' + S.code; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copied'), () => toast(link)); }
+  else if (a === 'tok') { selTok = v; render(); }
+  else if (a === 'card') { selCard = +v; render(); }
+  else if (a === 'lock') send('play', { token: selTok, card: selCard });
+  else send(a, { v });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !S && e.target.id) enter(e.target.id === 'code' ? 'join' : 'create'); });
+
+setInterval(() => {
+  const el = $('#clock');
+  if (!el || !S || !S.deadline) return;
+  const s = Math.max(0, Math.ceil((S.deadline - (Date.now() + skew)) / 1000));
+  el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  el.className = s <= 10 ? 'low' : '';
+}, 250);
+
+render();
+if (sess && sess.code && sess.pid) connect();
+</script>
+</body>
+</html>
