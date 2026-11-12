@@ -15,6 +15,7 @@ const MAX_PLAYERS = 12;
 const CHOOSE_MS = 1000 * Number(process.env.CHOOSE_SECONDS || 150);        // think + lock in token and card
 const FLIP_MS = 1000 * Number(process.env.FLIP_SECONDS || 4);              // tokens face-up before weights flip
 const STUDY_MS = 1000 * Number(process.env.STUDY_SECONDS || 90);           // everything face-up before turns start
+const HURRY_FLOOR_MS = 1000 * Number(process.env.HURRY_FLOOR_SECONDS || 15); // time left for holdouts after a Hurry press
 const TURN_MS = 1000 * Number(process.env.TURN_SECONDS || 30);             // a turn when you can still pass
 const NO_PASS_TURN_MS = 1000 * Number(process.env.NO_PASS_TURN_SECONDS || 5); // a turn when your pass is used up
 const games = new Map();
@@ -79,6 +80,7 @@ function beginChoose(g) {
   for (const p of g.players) { p.play = null; p.placed = p.passed = false; }
   g.phase = 'choose';
   g.current = null;
+  g.hurry = [];
   log(g, `Round ${g.round}`, 'round');
   // Out of time: anyone who has not locked in gets a random token and card.
   setTimer(g, CHOOSE_MS, () => {
@@ -108,14 +110,41 @@ function reveal(g) {
     .map((x) => x.p.id);
   g.queue = order;
   g.passStack = [];
+  g.done = [];
   // Stage 1: tokens face-up, weights hidden. Stage 2: weights flip, everyone studies the board.
   // Stage 3: turns begin.
   g.phase = 'tokens';
   g.current = null;
   setTimer(g, FLIP_MS, () => {
     g.phase = 'study';
-    setTimer(g, STUDY_MS, () => { g.phase = 'resolve'; advance(g); });
+    g.hurry = [];
+    g.studyStart = Date.now();
+    setTimer(g, STUDY_MS, () => startTurns(g));
   });
+}
+
+function startTurns(g) {
+  g.phase = 'resolve';
+  advance(g);
+}
+
+// Hurry vote during the study phase. The study time shrinks in proportion to the share of
+// players hurrying (half the table hurrying = half the study time), but anyone who has not
+// hurried always keeps at least HURRY_FLOOR_MS after the latest press. Everyone hurrying
+// starts turns right away.
+function hurry(g, p) {
+  if (g.hurry.includes(p.id)) fail('You already hurried');
+  g.hurry.push(p.id);
+  const live = g.players.filter((x) => x.conns > 0);
+  const h = live.filter((x) => g.hurry.includes(x.id)).length;
+  if (h >= live.length) {
+    log(g, 'Everyone hurried. Turns begin.');
+    return startTurns(g);
+  }
+  log(g, `${p.name} hurries (${h}/${live.length})`);
+  const now = Date.now();
+  const target = Math.max(g.studyStart + STUDY_MS * (1 - h / live.length), now + HURRY_FLOOR_MS);
+  if (target < g.deadline) setTimer(g, target - now, () => startTurns(g));
 }
 
 function advance(g) {
@@ -151,6 +180,7 @@ function place(g, p, scale) {
     msg += `. THE SCALE BREAKS — ${n} weight${n === 1 ? '' : 's'} cleared, ${p.name} takes -${n}`;
   }
   p.placed = true;
+  g.done.push(p.id);
   log(g, msg, total >= LIMIT ? 'break' : '');
   advance(g);
 }
@@ -222,6 +252,9 @@ function act(g, p, a) {
     case 'place':
       if (g.phase !== 'resolve' || g.current !== p.id) fail('Not your turn');
       return place(g, p, a.v);
+    case 'hurry':
+      if (g.phase !== 'study') fail('Nothing to hurry');
+      return hurry(g, p);
     case 'pass':
       if (g.phase !== 'resolve' || g.current !== p.id) fail('Not your turn');
       return pass(g, p);
@@ -240,6 +273,7 @@ function view(g, pid) {
     priority: g.players[g.priority] ? g.players[g.priority].id : null,
     scales: g.scales,
     current: g.current, queue: cardsUp ? g.queue : [], passStack: g.passStack,
+    done: cardsUp ? g.done : [], hurry: g.hurry,
     now: Date.now(), deadline: g.deadline || null,
     losers: g.losers, standings: g.standings, log: g.log.slice(-60),
     players: g.players.map((p) => ({
@@ -303,7 +337,7 @@ const server = http.createServer(async (req, res) => {
       const g = {
         code: newCode(), phase: 'lobby', players: [p], hostId: p.id, round: 0, priority: 0,
         scales: { red: [], blue: [], green: [] }, queue: [], passStack: [], current: null,
-        log: [], losers: [], standings: [], hitSeq: 0, streams: new Set(), touched: Date.now(), timer: null, deadline: null,
+        log: [], losers: [], standings: [], hitSeq: 0, hurry: [], done: [], streams: new Set(), touched: Date.now(), timer: null, deadline: null,
       };
       games.set(g.code, g);
       return json(res, 200, { code: g.code, pid: p.id });

@@ -28,6 +28,7 @@ Set environment variables (Render: Environment tab), in seconds:
 | `CHOOSE_SECONDS` | 150 | Time to lock in a token and card |
 | `FLIP_SECONDS` | 4 | Tokens face-up before the weights flip |
 | `STUDY_SECONDS` | 90 | Everything face-up before turns begin |
+| `HURRY_FLOOR_SECONDS` | 15 | Time players who did not press Hurry always keep |
 | `TURN_SECONDS` | 30 | A player's turn to drop or pass |
 | `NO_PASS_TURN_SECONDS` | 5 | A player's turn once their pass is used up |
 
