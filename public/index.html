@@ -164,7 +164,7 @@ const RULES = `
   <li>14 rounds. After round 7 everyone gets a fresh hand and a fresh pass.</li></ul>
   <h3>EACH ROUND</h3><ul>
   <li><b>Choose (2:30).</b> Secretly lock in one token and one card. The token picks the scale, the card is the weight. Rainbow lets you pick any scale on your turn. Run out of time and a random token and card are played for you.</li>
-  <li><b>Reveal.</b> Tokens flip face-up, then a few seconds later the weights flip.</li>
+  <li><b>Reveal (0:10).</b> Every token and weight flips face-up at once. Take a moment to read them over.</li>
   <li><b>Study (1:30).</b> Everything is face-up. Plan your move before turns start. Press <b>Hurry</b> to speed it up: the study time shrinks by the share of players hurrying (half the table = half the time), but anyone not hurrying always keeps at least 15 seconds. If everyone hurries, turns start right away.</li>
   <li><b>Turns.</b> One at a time, drop your weight or pass. 30 seconds per turn, only 5 seconds once your pass is used up. Run out and your weight is dropped for you on the least harmful scale.</li></ul>
   <h3>TURN ORDER</h3><ul>
@@ -218,7 +218,7 @@ function scaleHtml(c, me) {
 
 function orderIds() {
   // Once weights are face-up: the real turn order (already placed, current, waiting, then passers).
-  if (S.phase === 'study' || S.phase === 'resolve')
+  if (S.phase === 'reveal' || S.phase === 'study' || S.phase === 'resolve')
     return [...S.done, S.current, ...S.queue, ...[...S.passStack].reverse()].filter(Boolean);
   // Before that: priority order, starting from the ◆ holder and going clockwise.
   const i = Math.max(0, S.players.findIndex((p) => p.id === S.priority));
@@ -228,7 +228,7 @@ function orderIds() {
 function playerRow(p, i) {
   let st = '';
   if (S.phase === 'choose') st = p.locked ? 'READY' : '<span class="dim">choosing…</span>';
-  if (S.phase === 'tokens' && p.play) st = chip(p.play.token) + '<span class="card back">?</span>';
+  if (S.phase === 'reveal' && p.play) st = chip(p.play.token) + card(p.play.card);
   if (S.phase === 'study' && p.play) st = chip(p.play.token) + card(p.play.card) + (S.hurry.includes(p.id) ? ' <span class="dim">hurry</span>' : '');
   if (S.phase === 'resolve' && p.play) {
     st = chip(p.play.token) + card(p.play.card) + ' ' +
@@ -243,7 +243,7 @@ function playerRow(p, i) {
 }
 
 function orderPanel() {
-  const turns = S.phase === 'study' || S.phase === 'resolve';
+  const turns = S.phase === 'reveal' || S.phase === 'study' || S.phase === 'resolve';
   return `<div class="panel ord"><h2>${turns ? 'TURN ORDER' : 'PRIORITY ORDER'}</h2>
     ${orderIds().map((id, i) => playerRow(P(id), i)).join('')}
     <p class="dim" style="margin:8px 0 0;font-size:17px">${turns ? 'Rainbows first, then heavier weights, ties by priority. Passers go last.' : '<span class="mark">◆</span> first, then clockwise. Ties in turn order go in this order.'}
@@ -265,8 +265,8 @@ function actionPanel(me) {
       <br><button class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
       <p class="dim">Out of time = random token and weight.</p></div>`;
   }
-  if (S.phase === 'tokens') {
-    return `<div class="panel center"><h2 class="bad">TOKENS REVEALED</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p class="dim">The weights flip in a moment…</p></div>`;
+  if (S.phase === 'reveal') {
+    return `<div class="panel center"><h2 class="bad">REVEALING</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p class="dim">Read over everyone's plays.</p></div>`;
   }
   if (S.phase === 'study') {
     const n = S.players.filter((p) => p.connected).length, h = S.hurry.length;

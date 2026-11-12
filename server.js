@@ -13,7 +13,7 @@ const LIMIT = 13;
 const MAX_PLAYERS = 12;
 // Timers (seconds). Override with environment variables to tweak without editing code.
 const CHOOSE_MS = 1000 * Number(process.env.CHOOSE_SECONDS || 150);        // think + lock in token and card
-const FLIP_MS = 1000 * Number(process.env.FLIP_SECONDS || 4);              // tokens face-up before weights flip
+const REVEAL_MS = 1000 * Number(process.env.REVEAL_SECONDS || 10);         // everything flips at once; time to read it
 const STUDY_MS = 1000 * Number(process.env.STUDY_SECONDS || 90);           // everything face-up before turns start
 const HURRY_FLOOR_MS = 1000 * Number(process.env.HURRY_FLOOR_SECONDS || 15); // time left for holdouts after a Hurry press
 const TURN_MS = 1000 * Number(process.env.TURN_SECONDS || 30);             // a turn when you can still pass
@@ -111,11 +111,11 @@ function reveal(g) {
   g.queue = order;
   g.passStack = [];
   g.done = [];
-  // Stage 1: tokens face-up, weights hidden. Stage 2: weights flip, everyone studies the board.
-  // Stage 3: turns begin.
-  g.phase = 'tokens';
+  // Stage 1: every token and weight flips face-up at once (10s to read). Stage 2: study time,
+  // which players can hurry. Stage 3: turns begin.
+  g.phase = 'reveal';
   g.current = null;
-  setTimer(g, FLIP_MS, () => {
+  setTimer(g, REVEAL_MS, () => {
     g.phase = 'study';
     g.hurry = [];
     g.studyStart = Date.now();
@@ -265,7 +265,7 @@ function act(g, p, a) {
 
 // ---------- views & transport ----------
 function view(g, pid) {
-  const cardsUp = g.phase === 'resolve' || g.phase === 'study', tokensUp = cardsUp || g.phase === 'tokens';
+  const cardsUp = ['reveal', 'study', 'resolve'].includes(g.phase);
   const me = byId(g, pid);
   return {
     code: g.code, phase: g.phase, round: g.round, totalRounds: TOTAL_ROUNDS, you: pid,
@@ -281,7 +281,7 @@ function view(g, pid) {
       // Hands are private: only you see what you have left.
       tokens: p.id === pid ? p.tokens : null, cards: p.id === pid ? p.cards : null,
       locked: !!p.play, placed: p.placed, passed: p.passed, passes: p.passes,
-      play: !p.play ? null : cardsUp || p.id === pid ? p.play : tokensUp ? { token: p.play.token } : null,
+      play: !p.play ? null : cardsUp || p.id === pid ? p.play : null,
     })),
   };
 }
