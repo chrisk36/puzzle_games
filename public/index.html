@@ -55,7 +55,19 @@ button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
 @keyframes pulse{50%{border-color:var(--blood)}}
 .scale h3{font-size:10px;margin:0 0 6px}
 .scale.s-red h3{color:var(--red)}.scale.s-blue h3{color:var(--blue)}.scale.s-green h3{color:var(--green)}
-.total{font-size:20px}.total.hot{color:#ff4a5a;animation:flick 1s infinite steps(1)}
+.total{font-size:20px}
+/* hover preview of a drop: ghost weight, ghost meter squares, new total */
+.w.ghost,.total .prev{display:none}
+.brkmsg{visibility:hidden}
+.pv .w.ghost{display:flex;opacity:.55;outline:2px dashed var(--bone);outline-offset:-2px}
+.pv .total .prev{display:inline}
+.pv .pips i.gp{background:var(--c);opacity:.5;animation:blink .8s infinite steps(2)}
+@keyframes blink{50%{opacity:.25}}
+.pv.brk .pips{outline:2px solid #ff4a5a;outline-offset:2px}
+.pv.brk .w:not(.ghost){opacity:.3;text-decoration:line-through}
+.pv.brk .w.ghost{outline-color:#ff4a5a}
+.brkmsg{color:#ff4a5a;font-family:"Press Start 2P",ui-monospace,monospace;font-size:9px;margin:2px 0 4px}
+.pv .brkmsg{visibility:visible}
 .pips{display:flex;gap:2px;justify-content:center;margin:6px 0}
 .pips i{width:calc((100% - 24px)/13);max-width:10px;aspect-ratio:1;background:#3d2c37}
 .pips i.red{background:var(--red)}.pips i.blue{background:var(--blue)}.pips i.green{background:var(--green)}
@@ -215,11 +227,15 @@ function scaleHtml(c, me) {
   const pile = S.scales[c], total = sum(pile);
   const myTurn = S.phase === 'resolve' && S.current === S.you && me && me.play;
   const can = myTurn && (me.play.token === 'rainbow' || me.play.token === c);
+  // When this scale is a legal drop, the preview parts are rendered hidden and shown on hover of its button.
+  const after = can ? total + me.play.card : total, breaks = after >= 13;
   let pips = '';
-  for (let i = 0; i < 13; i++) pips += `<i ${i < total ? `class="${c}"` : ''}></i>`;
-  return `<div class="scale s-${c} ${can ? 'live' : ''}"><h3>${c.toUpperCase()}</h3>
-    <div class="total ${total >= 9 ? 'hot' : ''}">${total}<span class="dim">/13</span></div><div class="pips">${pips}</div>
-    <div class="pile">${pile.map((w) => `<div class="w ${c}"><b>${w.v}</b><i>${esc(P(w.by).name)}</i></div>`).join('')}</div>
+  for (let i = 0; i < 13; i++) pips += i < total ? `<i class="${c}"></i>` : i < after ? `<i class="gp" style="--c:var(--${c})"></i>` : '<i></i>';
+  const ghost = can ? `<div class="w ${c} ghost"><b>${me.play.card}</b><i>you</i></div>` : '';
+  return `<div class="scale s-${c} ${can ? 'live' : ''} ${breaks ? 'brk' : ''}" data-c="${c}"><h3>${c.toUpperCase()}</h3>
+    <div class="total">${total}${can ? `<span class="prev"> → ${after}</span>` : ''}<span class="dim">/13</span></div><div class="pips">${pips}</div>
+    ${can && breaks ? `<div class="brkmsg">BREAKS · -${pile.length} pts</div>` : ''}
+    <div class="pile">${pile.map((w) => `<div class="w ${c}"><b>${w.v}</b><i>${esc(P(w.by).name)}</i></div>`).join('')}${ghost}</div>
     <div class="pan"></div><div class="stand"></div><div class="base"></div>
     <div class="dim">${pile.length} weight${pile.length === 1 ? '' : 's'}</div></div>`;
 }
@@ -342,11 +358,25 @@ function over() {
     <div class="panel center">${S.canHost ? '<button class="go" data-act="lobby">Back to lobby</button>' : '<p class="dim">Waiting for the host…</p>'}</div>`;
 }
 
+// Which scale's drop button the pointer (or keyboard focus) is on; drives the ghost preview.
+let preview = null;
+function applyPreview() {
+  for (const el of document.querySelectorAll('.scale')) el.classList.toggle('pv', el.dataset.c === preview && el.classList.contains('live'));
+}
+function setPreview(e) {
+  const b = e.target.closest && e.target.closest('[data-act="place"]');
+  const v = b ? b.dataset.v : null;
+  if (v !== preview) { preview = v; applyPreview(); }
+}
+document.addEventListener('mouseover', setPreview);
+document.addEventListener('focusin', setPreview);
+
 function render() {
   if (!S) { $('#app').innerHTML = home(); return; }
   const key = S.phase + S.round;
   if (key !== lastRound) { lastRound = key; selTok = selCard = null; }
   $('#app').innerHTML = S.phase === 'lobby' ? lobby() : S.phase === 'over' ? over() : game();
+  applyPreview();
   tick();
 }
 
