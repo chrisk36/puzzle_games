@@ -85,6 +85,13 @@ details summary{cursor:pointer;color:var(--dim)}
 details li{margin:4px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--blood);color:#fff;padding:10px 16px;
   box-shadow:4px 4px 0 #000;z-index:20;display:none;max-width:90vw;text-align:center}
+#help{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+#help[hidden]{display:none}
+#help .panel{width:100%;max-width:640px;max-height:88vh;overflow:auto;margin:0}
+#help h3{font-size:10px;color:var(--blood);margin:14px 0 4px}
+#help ul{margin:0;padding-left:22px}#help li{margin:4px 0}
+button.q{font-size:12px;padding:7px 10px}
+.homeq{position:absolute;top:12px;right:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media (max-width:520px){body{font-size:20px}.pile{min-height:120px;padding:0}.w{font-size:17px;padding:1px 3px}button{padding:10px 8px;font-size:9px}}
 </style>
@@ -92,6 +99,9 @@ details li{margin:4px 0}
 <body>
 <div id="app"></div>
 <div id="toast" role="alert"></div>
+<div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle" data-act="closehelp">
+  <div class="panel"><div class="row spread"><h2 id="helpTitle" style="margin:0">HOW TO PLAY</h2><button class="sm" data-act="closehelp" aria-label="Close rules">✕</button></div><div id="helpBody"></div></div>
+</div>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,7 +135,7 @@ const sum = (pile) => pile.reduce((s, w) => s + w.v, 0);
 
 function home() {
   const hash = location.hash.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
-  return `<h1 class="title">HEAVY<span>13</span></h1><p class="tag">three scales. thirteen breaks them.</p>
+  return `<button class="q homeq" data-act="help" aria-label="How to play">?</button><h1 class="title">HEAVY<span>13</span></h1><p class="tag">three scales. thirteen breaks them.</p>
   <div class="panel center">
     ${homeMsg ? `<p class="bad">${esc(homeMsg)}</p>` : ''}
     <input id="name" maxlength="12" placeholder="Your name" value="${esc(store.get('heavy13name') || '')}" aria-label="Your name"><br>
@@ -136,22 +146,38 @@ function home() {
   </div>${rules()}`;
 }
 
+const RULES = `
+  <h3>THE SETUP</h3><ul>
+  <li>Three scales: red, blue, green. Each one breaks at 13.</li>
+  <li>Everyone holds 7 tokens (2 red, 2 blue, 2 green, 1 rainbow), cards 0–6, and 1 pass. Every token and card is used once.</li>
+  <li>14 rounds. After round 7 everyone gets a fresh hand and a fresh pass.</li></ul>
+  <h3>EACH ROUND</h3><ul>
+  <li><b>Choose (2:30).</b> Secretly lock in one token and one card. The token picks the scale, the card is the weight. Rainbow lets you pick any scale on your turn. Run out of time and a random token and card are played for you.</li>
+  <li><b>Reveal.</b> Tokens flip face-up, then a few seconds later the weights flip.</li>
+  <li><b>Study (1:30).</b> Everything is face-up. Plan your move before turns start.</li>
+  <li><b>Turns.</b> One at a time, drop your weight or pass. 30 seconds per turn, only 5 seconds once your pass is used up. Run out and your weight is dropped for you on the least harmful scale.</li></ul>
+  <h3>TURN ORDER</h3><ul>
+  <li>Rainbows first, then heavier weights first. Ties go clockwise from the Priority marker <span class="mark">◆</span>.</li>
+  <li>Passers go after everyone else; the first to pass goes last.</li>
+  <li>At the end of each round <span class="mark">◆</span> moves to whoever was docked points most recently. Until someone is docked it stays where it started.</li></ul>
+  <h3>SCORING</h3><ul>
+  <li>Everyone starts at 0. If your weight takes a scale to 13 or more, every other weight on it is cleared and you take −1 per weight cleared. Your weight stays on the scale.</li>
+  <li>Nobody can see what anyone has left in hand.</li></ul>
+  <h3>THE END</h3><ul>
+  <li>The bottom third is crushed (at least 1 player).</li>
+  <li>On a tie, whoever was docked most recently loses.</li>
+  <li>Anyone still at 0 is safe.</li></ul>`;
+
 function rules() {
-  return `<details class="panel"><summary>How to play</summary><ul>
-  <li>Three scales: red, blue, green. Everyone holds 7 tokens (2 red, 2 blue, 2 green, 1 rainbow) and cards 0–6.</li>
-  <li>Each round everyone has 1 minute to secretly lock in one token and one card. The token picks the scale, the card is the weight. Rainbow lets you pick any scale on your turn.</li>
-  <li>Tokens flip face-up first, then the weights. Nobody can see what you have left in hand.</li>
-  <li>Each turn lasts 90 seconds. Run out and your weight is dropped for you.</li>
-  <li>Order: rainbows first, then heavier weights first. Ties go clockwise from the Priority marker <span class="mark">◆</span>.</li>
-  <li>If your weight takes a scale to 13 or more, every other weight on it is cleared and you lose 1 point per weight cleared. Your weight stays.</li>
-  <li>On your turn you may pass once. Passers go after everyone else; the first to pass goes last.</li>
-  <li>14 rounds, fresh hand after round 7. The bottom third on points loses.</li></ul></details>`;
+  return `<details class="panel"><summary>How to play</summary>${RULES}</details>`;
 }
+function openHelp() { $('#helpBody').innerHTML = RULES; $('#help').hidden = false; $('#help button').focus(); }
+function closeHelp() { $('#help').hidden = true; }
 
 function topbar() {
   return `<div class="row spread px top"><span><span class="bad">HEAVY 13</span> · ROOM ${S.code}</span>
   <span>${S.phase === 'lobby' ? 'LOBBY' : S.phase === 'over' ? 'GAME OVER' : `ROUND ${S.round}/${S.totalRounds} · <span id="clock"></span>`}</span>
-  <button class="sm" data-act="leave">Leave</button></div>`;
+  <span><button class="q" data-act="help" aria-label="How to play">?</button><button class="sm" data-act="leave">Leave</button></span></div>`;
 }
 
 function lobby() {
@@ -162,9 +188,8 @@ function lobby() {
     ${S.players.map((p) => `<div class="pl ${p.connected ? '' : 'away'}"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}${p.id === S.hostId ? ' <span class="dim">· host</span>' : ''}</span><span class="dim">${p.connected ? '' : 'away'}</span></div>`).join('')}
   </div>
   <div class="panel center">${S.canHost
-    ? `<button data-act="setting">Priority marker: ${S.settings.rotatePriority ? 'moves clockwise each round' : 'stays put'}</button><br>
-       <button class="go" data-act="start" ${n < 2 ? 'disabled' : ''}>Start game</button>${n < 2 ? '<p class="dim">Need at least 2 players.</p>' : ''}`
-    : `<p class="dim">Waiting for the host to start…</p><p class="dim">Priority marker ${S.settings.rotatePriority ? 'moves clockwise each round' : 'stays put'}.</p>`}</div>${rules()}`;
+    ? `<button class="go" data-act="start" ${n < 2 ? 'disabled' : ''}>Start game</button>${n < 2 ? '<p class="dim">Need at least 2 players.</p>' : ''}`
+    : '<p class="dim">Waiting for the host to start…</p>'}</div>${rules()}`;
 }
 
 function scaleHtml(c, me) {
@@ -190,10 +215,12 @@ function playerRow(p) {
   let st = '';
   if (S.phase === 'choose') st = p.locked ? 'READY' : '<span class="dim">choosing…</span>';
   if (S.phase === 'tokens' && p.play) st = chip(p.play.token) + '<span class="card back">?</span>';
+  if (S.phase === 'study' && p.play) st = chip(p.play.token) + card(p.play.card);
   if (S.phase === 'resolve' && p.play) {
     st = chip(p.play.token) + card(p.play.card) + ' ' +
       (p.placed ? '<span class="dim">placed</span>' : p.id === S.current ? '<span class="bad">◄ TURN</span>' : p.passed ? '<span class="dim">passed</span>' : '');
   }
+  if (S.phase !== 'lobby') st += ` <span class="${p.passes ? '' : 'dim'}" title="${p.passes ? 'Pass available' : 'Pass used'}">${p.passes ? 'PASS' : '<s>PASS</s>'}</span>`;
   if (!p.connected) st += ' <span class="dim">away</span>';
   return `<div class="pl ${p.id === S.current ? 'cur' : ''} ${p.connected ? '' : 'away'}">
     <span class="mark" title="Priority marker">${p.id === S.priority ? '◆' : '&nbsp;'}</span>
@@ -220,12 +247,16 @@ function actionPanel(me) {
     return `<div class="panel center"><h2 class="bad">TOKENS REVEALED</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p class="dim">The weights flip in a moment…</p></div>`;
   }
   const order = [S.current, ...S.queue, ...[...S.passStack].reverse()].filter(Boolean);
-  const strip = `<p class="order dim">Order: ${order.map((id, i) => `<b class="${i ? '' : 'now'}">${esc(P(id).name)}</b>`).join(' → ')}</p>`;
+  const strip = `<p class="order dim">Order: ${order.map((id, i) => `<b class="${i || S.phase === 'study' ? '' : 'now'}">${esc(P(id).name)}</b>`).join(' → ')}</p>`;
+  if (S.phase === 'study') {
+    return `<div class="panel center"><h2 class="bad">EVERYTHING REVEALED</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p>
+      <p class="dim">Study the board. Turns begin when the clock runs out.</p>${strip}</div>`;
+  }
   if (S.current === S.you) {
     const rb = me.play.token === 'rainbow';
     return `<div class="panel center"><h2 class="bad">YOUR TURN</h2>
-      <p>You hold ${chip(me.play.token)} ${card(me.play.card)}. ${rb ? 'Pick any scale above.' : `Drop it on ${me.play.token.toUpperCase()} above`}${me.passed ? '.' : ', or pass to go later.'}</p>
-      ${me.passed ? '' : '<button data-act="pass">Pass</button>'}${strip}</div>`;
+      <p>You hold ${chip(me.play.token)} ${card(me.play.card)}. ${rb ? 'Pick any scale above.' : `Drop it on ${me.play.token.toUpperCase()} above`}${me.passes ? ', or pass to go later.' : '.'}</p>
+      ${me.passes ? '<button data-act="pass">Pass</button>' : '<p class="dim">No pass left until the refresh. 5 seconds.</p>'}${strip}</div>`;
   }
   return `<div class="panel center"><p>Waiting for <span class="bad">${esc(P(S.current).name)}</span>…</p>${strip}</div>`;
 }
@@ -243,12 +274,12 @@ function game() {
 }
 
 function over() {
-  const rank = [...S.players].sort((a, b) => b.score - a.score);
+  const rank = S.standings.map(P);
   return `${topbar()}<h1 class="title" style="margin-top:4vh;font-size:clamp(22px,7vw,44px)">GAME OVER</h1>
     <div class="panel"><h2>FINAL WEIGHT OF GUILT</h2>
     ${rank.map((p) => `<div class="pl"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span>
       <span>${S.losers.includes(p.id) ? '<span class="bad">☠ CRUSHED</span>' : 'survives'}</span><span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`).join('')}
-    ${S.losers.length ? '' : '<p class="dim center">A perfect tie. Nobody is crushed.</p>'}</div>
+    ${S.losers.length ? '<p class="dim center">Ties are broken by who was docked most recently.</p>' : '<p class="dim center">Nobody was docked. Nobody is crushed.</p>'}</div>
     <div class="panel center">${S.canHost ? '<button class="go" data-act="lobby">Back to lobby</button>' : '<p class="dim">Waiting for the host…</p>'}</div>${logHtml()}`;
 }
 
@@ -279,6 +310,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const a = b.dataset.act, v = b.dataset.v;
+  if (a === 'help') return openHelp();
+  if (a === 'closehelp') { if (b.id !== 'help' || e.target === b) closeHelp(); return; }
   if (a === 'create' || a === 'join') enter(a);
   else if (a === 'leave') { history.replaceState(null, '', location.pathname); leave(); }
   else if (a === 'copy') { const link = location.origin + '/#' + S.code; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copied'), () => toast(link)); }
@@ -287,6 +320,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'lock') send('play', { token: selTok, card: selCard });
   else send(a, { v });
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHelp(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !S && e.target.id) enter(e.target.id === 'code' ? 'join' : 'create'); });
 
 setInterval(() => {

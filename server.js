@@ -12,9 +12,11 @@ const REDEAL_AFTER = 7;
 const LIMIT = 13;
 const MAX_PLAYERS = 12;
 // Timers (seconds). Override with environment variables to tweak without editing code.
-const CHOOSE_MS = 1000 * Number(process.env.CHOOSE_SECONDS || 60); // think + lock in token and card
-const FLIP_MS = 1000 * Number(process.env.FLIP_SECONDS || 4);      // tokens face-up before weights flip
-const TURN_MS = 1000 * Number(process.env.TURN_SECONDS || 90);     // each player's turn to drop or pass
+const CHOOSE_MS = 1000 * Number(process.env.CHOOSE_SECONDS || 150);        // think + lock in token and card
+const FLIP_MS = 1000 * Number(process.env.FLIP_SECONDS || 4);              // tokens face-up before weights flip
+const STUDY_MS = 1000 * Number(process.env.STUDY_SECONDS || 90);           // everything face-up before turns start
+const TURN_MS = 1000 * Number(process.env.TURN_SECONDS || 30);             // a turn when you can still pass
+const NO_PASS_TURN_MS = 1000 * Number(process.env.NO_PASS_TURN_SECONDS || 5); // a turn when your pass is used up
 const games = new Map();
 
 // ---------- helpers ----------
@@ -34,11 +36,12 @@ function cleanName(n) {
   return n || fail('Enter a name');
 }
 function newPlayer(name) {
-  return { id: crypto.randomUUID(), name, score: 0, tokens: {}, cards: [], play: null, placed: false, passed: false, conns: 0 };
+  return { id: crypto.randomUUID(), name, score: 0, lastHit: 0, tokens: {}, cards: [], passes: 0, play: null, placed: false, passed: false, conns: 0 };
 }
 function deal(p) {
   p.tokens = { red: 2, blue: 2, green: 2, rainbow: 1 };
   p.cards = [0, 1, 2, 3, 4, 5, 6];
+  p.passes = 1; // one pass per 7 rounds, refilled with the hand
 }
 function log(g, t, k = '') {
   g.log.push({ t, k });
@@ -60,11 +63,13 @@ function startGame(g) {
   g.players = g.players.filter((p) => p.conns > 0);
   if (g.players.length < 2) fail('Need at least 2 connected players');
   if (!byId(g, g.hostId)) g.hostId = g.players[0].id;
-  for (const p of g.players) { p.score = 0; p.play = null; p.placed = p.passed = false; deal(p); }
+  for (const p of g.players) { p.score = 0; p.lastHit = 0; p.play = null; p.placed = p.passed = false; deal(p); }
   g.scales = { red: [], blue: [], green: [] };
   g.round = 1;
   g.priority = rand(g.players.length);
   g.losers = [];
+  g.standings = [];
+  g.hitSeq = 0;
   g.log = [];
   log(g, `The game begins. ${g.players[g.priority].name} holds the Priority marker.`, 'round');
   beginChoose(g);
@@ -103,10 +108,14 @@ function reveal(g) {
     .map((x) => x.p.id);
   g.queue = order;
   g.passStack = [];
-  // Stage 1: tokens face-up, weights still hidden. Stage 2: weights flip and turns begin.
+  // Stage 1: tokens face-up, weights hidden. Stage 2: weights flip, everyone studies the board.
+  // Stage 3: turns begin.
   g.phase = 'tokens';
   g.current = null;
-  setTimer(g, FLIP_MS, () => { g.phase = 'resolve'; advance(g); });
+  setTimer(g, FLIP_MS, () => {
+    g.phase = 'study';
+    setTimer(g, STUDY_MS, () => { g.phase = 'resolve'; advance(g); });
+  });
 }
 
 function advance(g) {
@@ -115,7 +124,8 @@ function advance(g) {
   if (!g.current) return endRound(g);
   const p = byId(g, g.current);
   // Out of time: the weight is dropped for them (a rainbow goes wherever hurts least).
-  setTimer(g, TURN_MS, () => {
+  // Only 5 seconds when the pass is already spent, since dropping is the only option.
+  setTimer(g, p.passes > 0 ? TURN_MS : NO_PASS_TURN_MS, () => {
     log(g, `${p.name} ran out of time`);
     const cost = (c) => {
       const pile = g.scales[c];
@@ -137,6 +147,7 @@ function place(g, p, scale) {
     const n = pile.length - 1;
     g.scales[scale] = [w];
     p.score -= n;
+    p.lastHit = ++g.hitSeq;
     msg += `. THE SCALE BREAKS — ${n} weight${n === 1 ? '' : 's'} cleared, ${p.name} takes -${n}`;
   }
   p.placed = true;
@@ -146,6 +157,8 @@ function place(g, p, scale) {
 
 function pass(g, p) {
   if (p.passed) fail('You already passed this round');
+  if (p.passes < 1) fail('No pass left until the refresh');
+  p.passes--;
   p.passed = true;
   g.passStack.push(p.id);
   log(g, `${p.name} passes`);
@@ -156,9 +169,14 @@ function endRound(g) {
   if (g.round >= TOTAL_ROUNDS) return finish(g);
   if (g.round === REDEAL_AFTER) {
     g.players.forEach(deal);
-    log(g, 'Halfway. Everyone receives 7 fresh tokens and 7 fresh cards.', 'round');
+    log(g, 'Halfway. Everyone receives 7 fresh tokens, 7 fresh cards and a fresh pass.', 'round');
   }
-  if (g.settings.rotatePriority) g.priority = (g.priority + 1) % g.players.length;
+  // Priority goes to whoever was docked points most recently (stays put until someone is).
+  const hit = g.players.reduce((a, p, i) => (p.lastHit > (a < 0 ? 0 : g.players[a].lastHit) ? i : a), -1);
+  if (hit >= 0 && hit !== g.priority) {
+    g.priority = hit;
+    log(g, `${g.players[hit].name} was docked most recently and takes the Priority marker.`);
+  }
   g.round++;
   beginChoose(g);
 }
@@ -166,10 +184,11 @@ function endRound(g) {
 function finish(g) {
   const n = g.players.length;
   const k = Math.max(1, Math.floor(n / 3));
-  const sorted = [...g.players].sort((a, b) => a.score - b.score);
-  const cutoff = sorted[k - 1].score;
-  const allTied = sorted[0].score === sorted[n - 1].score;
-  g.losers = allTied ? [] : g.players.filter((p) => p.score <= cutoff).map((p) => p.id);
+  // Worst first: lowest score; on a tie, whoever was docked most recently is worse.
+  const worst = [...g.players].sort((a, b) => a.score - b.score || b.lastHit - a.lastHit);
+  // The bottom third loses, but nobody who finished at 0 (never docked) can be crushed.
+  g.losers = worst.slice(0, k).filter((p) => p.score < 0).map((p) => p.id);
+  g.standings = worst.reverse().map((p) => p.id);
   g.phase = 'over';
   g.current = null;
   clearTimer(g);
@@ -182,10 +201,6 @@ function act(g, p, a) {
       if (!canHost(g, p)) fail('Only the host can start');
       if (g.phase !== 'lobby') fail('Game already running');
       return startGame(g);
-    case 'setting':
-      if (!canHost(g, p) || g.phase !== 'lobby') fail('Not allowed');
-      g.settings.rotatePriority = !g.settings.rotatePriority;
-      return;
     case 'lobby':
       if (!canHost(g, p) || g.phase !== 'over') fail('Not allowed');
       g.phase = 'lobby';
@@ -217,21 +232,21 @@ function act(g, p, a) {
 
 // ---------- views & transport ----------
 function view(g, pid) {
-  const cardsUp = g.phase === 'resolve', tokensUp = cardsUp || g.phase === 'tokens';
+  const cardsUp = g.phase === 'resolve' || g.phase === 'study', tokensUp = cardsUp || g.phase === 'tokens';
   const me = byId(g, pid);
   return {
     code: g.code, phase: g.phase, round: g.round, totalRounds: TOTAL_ROUNDS, you: pid,
     hostId: g.hostId, canHost: !!me && canHost(g, me),
     priority: g.players[g.priority] ? g.players[g.priority].id : null,
-    settings: g.settings, scales: g.scales,
+    scales: g.scales,
     current: g.current, queue: cardsUp ? g.queue : [], passStack: g.passStack,
     now: Date.now(), deadline: g.deadline || null,
-    losers: g.losers, log: g.log.slice(-60),
+    losers: g.losers, standings: g.standings, log: g.log.slice(-60),
     players: g.players.map((p) => ({
       id: p.id, name: p.name, score: p.score, connected: p.conns > 0,
       // Hands are private: only you see what you have left.
       tokens: p.id === pid ? p.tokens : null, cards: p.id === pid ? p.cards : null,
-      locked: !!p.play, placed: p.placed, passed: p.passed,
+      locked: !!p.play, placed: p.placed, passed: p.passed, passes: p.passes,
       play: !p.play ? null : cardsUp || p.id === pid ? p.play : tokensUp ? { token: p.play.token } : null,
     })),
   };
@@ -288,7 +303,7 @@ const server = http.createServer(async (req, res) => {
       const g = {
         code: newCode(), phase: 'lobby', players: [p], hostId: p.id, round: 0, priority: 0,
         scales: { red: [], blue: [], green: [] }, queue: [], passStack: [], current: null,
-        settings: { rotatePriority: true }, log: [], losers: [], streams: new Set(), touched: Date.now(), timer: null, deadline: null,
+        log: [], losers: [], standings: [], hitSeq: 0, streams: new Set(), touched: Date.now(), timer: null, deadline: null,
       };
       games.set(g.code, g);
       return json(res, 200, { code: g.code, pid: p.id });
