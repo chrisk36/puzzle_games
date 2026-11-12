@@ -67,7 +67,11 @@ button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
 .stand{width:8px;height:14px;background:var(--dim);margin:0 auto}
 .base{height:6px;width:60%;background:var(--dim);margin:0 auto 6px}
 .moves{display:flex;flex-direction:column;gap:6px;max-width:280px;margin:10px auto}
-.moves button{margin:0;width:100%}
+.moves button{margin:0;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}
+.moves button.mid{justify-content:center}
+.val{font-family:VT323,ui-monospace,monospace;font-size:26px;line-height:.8;text-transform:none}
+button.brk{background:#1c0a10;color:#ff5a68;box-shadow:0 0 0 3px #000,inset 0 0 0 3px var(--blood);animation:pulse2 1s infinite steps(2)}
+@keyframes pulse2{50%{box-shadow:0 0 0 3px #000,inset 0 0 0 3px #ff5a68}}
 /* players */
 .pl{display:flex;align-items:center;gap:8px;padding:5px 6px;border-bottom:2px dashed #3a2834;flex-wrap:wrap}
 .pl:last-child{border:0}
@@ -88,9 +92,6 @@ button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
 .ord .pl .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ord .st{justify-self:end;white-space:nowrap}
 @media (max-width:640px){.board{grid-template-columns:1fr}}
-.log{max-height:220px;overflow:auto;font-size:19px}
-.log div{padding:2px 0;border-bottom:1px solid #33232e}
-.log .round{color:var(--dim)}.log .break{color:#ff4a5a}
 details summary{cursor:pointer;color:var(--dim)}
 details li{margin:4px 0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--blood);color:#fff;padding:10px 16px;
@@ -110,7 +111,7 @@ button.q{font-size:12px;padding:7px 10px}
 <div id="app"></div>
 <div id="toast" role="alert"></div>
 <div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle" data-act="closehelp">
-  <div class="panel"><div class="row spread"><h2 id="helpTitle" style="margin:0">HOW TO PLAY</h2><button class="sm" data-act="closehelp" aria-label="Close rules">✕</button></div><div id="helpBody"></div></div>
+  <div class="panel"><div class="row spread"><h2 id="helpTitle" style="margin:0">HOW TO PLAY</h2><button class="sm" data-act="closehelp" aria-label="Close rules">X</button></div><div id="helpBody"></div></div>
 </div>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -258,7 +259,7 @@ function actionPanel(me) {
         <p class="dim">Waiting for ${wait}…</p><button class="sm" data-act="unplay">Change</button></div>`;
     }
     return `<div class="panel center pick"><h2>CHOOSE A TOKEN</h2>
-      ${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t === 'rainbow' ? 'rnbw' : t} ×${me.tokens[t]}</button>`).join('')}
+      ${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t === 'rainbow' ? 'rnbw' : t} <span class="val">x${me.tokens[t]}</span></button>`).join('')}
       <h2 style="margin-top:14px">CHOOSE A WEIGHT</h2>
       ${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="${selCard === n ? 'sel' : ''}" data-act="card" data-v="${n}" ${me.cards.includes(n) ? '' : 'disabled'}>${n}</button>`).join('')}
       <br><button class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
@@ -279,26 +280,22 @@ function actionPanel(me) {
     const drops = opts.map((c) => {
       const pile = S.scales[c], after = sum(pile) + me.play.card;
       return after >= 13
-        ? `<button class="go" data-act="place" data-v="${c}">Break ${c} −${pile.length}</button>`
-        : `<button class="${c}" data-act="place" data-v="${c}">Drop ${c} → ${after}</button>`;
+        ? `<button class="brk" data-act="place" data-v="${c}" title="Breaks ${c}: you take -${pile.length}"><span>Break ${c}</span><span class="val">-${pile.length} pts</span></button>`
+        : `<button class="${c}" data-act="place" data-v="${c}" title="${c} goes to ${after}/13"><span>Drop ${c}</span><span class="val">${after}/13</span></button>`;
     }).join('');
     return `<div class="panel center"><h2 class="bad">YOUR TURN</h2>
       <p>You hold ${chip(me.play.token)} ${card(me.play.card)}</p>
-      <div class="moves">${drops}${me.passes ? '<button data-act="pass">Pass</button>' : ''}</div>
+      <div class="moves">${drops}${me.passes ? '<button class="mid" data-act="pass">Pass</button>' : ''}</div>
       ${me.passes ? '<p class="dim">Passing puts you after everyone else.</p>' : '<p class="dim">No pass left until the refresh. 5 seconds.</p>'}</div>`;
   }
   return `<div class="panel center"><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p>Waiting for <span class="bad">${esc(P(S.current).name)}</span>…</p></div>`;
-}
-
-function logHtml() {
-  return `<div class="panel"><h2>LOG</h2><div class="log">${[...S.log].reverse().map((l) => `<div class="${l.k}">${esc(l.t)}</div>`).join('')}</div></div>`;
 }
 
 function game() {
   const me = S.players.find((p) => p.id === S.you);
   return `${topbar()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
     <div class="board">${actionPanel(me)}${orderPanel()}</div>
-    ${logHtml()}${rules()}`;
+${rules()}`;
 }
 
 function over() {
@@ -308,16 +305,14 @@ function over() {
     ${rank.map((p) => `<div class="pl"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span>
       <span>${S.losers.includes(p.id) ? '<span class="bad">☠ CRUSHED</span>' : 'survives'}</span><span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`).join('')}
     ${S.losers.length ? '<p class="dim center">Ties are broken by who was docked most recently.</p>' : '<p class="dim center">Nobody was docked. Nobody is crushed.</p>'}</div>
-    <div class="panel center">${S.canHost ? '<button class="go" data-act="lobby">Back to lobby</button>' : '<p class="dim">Waiting for the host…</p>'}</div>${logHtml()}`;
+    <div class="panel center">${S.canHost ? '<button class="go" data-act="lobby">Back to lobby</button>' : '<p class="dim">Waiting for the host…</p>'}</div>`;
 }
 
 function render() {
   if (!S) { $('#app').innerHTML = home(); return; }
   const key = S.phase + S.round;
   if (key !== lastRound) { lastRound = key; selTok = selCard = null; }
-  const log = $('.log'), top = log ? log.scrollTop : 0;
   $('#app').innerHTML = S.phase === 'lobby' ? lobby() : S.phase === 'over' ? over() : game();
-  if ($('.log')) $('.log').scrollTop = top;
 }
 
 async function enter(kind) {
