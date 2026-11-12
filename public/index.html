@@ -45,7 +45,7 @@ input:focus{outline:0;border-color:var(--blood)}
 button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
 .chip{display:inline-block;width:14px;height:14px;box-shadow:0 0 0 2px #000;vertical-align:-1px;margin:0 3px}
 .card{display:inline-block;min-width:22px;text-align:center;background:var(--bone);color:#000;box-shadow:0 0 0 2px #000;padding:0 4px;margin:0 3px}
-.card.back{background:#5a3b4c;color:var(--dim)}#clock.low{color:#ff4a5a}
+.card.back{background:#5a3b4c;color:var(--dim)}.clock.low{color:#ff4a5a}
 .dim{color:var(--dim)}.bad{color:#ff4a5a}.code{font-size:32px;color:var(--blood);letter-spacing:6px;text-shadow:3px 3px 0 #000}
 .top{font-size:10px}
 /* scales */
@@ -83,7 +83,15 @@ button.brk{background:#1c0a10;color:#ff5a68;box-shadow:0 0 0 3px #000,inset 0 0 
 .mini{font-size:16px;color:var(--dim);width:100%}
 .mini .chip{width:8px;height:8px;margin:0 1px;box-shadow:0 0 0 1px #000}
 .board{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;margin-top:12px}
-.board>.panel{margin:0}
+.board>.panel,.col>.panel{margin:0}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.status{box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--dim);padding-left:18px}
+.status.go-on{box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--bone)}
+.status.mine{background:#44141e;box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--blood);border-color:var(--blood);animation:pulse 1s infinite steps(2)}
+.status .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:"Press Start 2P",ui-monospace,monospace;font-size:14px;line-height:1.4}
+.status .head{text-transform:uppercase}.status .head .clock{font-size:12px}
+.status .sub{margin-top:6px}
+.status .last{margin-top:6px;font-size:18px;color:var(--dim);border-top:2px dashed #3a2834;padding-top:6px}
 .pick button{padding:10px 9px;min-width:38px}
 .num{min-width:22px;color:var(--dim)}
 .pass{font-size:16px}.pass.used{color:var(--dim);text-decoration:line-through}
@@ -187,7 +195,7 @@ function closeHelp() { $('#help').hidden = true; }
 
 function topbar() {
   return `<div class="row spread px top"><span><span class="bad">HEAVY 13</span> · ROOM ${S.code}</span>
-  <span>${S.phase === 'lobby' ? 'LOBBY' : S.phase === 'over' ? 'GAME OVER' : `ROUND ${S.round}/${S.totalRounds} · <span id="clock"></span>`}</span>
+  <span>${S.phase === 'lobby' ? 'LOBBY' : S.phase === 'over' ? 'GAME OVER' : `ROUND ${S.round}/${S.totalRounds} · <span class="clock"></span>`}</span>
   <span><button class="q" data-act="help" aria-label="How to play">?</button><button class="sm" data-act="leave">Leave</button></span></div>`;
 }
 
@@ -242,6 +250,30 @@ function playerRow(p, i) {
     ${pass}<span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`;
 }
 
+// What is happening right now, in one glance: phase, whose turn, time left, and the last thing that happened.
+function statusBox() {
+  const n = S.players.length, live = S.players.filter((p) => p.connected).length;
+  let head = '', sub = '', cls = '';
+  if (S.phase === 'choose') {
+    const left = S.players.filter((p) => !p.locked);
+    head = 'CHOOSING';
+    sub = `${n - left.length}/${n} locked in` + (left.length && left.length <= 3 ? ` · waiting on ${left.map((p) => esc(p.name)).join(', ')}` : '');
+  } else if (S.phase === 'reveal') {
+    head = 'REVEALING'; cls = 'go-on';
+    sub = 'Every token and weight is face-up. Study time starts next.';
+  } else if (S.phase === 'study') {
+    head = 'STUDY TIME'; cls = 'go-on';
+    sub = `${S.hurry.length}/${live} hurrying · turns start when the clock runs out`;
+  } else if (S.phase === 'resolve' && S.current) {
+    const c = P(S.current), mine = c.id === S.you;
+    head = mine ? 'YOUR TURN' : `${esc(c.name)}'s TURN`; cls = mine ? 'mine' : 'go-on';
+    sub = `${mine ? 'You hold' : 'Holding'} ${chip(c.play.token)}${card(c.play.card)}` + (c.passes ? '' : ' · no pass left, 5s turn');
+  }
+  const last = [...S.log].reverse().find((l) => l.k !== 'round');
+  return `<div class="panel status ${cls}" role="status"><div class="head"><span class="${cls === 'mine' ? 'bad' : ''}">${head}</span><span class="clock"></span></div>
+    <div class="sub">${sub}</div>${last ? `<div class="last ${last.k === 'break' ? 'bad' : ''}">Last: ${esc(last.t)}</div>` : ''}</div>`;
+}
+
 function orderPanel() {
   const turns = S.phase === 'reveal' || S.phase === 'study' || S.phase === 'resolve';
   return `<div class="panel ord"><h2>${turns ? 'TURN ORDER' : 'PRIORITY ORDER'}</h2>
@@ -288,13 +320,15 @@ function actionPanel(me) {
       <div class="moves">${drops}${me.passes ? '<button class="mid" data-act="pass">Pass</button>' : ''}</div>
       ${me.passes ? '<p class="dim">Passing puts you after everyone else.</p>' : '<p class="dim">No pass left until the refresh. 5 seconds.</p>'}</div>`;
   }
-  return `<div class="panel center"><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p>Waiting for <span class="bad">${esc(P(S.current).name)}</span>…</p></div>`;
+  const ahead = [...S.queue, ...[...S.passStack].reverse()].indexOf(S.you);
+  const where = me.placed ? 'You already placed this round.' : ahead === 0 ? '<span class="bad">You\'re next.</span>' : ahead > 0 ? `${ahead} player${ahead === 1 ? '' : 's'} ahead of you.` : '';
+  return `<div class="panel center"><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p>Waiting for <span class="bad">${esc(P(S.current).name)}</span>…</p><p class="dim">${where}</p></div>`;
 }
 
 function game() {
   const me = S.players.find((p) => p.id === S.you);
   return `${topbar()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
-    <div class="board">${actionPanel(me)}${orderPanel()}</div>
+    <div class="board">${actionPanel(me)}<div class="col">${statusBox()}${orderPanel()}</div></div>
 ${rules()}`;
 }
 
@@ -313,6 +347,7 @@ function render() {
   const key = S.phase + S.round;
   if (key !== lastRound) { lastRound = key; selTok = selCard = null; }
   $('#app').innerHTML = S.phase === 'lobby' ? lobby() : S.phase === 'over' ? over() : game();
+  tick();
 }
 
 async function enter(kind) {
@@ -346,13 +381,15 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHelp(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !S && e.target.id) enter(e.target.id === 'code' ? 'join' : 'create'); });
 
-setInterval(() => {
-  const el = $('#clock');
-  if (!el || !S || !S.deadline) return;
+function tick() {
+  if (!S || !S.deadline) return;
   const s = Math.max(0, Math.ceil((S.deadline - (Date.now() + skew)) / 1000));
-  el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  el.className = s <= 10 ? 'low' : '';
-}, 250);
+  for (const el of document.querySelectorAll('.clock')) {
+    el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    el.classList.toggle('low', s <= 10);
+  }
+}
+setInterval(tick, 250);
 
 render();
 if (sess && sess.code && sess.pid) connect();
