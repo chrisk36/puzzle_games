@@ -81,7 +81,7 @@ button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
 .moves{display:flex;flex-direction:column;gap:6px;max-width:280px;margin:10px auto}
 .moves button{margin:0;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}
 .moves button.mid{justify-content:center}
-.val{font-family:VT323,ui-monospace,monospace;font-size:26px;line-height:.8;text-transform:none}
+.val{opacity:.8}
 button.brk{background:#1c0a10;color:#ff5a68;box-shadow:0 0 0 3px #000,inset 0 0 0 3px var(--blood);animation:pulse2 1s infinite steps(2)}
 @keyframes pulse2{50%{box-shadow:0 0 0 3px #000,inset 0 0 0 3px #ff5a68}}
 /* players */
@@ -107,7 +107,7 @@ button.brk{background:#1c0a10;color:#ff5a68;box-shadow:0 0 0 3px #000,inset 0 0 
 .toks,.wts{display:grid;gap:8px;margin:0 auto}
 .toks{grid-template-columns:repeat(2,minmax(0,1fr));max-width:300px}
 .wts{grid-template-columns:repeat(7,minmax(0,1fr));max-width:340px;gap:5px}
-.toks button,.wts button{margin:0;min-width:0;padding:10px 4px;display:flex;justify-content:center;align-items:center;gap:8px}
+.toks button,.wts button{margin:0;min-width:0;padding:12px 4px;display:flex;justify-content:center;align-items:center;gap:8px}
 .num{min-width:22px;color:var(--dim)}
 .pass{font-size:16px}.pass.used{color:var(--dim);text-decoration:line-through}
 .pl.done{opacity:.6}
@@ -316,7 +316,7 @@ function actionPanel(me) {
         <p class="dim">Waiting for ${wait}…</p><button class="sm" data-act="unplay">Change</button></div>`;
     }
     return `<div class="panel center"><h2>CHOOSE A TOKEN</h2>
-      <div class="toks">${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t === 'rainbow' ? 'rnbw' : t} <span class="val">x${me.tokens[t]}</span></button>`).join('')}</div>
+      <div class="toks">${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t} <span class="val">x${me.tokens[t]}</span></button>`).join('')}</div>
       <h2 style="margin-top:16px">CHOOSE A WEIGHT</h2>
       <div class="wts">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="${selCard === n ? 'sel' : ''}" data-act="card" data-v="${n}" ${me.cards.includes(n) ? '' : 'disabled'}>${n}</button>`).join('')}</div>
       <button style="margin-top:16px" class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
