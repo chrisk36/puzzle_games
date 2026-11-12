@@ -95,16 +95,19 @@ button.brk{background:#1c0a10;color:#ff5a68;box-shadow:0 0 0 3px #000,inset 0 0 
 .mini{font-size:16px;color:var(--dim);width:100%}
 .mini .chip{width:8px;height:8px;margin:0 1px;box-shadow:0 0 0 1px #000}
 .board{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;margin-top:12px}
-.board>.panel,.col>.panel{margin:0}
-.col{display:flex;flex-direction:column;gap:12px;min-width:0}
-.status{box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--dim);padding-left:18px}
+.board>.panel{margin:0}
+/* phase bar: full width, pinned to the top while scrolling */
+.status{position:sticky;top:6px;z-index:5;padding:10px 14px 10px 22px;box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--dim)}
 .status.go-on{box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--bone)}
 .status.mine{background:#44141e;box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--blood);border-color:var(--blood);animation:pulse 1s infinite steps(2)}
-.status .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:"Press Start 2P",ui-monospace,monospace;font-size:14px;line-height:1.4}
-.status .head{text-transform:uppercase}.status .head .clock{font-size:12px}
-.status .sub{margin-top:6px}
+.status .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.status .ph,.status .clock{font-family:"Press Start 2P",ui-monospace,monospace;font-size:14px;line-height:1.4;text-transform:uppercase;white-space:nowrap}
+.status .sub{flex:1;min-width:180px}
 .status .last{margin-top:6px;font-size:18px;color:var(--dim);border-top:2px dashed #3a2834;padding-top:6px}
-.pick button{padding:10px 9px;min-width:38px}
+.toks,.wts{display:grid;gap:8px;margin:0 auto}
+.toks{grid-template-columns:repeat(2,minmax(0,1fr));max-width:300px}
+.wts{grid-template-columns:repeat(7,minmax(0,1fr));max-width:340px;gap:5px}
+.toks button,.wts button{margin:0;min-width:0;padding:10px 4px;display:flex;justify-content:center;align-items:center;gap:8px}
 .num{min-width:22px;color:var(--dim)}
 .pass{font-size:16px}.pass.used{color:var(--dim);text-decoration:line-through}
 .pl.done{opacity:.6}
@@ -213,7 +216,7 @@ function topbar() {
 
 function lobby() {
   const n = S.players.filter((p) => p.connected).length;
-  return `${topbar()}<div class="panel center"><h2>ROOM CODE</h2><div class="px code">${S.code}</div>
+  return `${topbar()}${statusBox()}<div class="panel center"><h2>ROOM CODE</h2><div class="px code">${S.code}</div>
     <p class="dim">Friends join with this code.</p><button class="sm" data-act="copy">Copy invite link</button></div>
   <div class="panel"><h2>PLAYERS (${S.players.length}) — seated clockwise in this order</h2>
     ${S.players.map((p) => `<div class="pl ${p.connected ? '' : 'away'}"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}${p.id === S.hostId ? ' <span class="dim">· host</span>' : ''}</span><span class="dim">${p.connected ? '' : 'away'}</span></div>`).join('')}
@@ -270,7 +273,13 @@ function playerRow(p, i) {
 function statusBox() {
   const n = S.players.length, live = S.players.filter((p) => p.connected).length;
   let head = '', sub = '', cls = '';
-  if (S.phase === 'choose') {
+  if (S.phase === 'lobby') {
+    head = 'LOBBY';
+    sub = `${live} player${live === 1 ? '' : 's'} here · ${S.canHost ? 'start when everyone is in' : 'waiting for the host to start'}`;
+  } else if (S.phase === 'over') {
+    head = 'GAME OVER';
+    sub = S.losers.length ? `Crushed: ${S.losers.map((id) => esc(P(id).name)).join(', ')}` : 'Nobody is crushed.';
+  } else if (S.phase === 'choose') {
     const left = S.players.filter((p) => !p.locked);
     head = 'CHOOSING';
     sub = `${n - left.length}/${n} locked in` + (left.length && left.length <= 3 ? ` · waiting on ${left.map((p) => esc(p.name)).join(', ')}` : '');
@@ -285,9 +294,9 @@ function statusBox() {
     head = mine ? 'YOUR TURN' : `${esc(c.name)}'s TURN`; cls = mine ? 'mine' : 'go-on';
     sub = `${mine ? 'You hold' : 'Holding'} ${chip(c.play.token)}${card(c.play.card)}` + (c.passes ? '' : ' · no pass left, 5s turn');
   }
-  const last = [...S.log].reverse().find((l) => l.k !== 'round');
-  return `<div class="panel status ${cls}" role="status"><div class="head"><span class="${cls === 'mine' ? 'bad' : ''}">${head}</span><span class="clock"></span></div>
-    <div class="sub">${sub}</div>${last ? `<div class="last ${last.k === 'break' ? 'bad' : ''}">Last: ${esc(last.t)}</div>` : ''}</div>`;
+  const last = S.phase !== 'lobby' && [...S.log].reverse().find((l) => l.k !== 'round');
+  return `<div class="panel status ${cls}" role="status"><div class="head"><span class="ph ${cls === 'mine' ? 'bad' : ''}">${head}</span>
+    <span class="sub">${sub}</span><span class="clock"></span></div>${last ? `<div class="last ${last.k === 'break' ? 'bad' : ''}">Last: ${esc(last.t)}</div>` : ''}</div>`;
 }
 
 function orderPanel() {
@@ -306,11 +315,11 @@ function actionPanel(me) {
       return `<div class="panel center"><h2>LOCKED IN</h2><p>${chip(me.play.token)} ${me.play.token.toUpperCase()} ${card(me.play.card)}</p>
         <p class="dim">Waiting for ${wait}…</p><button class="sm" data-act="unplay">Change</button></div>`;
     }
-    return `<div class="panel center pick"><h2>CHOOSE A TOKEN</h2>
-      ${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t === 'rainbow' ? 'rnbw' : t} <span class="val">x${me.tokens[t]}</span></button>`).join('')}
-      <h2 style="margin-top:14px">CHOOSE A WEIGHT</h2>
-      ${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="${selCard === n ? 'sel' : ''}" data-act="card" data-v="${n}" ${me.cards.includes(n) ? '' : 'disabled'}>${n}</button>`).join('')}
-      <br><button class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
+    return `<div class="panel center"><h2>CHOOSE A TOKEN</h2>
+      <div class="toks">${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t === 'rainbow' ? 'rnbw' : t} <span class="val">x${me.tokens[t]}</span></button>`).join('')}</div>
+      <h2 style="margin-top:16px">CHOOSE A WEIGHT</h2>
+      <div class="wts">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="${selCard === n ? 'sel' : ''}" data-act="card" data-v="${n}" ${me.cards.includes(n) ? '' : 'disabled'}>${n}</button>`).join('')}</div>
+      <button style="margin-top:16px" class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
       <p class="dim">Out of time = random token and weight.</p></div>`;
   }
   if (S.phase === 'reveal') {
@@ -343,14 +352,14 @@ function actionPanel(me) {
 
 function game() {
   const me = S.players.find((p) => p.id === S.you);
-  return `${topbar()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
-    <div class="board">${actionPanel(me)}<div class="col">${statusBox()}${orderPanel()}</div></div>
+  return `${topbar()}${statusBox()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
+    <div class="board">${actionPanel(me)}${orderPanel()}</div>
 ${rules()}`;
 }
 
 function over() {
   const rank = S.standings.map(P);
-  return `${topbar()}<h1 class="title" style="margin-top:4vh;font-size:clamp(22px,7vw,44px)">GAME OVER</h1>
+  return `${topbar()}${statusBox()}<h1 class="title" style="margin-top:4vh;font-size:clamp(22px,7vw,44px)">GAME OVER</h1>
     <div class="panel"><h2>FINAL WEIGHT OF GUILT</h2>
     ${rank.map((p) => `<div class="pl"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span>
       <span>${S.losers.includes(p.id) ? '<span class="bad">☠ CRUSHED</span>' : 'survives'}</span><span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`).join('')}
