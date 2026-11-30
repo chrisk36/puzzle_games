@@ -796,8 +796,11 @@
   color: var(--grey-300);
 }
 .drawer-turn {
-  margin: 0 22px 10px;
-  padding: 10px 14px;
+  position: absolute;
+  top: 20px;
+  right: 64px;
+  margin: 0;
+  padding: 7px 12px;
   border-radius: var(--r-chip);
   background: var(--grey-700);
   box-shadow: inset 2px 0 0 var(--white);
@@ -821,7 +824,15 @@
 }
 .drawer-body .rb-tabs {
   padding: 0 22px;
-  column-gap: 18px;
+  column-gap: 14px;
+}
+/* Tables in the narrow drawer: headers never wrap, row heads keep their phrase together. */
+.drawer .rb-table th {
+  white-space: nowrap;
+}
+.drawer .rb-table th[scope='row'] {
+  text-wrap: balance;
+  min-width: 9.5em;
 }
 .drawer-body .rb-tab {
   min-height: 36px;
@@ -945,6 +956,9 @@
   display: flex;
   align-items: center;
   gap: 20px;
+}
+.lobby-title .tags {
+  margin-top: 10px;
 }
 .lobby-grid {
   display: grid;
@@ -1081,6 +1095,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  --row-h: 52px;
+}
+.lobby-actions .btn {
+  min-height: var(--row-h);
   padding: 16px 0 0;
   border-top: 1px solid var(--grey-600);
 }
@@ -1224,6 +1242,12 @@
   gap: 14px;
   flex: 1;
   min-width: 160px;
+}
+.hud-round .sec::before {
+  content: ' · ';
+}
+body.rules-open .hud-round .sec {
+  display: none;
 }
 .hud-round {
   font: 500 12px/1 var(--font-mono);

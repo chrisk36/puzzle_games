@@ -315,8 +315,8 @@ export function mountRoom(main, code, { go }) {
     const host = room.seats.find((x) => x.id === room.hostId);
     keepFocus(() => (body.innerHTML = h`<div class="wrap lobby">
       <div class="lobby-head" data-game="${g.id}">
-        <div class="lobby-title">${cover(g)}<div><div class="eyebrow">Waiting room</div><h1>${g.title}</h1></div></div>
-        <div class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${playersLabel(g)}</span><span class="tag">${TYPES[g.type] || g.type}</span></div>
+        <div class="lobby-title">${cover(g)}<div><div class="eyebrow">Waiting room</div><h1>${g.title}</h1>
+          <div class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${playersLabel(g)}</span><span class="tag">${TYPES[g.type] || g.type}</span></div></div></div>
       </div>
       <div class="lobby-grid">
         <section class="panel code-panel" aria-label="Room code">
@@ -422,6 +422,12 @@ export function mountRoom(main, code, { go }) {
     return '';
   }
 
+  /** "Round 3 of 18 · Cycle 1": the first part always shows; the rest steps aside when space is tight. */
+  function roundLine(text) {
+    const [first, ...rest] = String(text).split(' · ');
+    return h`<span class="hud-round" title="${text}">${first}${rest.length ? h`<span class="sec">${rest.join(' · ')}</span>` : ''}</span>`;
+  }
+
   function hudHtml() {
     const s = ui.state;
     const g = meta();
@@ -432,7 +438,7 @@ export function mountRoom(main, code, { go }) {
     const turn = turnText(hud);
     return h`<div class="hud-in wrap">
       <div class="hud-id"><span class="hud-game">${g.title}</span><span class="hud-code num">${code}</span></div>
-      <div class="hud-phase">${hud.round ? h`<span class="hud-round">${hud.round}</span>` : ''}<span class="hud-label">${hud.label || ''}</span></div>
+      <div class="hud-phase">${hud.round ? roundLine(hud.round) : ''}<span class="hud-label">${hud.label || ''}</span></div>
       <div class="hud-state">
         ${left !== null ? h`<span class="timer ${left <= 10_000 && hud.yourTurn ? 'low' : ''}" role="timer" data-deadline="${hud.deadline}" data-mine="${hud.yourTurn ? '1' : ''}">${fmtClock(left)}</span>` : ''}
         ${turn ? h`<span class="hud-turn ${hud.yourTurn ? 'mine' : ''}">${hud.yourTurn ? 'Your turn' : turn}</span>` : ''}

@@ -370,6 +370,12 @@ main:focus {
   outline-offset: 1px;
   border-color: var(--grey-500);
 }
+.input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+.input[aria-invalid='true']:focus {
+  outline-color: var(--warn);
+}
 
 /* Errors never rely on red (red is the brand): the warning colour, outlined, with an icon. A form's
    error (.err) is one compact line under or beside its field; .warn-box is the larger block. */
@@ -692,7 +698,11 @@ button.pc:hover:not(:disabled) {
   background: var(--grey-800);
 }
 
-/* A player ledger: seat number, name, score right-aligned. The acting row gets a red marker. */
+/* A player ledger: seat number, name, score right-aligned. Every game uses it as is:
+     <ul class="ledger"><li class="me acting"><span class="seatno">01</span>
+       <span class="who-name">Ana <span class="you">(you)</span></span><span class="score">12</span></li></ul>
+   Names 15px in --grey-100, your own row in --white and bold with a muted "(you)". The acting row
+   (someone else's turn) gets a red marker; on your own turn the status bar's turn bar says it. */
 .ledger {
   list-style: none;
   margin: 0;
@@ -721,6 +731,49 @@ button.pc:hover:not(:disabled) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: 500 15px/1.3 var(--font-body);
+  color: var(--grey-100);
+}
+/* With the name in .nm, a long name truncates while "(you)" stays whole. */
+.ledger .who-name:has(.nm) {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.ledger .who-name .nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ledger .who-name .you {
+  flex: none;
+}
+.ledger > li.me .who-name {
+  color: var(--white);
+  font-weight: 600;
+}
+.ledger .you {
+  color: var(--grey-300);
+  font-weight: 400;
+}
+/* A ledger's sub-line under a name (a bet, a status): the label style. */
+.ledger .sub {
+  display: block;
+  font: 600 10px/1.4 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+}
+/* The ledger's column heads, when it has them. */
+.ledger-head {
+  display: flex;
+  gap: 12px;
+  padding: 0 10px 6px;
+  border-bottom: 1px solid var(--grey-600);
+  font: 600 10px/1.2 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grey-300);
 }
 .ledger .score {
   font: 600 18px/1 var(--font-mono);

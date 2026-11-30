@@ -169,7 +169,7 @@ function gameTags(g, extra = []) {
 }
 
 /** One line of small meta for a plaque: players · type · season. */
-const metaLine = (g) => [playersLabel(g), TYPES[g.type] || g.type, g.season ? `Season ${g.season}` : null].filter(Boolean).join(' · ');
+const metaLine = (g) => [g.season ? `Season ${g.season}` : null, playersLabel(g), TYPES[g.type] || g.type].filter(Boolean).join(' · ');
 
 function box(g) {
   return h`<a class="box" href="/games/${g.id}" data-link data-game="${g.id}">
@@ -253,11 +253,14 @@ function describeRoom(info) {
   if (info.offline) return { text: "Can't reach the server right now.", bad: true };
   const g = gameById(info.game);
   const title = g ? g.title : info.game;
+  // One pattern: game · whose room · state.
+  const whose = info.host ? `${info.host}'s room` : 'open room';
+  const count = `${info.players}/${info.max} players`;
   if (info.status === 'playing') {
-    return info.canJoin ? { text: `${title} · in progress · seats open`, ok: true } : { text: `${title} · in progress · open to watch` };
+    return info.canJoin ? { text: `${title} · ${whose} · in progress, ${count}`, ok: true } : { text: `${title} · ${whose} · in progress, watch only` };
   }
-  if (!info.canJoin) return { text: `${title} · full (${info.players}/${info.max})`, bad: true };
-  return { text: `${title} · ${info.host ? `${info.host}'s room` : 'open room'} · ${info.players}/${info.max} players`, ok: true };
+  if (!info.canJoin) return { text: `${title} · ${whose} · full, ${count}`, bad: true };
+  return { text: `${title} · ${whose} · ${count}`, ok: true };
 }
 
 /** Require a name before going into a room. Returns true if one is set. */
@@ -267,10 +270,10 @@ function needName(focusSel) {
   if (field) {
     field.setAttribute('aria-invalid', 'true');
     const err = document.getElementById(field.getAttribute('aria-describedby').split(' ')[0]);
-    if (err) err.textContent = 'Enter your name first.';
+    if (err) err.textContent = Kit.problem('');
     field.focus();
   } else {
-    openWho('Enter your name first.');
+    openWho(Kit.problem(''));
   }
   return false;
 }
@@ -569,7 +572,7 @@ function openWho(message = '') {
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-label', 'Your name');
   pop.noValidate = true;
-  pop.innerHTML = h`${nameField('who-name', 'who-err')}<div class="row"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" data-close>Cancel</button></div>`.s;
+  pop.innerHTML = h`${nameField('who-name', 'who-err')}<div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-close>Cancel</button></div>`.s;
   document.body.appendChild(pop);
   // Under the chip, right edges flush.
   const at = who.getBoundingClientRect();
