@@ -152,6 +152,9 @@ hub/static/ui.css         Shared components (buttons, panels, cards, ledger, tim
 hub/static/app.js         Router: home, intros, rulebook pages, 404.
 hub/static/room.js        The room page: waiting room, status bar, play screen mount, results.
 hub/static/rulebook.js    The rulebook: tabs, deep links, the drawer, "?" hints.
+tools/                    Browser helpers (playwright-core + system Chrome), a quick flow, the gallery.
+docs/briefs/              The owner's game spec and visual briefs.
+CLAUDE.md, .claude/       Standing rules and the saved agent workflows for working on this repo.
 ```
 
 - **Server-authoritative.** Engines hold all shuffles, timers and hidden information; each player
