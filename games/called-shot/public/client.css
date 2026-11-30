@@ -1,12 +1,18 @@
-/* Called Shot play screen. Built only on the site tokens and components (hub/static/ui.css):
- * no colours of its own, no gradients. Everything is scoped under .g-called-shot. */
+/* Called Shot play screen: a card table seen through a scope. Cards are thin steel plates with
+ * stamped numerals, chips are machined discs, and the reticle (corner brackets, crosshair, range
+ * ticks) marks what is being aimed at: the board, the pot, a called hand. Colours and fonts come
+ * from the site theme and this game's identity (identity.css). Scoped under .g-called-shot.
+ *
+ * A fixed board: at 1280x800 and up everything fits under the status bar without scrolling.
+ * The table is measured on itself (container "cs"), since the rulebook drawer docked beside it
+ * narrows the table without narrowing the window. */
 
 .g-called-shot {
-  --cs-num: var(--mono, var(--head));
+  container: cs / inline-size;
 }
 .g-called-shot .cs {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  grid-template-columns: minmax(0, 1fr) 336px;
   gap: 20px;
   align-items: start;
 }
@@ -14,13 +20,14 @@
 .g-called-shot .cs-side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
-.g-called-shot .panel > h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.g-called-shot ul,
+.g-called-shot ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .g-called-shot dl,
 .g-called-shot dd {
@@ -30,82 +37,355 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 600 12px/1.2 var(--body);
-  letter-spacing: 0.1em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--grey-300);
 }
-/* A hand or a call: the name number on a little card face, then the type. */
+.g-called-shot .panel > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.g-called-shot .label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- steel plates (the cards) ------------------------------------------------------------- */
+/* A thin plate: matte steel, a bright top edge and a darker lower edge for its thickness, two
+   drilled holes, the numeral stamped in (dark, with a light lip below it). */
+
+.g-called-shot .pc {
+  border-radius: var(--r-chip);
+  border-color: var(--steel-edge);
+  font-family: var(--display-font);
+  font-weight: 400;
+  color: var(--steel-ink);
+  text-shadow: 0 1px 0 var(--steel-hi);
+  box-shadow: inset 0 1px 0 var(--steel-hi), inset 0 -2px 0 var(--steel-lo);
+}
+.g-called-shot .pc:not(.back)::before,
+.g-called-shot .pc:not(.back)::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--table-bg);
+  box-shadow: 0 1px 0 var(--steel-hi);
+}
+.g-called-shot .pc:not(.back)::before {
+  left: 6px;
+}
+.g-called-shot .pc:not(.back)::after {
+  right: 6px;
+}
+.g-called-shot .pc.lg {
+  font-size: 40px;
+}
+.g-called-shot .pc.sm::before,
+.g-called-shot .pc.sm::after {
+  top: 4px;
+  width: 3px;
+  height: 3px;
+}
+.g-called-shot .pc.sm::before {
+  left: 4px;
+}
+.g-called-shot .pc.sm::after {
+  right: 4px;
+}
+/* Face down: blued steel with the reticle engraved on it. */
+.g-called-shot .pc.back {
+  background: var(--steel-back);
+  border-color: var(--steel-edge);
+  box-shadow: inset 0 1px 0 var(--steel-lo);
+}
+.g-called-shot .pc.back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--steel-etch);
+  -webkit-mask: var(--reticle-url) center / 46% auto no-repeat;
+  mask: var(--reticle-url) center / 46% auto no-repeat;
+}
+
+/* A hand or a call: the name number stamped on a small plate, then the type, in the display face. */
 .g-called-shot .cs-hl {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.3em;
+  align-items: center;
+  gap: 0.45em;
   white-space: nowrap;
+  font-family: var(--display-font);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .g-called-shot .cs-hl-n {
   display: inline-grid;
   place-items: center;
-  align-self: center;
-  min-width: 1.45em;
-  height: 1.45em;
+  min-width: 1.5em;
+  height: 1.5em;
   padding: 0 0.2em;
-  border-radius: 3px;
-  background: var(--piece-face, var(--bone, var(--text)));
-  color: var(--piece-ink, var(--ink));
-  font: 700 0.82em/1 var(--cs-num);
-  font-variant-numeric: tabular-nums;
-}
-.g-called-shot ul,
-.g-called-shot ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  border-radius: 1px;
+  background: var(--steel-face);
+  border: 1px solid var(--steel-edge);
+  box-shadow: inset 0 1px 0 var(--steel-hi);
+  color: var(--steel-ink);
+  text-shadow: 0 1px 0 var(--steel-hi);
+  font-size: 0.86em;
+  letter-spacing: 0;
 }
 
-/* ---- the table: board and the hand's numbers ------------------------------------------------ */
+/* A machined disc: a chip, with the groove turned into its face. */
+.g-called-shot .cs-disc {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--steel-face);
+  border: 1px solid var(--steel-edge);
+  box-shadow: inset 0 0 0 2px var(--steel-face), inset 0 0 0 3px var(--steel-lo);
+  color: var(--steel-ink);
+  font: 400 13px/1 var(--display-font);
+}
 
-.g-called-shot .cs-felt {
-  display: flex;
+/* The reticle closing on a called hand: four corner brackets. */
+.g-called-shot .cs-target {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 20px 32px;
-  padding: 22px 26px;
+  padding: 4px 8px;
+  color: var(--white);
 }
-.g-called-shot .cs-board-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.g-called-shot .cs-c {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 0 solid var(--house-tint);
+}
+.g-called-shot .cs-c.tl {
+  left: 0;
+  top: 0;
+  border-left-width: 1px;
+  border-top-width: 1px;
+  --x: -10px;
+  --y: -8px;
+}
+.g-called-shot .cs-c.tr {
+  right: 0;
+  top: 0;
+  border-right-width: 1px;
+  border-top-width: 1px;
+  --x: 10px;
+  --y: -8px;
+}
+.g-called-shot .cs-c.bl {
+  left: 0;
+  bottom: 0;
+  border-left-width: 1px;
+  border-bottom-width: 1px;
+  --x: -10px;
+  --y: 8px;
+}
+.g-called-shot .cs-c.br {
+  right: 0;
+  bottom: 0;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+  --x: 10px;
+  --y: 8px;
+}
+/* The signature: the brackets slide in from wide and close on the hand. */
+.g-called-shot .cs-target.lock .cs-c {
+  animation: cs-lock var(--t-slow) var(--ease) both;
+}
+.g-called-shot .cs-target.lock .cs-hl {
+  animation: fade-in var(--t-slow) var(--ease) both;
+}
+@keyframes cs-lock {
+  from {
+    transform: translate(calc(var(--x) * var(--reach, 1)), calc(var(--y) * var(--reach, 1)));
+    opacity: 0;
+  }
+}
+/* the larger targets (your call, your hand) close from further out */
+.g-called-shot .cs-target.big,
+.g-called-shot .cs-target.on-you {
+  --reach: 2.2;
+}
+/* At the showdown: a call that hit a hand keeps its brackets bright; a miss goes dim. */
+.g-called-shot .cs-target.hit .cs-c {
+  border-color: var(--white);
+}
+.g-called-shot .cs-target.miss {
+  color: var(--grey-300);
+}
+.g-called-shot .cs-target.miss .cs-c {
+  border-color: var(--grey-500);
+}
+.g-called-shot .cs-target.miss .cs-hl-n {
+  background: var(--grey-600);
+  border-color: var(--grey-500);
+  color: var(--grey-200);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+/* ---- the table: the board in the sight, the pot beside its range ticks ------------------------ */
+/* The scope: a crosshair graduated like a range-finder, its centre on the board, four corner
+   brackets around the board plates. The scope takes whatever height the table has spare. */
+
+.g-called-shot .cs-scope {
+  --plate-h: 104px;
+  display: grid;
+  grid-template-columns: minmax(16px, 1fr) auto minmax(16px, 1fr) auto;
+  grid-template-rows: minmax(10px, 1fr) auto minmax(10px, 1fr);
+  align-items: center;
+  min-height: 152px;
+}
+.g-called-shot .cs-arm {
+  background: var(--sight-line);
+}
+.g-called-shot .cs-arm.l,
+.g-called-shot .cs-arm.r {
+  grid-row: 2;
+  height: 13px;
+  -webkit-mask: var(--motif-url) right center / var(--motif-size) repeat-x;
+  mask: var(--motif-url) right center / var(--motif-size) repeat-x;
+}
+.g-called-shot .cs-arm.l {
+  grid-column: 1;
+}
+.g-called-shot .cs-arm.r {
+  grid-column: 3;
+  -webkit-mask-position: left center;
+  mask-position: left center;
+}
+.g-called-shot .cs-arm.t,
+.g-called-shot .cs-arm.b {
+  grid-column: 2;
+  justify-self: center;
+  align-self: stretch;
+  width: 13px;
+  -webkit-mask: var(--motif-v-url) center bottom / var(--motif-v-size) repeat-y;
+  mask: var(--motif-v-url) center bottom / var(--motif-v-size) repeat-y;
+}
+.g-called-shot .cs-arm.t {
+  grid-row: 1;
+}
+.g-called-shot .cs-arm.b {
+  grid-row: 3;
+  -webkit-mask-position: center top;
+  mask-position: center top;
+}
+.g-called-shot .cs-frame {
+  position: relative;
+  grid-row: 2;
+  grid-column: 2;
+  padding: 14px 20px;
+}
+/* the crosshair through the middle of the board, behind the plates */
+.g-called-shot .cs-frame::before,
+.g-called-shot .cs-frame::after {
+  content: '';
+  position: absolute;
+  background: var(--sight-line);
+}
+.g-called-shot .cs-frame::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+.g-called-shot .cs-frame::after {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.g-called-shot .cs-frame > .cs-c {
+  width: 22px;
+  height: 22px;
 }
 .g-called-shot .cs-board {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 12px;
 }
-.g-called-shot .cs-stats {
-  display: flex;
-  align-items: flex-end;
-  gap: 32px;
-}
-.g-called-shot .cs-stat dd {
-  font: 700 26px/1.1 var(--cs-num);
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  margin-top: 6px;
-}
-.g-called-shot .cs-stat.pot dd {
-  font-size: 44px;
+.g-called-shot .cs-board .pc.lg {
+  width: auto;
+  height: var(--plate-h);
+  aspect-ratio: 72 / 104;
+  font-size: calc(var(--plate-h) * 0.4);
 }
 
-/* ---- your seat ----------------------------------------------------------------------------- */
+.g-called-shot .cs-pot {
+  grid-row: 1 / 4;
+  grid-column: 4;
+  align-self: center;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 150px;
+  padding-left: 10px;
+}
+/* range ticks: lit up to the pot's share of the target */
+.g-called-shot .cs-ladder {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: calc(var(--plate-h) + 16px);
+  background: var(--grey-600);
+  -webkit-mask: var(--ladder-url) left bottom / var(--ladder-size) repeat-y;
+  mask: var(--ladder-url) left bottom / var(--ladder-size) repeat-y;
+}
+.g-called-shot .cs-ladder i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--white);
+  transition: height var(--t-slow) var(--ease);
+}
+.g-called-shot .cs-pot-nums {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.g-called-shot .cs-pot-n {
+  margin-top: 4px;
+  font: 400 calc(var(--plate-h) * 0.48) / 1 var(--display-font);
+  letter-spacing: 0.02em;
+  color: var(--white);
+}
+.g-called-shot .cs-cap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.g-called-shot .cs-cap dd {
+  font: 600 18px/1 var(--font-mono);
+  color: var(--grey-100);
+}
+
+/* ---- your seat ------------------------------------------------------------------------------- */
 
 .g-called-shot .cs-seat {
-  padding: 22px 26px;
+  padding: 18px 22px;
 }
 .g-called-shot .cs-seat-top {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) 196px;
   align-items: center;
-  gap: 16px 24px;
+  gap: 14px 24px;
 }
 .g-called-shot .cs-hole {
   display: flex;
@@ -118,89 +398,207 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+  container-type: inline-size;
 }
-.g-called-shot .cs-mine .label {
+/* sized to the column: "10 three of a kind" inside your brackets still clears your chips */
+.g-called-shot .cs-handname {
+  min-height: 34px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  font-size: clamp(18px, 8.2cqi, 26px);
+  line-height: 1;
+  color: var(--white);
 }
-.g-called-shot .cs-handname {
-  font: 700 30px/1.05 var(--head);
-  color: var(--text);
+.g-called-shot .cs-handname .cs-target {
+  padding: 6px 12px;
+  margin-left: -12px;
 }
-.g-called-shot .cs-handname.called {
-  color: var(--bad);
+.g-called-shot .cs-handname .cs-c {
+  width: 10px;
+  height: 10px;
 }
-.g-called-shot .cs-handname.called .cs-hl,
-.g-called-shot .cs-sd li.called .cs-hl {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
+/* your own hand called: the reticle is on you */
+.g-called-shot .cs-target.on-you .cs-c {
+  border-color: var(--white);
+  border-width: 0;
 }
-.g-called-shot .cs-mystats {
+.g-called-shot .cs-target.on-you .cs-c.tl {
+  border-left-width: 2px;
+  border-top-width: 2px;
+}
+.g-called-shot .cs-target.on-you .cs-c.tr {
+  border-right-width: 2px;
+  border-top-width: 2px;
+}
+.g-called-shot .cs-target.on-you .cs-c.bl {
+  border-left-width: 2px;
+  border-bottom-width: 2px;
+}
+.g-called-shot .cs-target.on-you .cs-c.br {
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+.g-called-shot .cs-note {
+  font-size: 13px;
+  color: var(--grey-200);
+  overflow-wrap: anywhere;
+}
+.g-called-shot .cs-stack {
   display: flex;
-  gap: 24px;
-  text-align: right;
+  flex-direction: column;
+  gap: 12px;
 }
-.g-called-shot .cs-mystats dt {
-  justify-content: flex-end;
+.g-called-shot .cs-stack-nums {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
 }
-.g-called-shot .cs-mystats dd {
-  font: 600 20px/1.2 var(--cs-num);
+.g-called-shot .cs-chips {
   margin-top: 6px;
+  font: 400 44px/1 var(--display-font);
+  color: var(--white);
 }
-.g-called-shot .cs-mystats dd.big {
-  font-size: 34px;
-  font-weight: 700;
+.g-called-shot .cs-inpot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.g-called-shot .cs-inpot dd {
+  margin-top: 8px;
+}
+.g-called-shot .cs-inpot .cs-disc {
+  min-width: 34px;
+  height: 34px;
+  font-size: 16px;
+  box-shadow: inset 0 0 0 3px var(--steel-face), inset 0 0 0 4px var(--steel-lo);
 }
 .g-called-shot .cs-out {
+  grid-column: 1 / -1;
   display: flex;
   align-items: baseline;
   gap: 14px;
 }
 .g-called-shot .cs-out-big {
-  font: 700 30px/1.1 var(--head);
+  font: 400 30px/1.1 var(--display-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--white);
 }
 .g-called-shot .cs-out.safe .cs-out-big {
-  color: var(--good);
+  color: var(--ok);
 }
-.g-called-shot .cs-out.bust .cs-out-big {
-  color: var(--bad);
+.g-called-shot .cs-out-sub {
+  color: var(--grey-300);
 }
 
-/* Actions: only on your turn. */
-.g-called-shot .cs-act.cs-live {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+/* ---- the target gauge: progress to the target, a notch at the target ------------------------ */
+
+.g-called-shot .cs-gauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  width: 118px;
 }
-.g-called-shot .cs-act:not(.cs-live):not(:empty) {
+.g-called-shot .cs-gauge-bar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  background: var(--grey-700);
+}
+.g-called-shot .cs-gauge-bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--house-tint);
+  transition: width var(--t-slow) var(--ease);
+}
+.g-called-shot .cs-gauge-bar b {
+  position: absolute;
+  left: calc(100% / 1.2);
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--white);
+}
+.g-called-shot .cs-gauge.safe .cs-gauge-bar i {
+  background: var(--ok);
+}
+.g-called-shot .cs-gauge-n {
+  flex: none;
+  width: 22px;
+  text-align: right;
+  font: 500 12px/1 var(--font-mono);
+  color: var(--grey-300);
+}
+.g-called-shot .cs-gauge.wide {
+  width: auto;
+}
+.g-called-shot .cs-gauge.wide .cs-gauge-bar {
+  height: 6px;
+}
+.g-called-shot .cs-gauge.wide .cs-gauge-bar b {
+  top: -5px;
+  bottom: -5px;
+}
+.g-called-shot .cs-gauge.wide .cs-gauge-n {
+  width: 26px;
+  font-size: 14px;
+  color: var(--grey-200);
+}
+
+/* ---- actions ---------------------------------------------------------------------------------- */
+
+.g-called-shot .cs-act.cs-live,
+.g-called-shot .cs-act.cs-said {
   margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--grey-600);
 }
 .g-called-shot .cs-state {
-  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
-.g-called-shot .cs-state b {
-  color: var(--text);
+.g-called-shot .cs-target.big {
+  font-size: 18px;
+  padding: 6px 12px;
+}
+.g-called-shot .cs-target.big .cs-c {
+  width: 9px;
+  height: 9px;
 }
 .g-called-shot .cs-bet {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
+}
+.g-called-shot .cs-bet-l,
+.g-called-shot .cs-bet-r {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.g-called-shot .cs-bet-r {
+  margin-left: auto;
 }
 .g-called-shot .cs-amt {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .g-called-shot .cs-amt .input {
-  width: 72px;
+  width: 64px;
   min-height: 44px;
-  padding: 6px 8px;
+  padding: 6px 4px;
   text-align: center;
-  font: 700 20px/1 var(--cs-num);
+  font: 600 20px/1 var(--font-mono);
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -214,42 +612,116 @@
   padding: 0;
 }
 .g-called-shot .cs-step:disabled {
-  opacity: 0.35;
+  background: transparent;
+  border-color: var(--grey-600);
+  color: var(--grey-500);
   cursor: default;
 }
 .g-called-shot .cs-mm {
-  min-height: 44px;
+  padding: 0 10px;
 }
 .g-called-shot .cs-go {
-  margin-left: auto;
-  min-width: 150px;
+  min-width: 136px;
 }
 
-/* The call picker */
+/* The call picker: a hand, then its name number on a plate. */
 .g-called-shot .cs-pick {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
-.g-called-shot .cs-types,
-.g-called-shot .cs-nums {
-  display: flex;
-  flex-wrap: wrap;
+.g-called-shot .cs-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 .g-called-shot .cs-type {
-  min-height: 44px;
+  min-height: 40px;
+  padding: 0 8px;
+}
+.g-called-shot .cs-types-hint {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
 }
 .g-called-shot .cs-nums {
-  min-height: 44px;
+  display: flex;
+  gap: 8px;
+  min-height: 60px;
 }
 .g-called-shot .cs-num {
-  width: 52px;
+  width: 44px;
+  height: 60px;
   padding: 0;
-  font: 700 18px/1 var(--cs-num);
+  font-size: 24px;
+  transition: transform var(--t-fast) var(--ease);
 }
-.g-called-shot .cs-num.taken {
-  text-decoration: line-through;
+.g-called-shot .cs-num:not([aria-disabled='true']):hover {
+  border-color: var(--white);
+  transform: translateY(-2px);
+}
+.g-called-shot .cs-num[aria-pressed='true'] {
+  border-color: var(--white);
+  transform: translateY(-3px);
+}
+/* the reticle closing on the picked number, as on a call */
+.g-called-shot .cs-num .cs-c {
+  display: none;
+  width: 9px;
+  height: 9px;
+  border-color: var(--white);
+  --reach: 1;
+}
+.g-called-shot .cs-num[aria-pressed='true'] .cs-c {
+  display: block;
+  animation: cs-lock var(--t) var(--ease) both;
+}
+.g-called-shot .cs-num .cs-c.tl {
+  left: -7px;
+  top: -7px;
+  border-width: 2px 0 0 2px;
+}
+.g-called-shot .cs-num .cs-c.tr {
+  right: -7px;
+  top: -7px;
+  border-width: 2px 2px 0 0;
+}
+.g-called-shot .cs-num .cs-c.bl {
+  left: -7px;
+  bottom: -7px;
+  border-width: 0 0 2px 2px;
+}
+.g-called-shot .cs-num .cs-c.br {
+  right: -7px;
+  bottom: -7px;
+  border-width: 0 2px 2px 0;
+}
+/* not available: plain grey, no drilled steel */
+.g-called-shot .cs-num[aria-disabled='true'] {
+  background: var(--grey-700);
+  border-color: var(--grey-600);
+  color: var(--grey-300);
+  text-shadow: none;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.g-called-shot .cs-num[aria-disabled='true']::before,
+.g-called-shot .cs-num[aria-disabled='true']::after {
+  display: none;
+}
+/* already called this hand: struck through */
+.g-called-shot .cs-num.taken::after {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 50%;
+  width: auto;
+  height: 1px;
+  border-radius: 0;
+  background: var(--grey-300);
+  box-shadow: none;
 }
 .g-called-shot .cs-pick-go {
   display: flex;
@@ -258,7 +730,7 @@
 }
 .g-called-shot .cs-call-go,
 .g-called-shot .cs-give {
-  min-width: 200px;
+  min-width: 220px;
 }
 
 /* Giving away surplus */
@@ -272,22 +744,27 @@
   align-items: center;
   gap: 10px;
 }
-.g-called-shot .cs-split-head .label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .g-called-shot .cs-split-head b {
-  font: 700 24px/1 var(--cs-num);
+  font: 400 26px/1 var(--display-font);
+  color: var(--white);
   margin-right: 14px;
+}
+.g-called-shot .cs-split-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 24px;
+  border-top: 1px solid var(--grey-600);
+}
+.g-called-shot .cs-split-list.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .g-called-shot .cs-split-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 184px;
+  grid-template-columns: minmax(0, 1fr) 36px auto;
   align-items: center;
-  gap: 16px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--grey-600);
 }
 .g-called-shot .cs-split-name {
   font-weight: 600;
@@ -296,367 +773,619 @@
   white-space: nowrap;
 }
 .g-called-shot .cs-split-stack {
-  color: var(--muted);
-  font: 600 18px/1 var(--cs-num);
+  color: var(--grey-300);
+  font: 600 16px/1 var(--font-mono);
   text-align: right;
-}
-.g-called-shot .cs-split-list li.cs-split-cols {
-  min-height: 0;
-  padding: 0 0 6px;
-}
-.g-called-shot .cs-split-cols .label:nth-child(2) {
-  text-align: right;
-}
-.g-called-shot .cs-split-cols .label:nth-child(3) {
-  text-align: center;
 }
 
-/* ---- showdown --------------------------------------------------------------------------------- */
+/* ---- showdown: each revealed hand; a called one is struck through, its plates gone grey ---------- */
 
 .g-called-shot .cs-result {
-  border-color: var(--text);
-  padding: 20px 26px;
+  padding: 16px 20px 18px;
 }
-.g-called-shot .cs-headline {
-  font: 700 26px/1.15 var(--head);
-  color: var(--text);
-  overflow-wrap: anywhere;
+.g-called-shot .cs-result-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
 }
-/* Names run up to 30 characters: let these lines wrap instead of pushing past the panel. */
-.g-called-shot .cs-calledby {
-  max-width: 100%;
-  min-height: 22px;
-  padding-block: 4px;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.g-called-shot .cs-sd-flag {
+.g-called-shot .cs-result > .cs-result-head > h2.cs-headline {
+  display: flex;
+  align-items: baseline;
+  gap: 0 0.32em;
+  margin: 0;
   min-width: 0;
+  font: 600 24px/1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
 }
-.g-called-shot .cs-how {
-  margin-top: 4px;
-  color: var(--muted);
-}
-.g-called-shot .cs-sd {
-  margin-top: 14px;
-}
-.g-called-shot .cs-sd li {
-  display: grid;
-  grid-template-columns: minmax(70px, 1fr) auto minmax(130px, 1.2fr) minmax(0, 1.4fr) 52px;
-  align-items: center;
-  gap: 8px 14px;
-  min-height: 60px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-}
-.g-called-shot .cs-sd-name {
-  font-weight: 600;
+/* one line: a long name gives way first (the tiles and the ledger carry it in full) */
+.g-called-shot .cs-headline .cs-nm {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.g-called-shot .cs-headline .cs-hl {
+  font-size: 0.92em;
+  vertical-align: -0.08em;
+}
+.g-called-shot .cs-how {
+  flex: none;
+  font-size: 13px;
+  color: var(--grey-300);
   white-space: nowrap;
 }
-.g-called-shot .cs-sd-cards {
+.g-called-shot .cs-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.g-called-shot .cs-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-chip);
+  background: var(--grey-800);
+}
+.g-called-shot .cs-tile.win {
+  border-color: var(--house-tint);
+}
+.g-called-shot .cs-tile-who {
   display: flex;
   gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
 }
-.g-called-shot .cs-sd-hand {
-  font: 600 18px/1.2 var(--head);
+.g-called-shot .cs-tile-who b {
+  flex: none;
+  max-width: 60%;
+  font-weight: 600;
+  color: var(--white);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.g-called-shot .cs-sd li.called .cs-sd-hand {
-  color: var(--muted);
+.g-called-shot .cs-tile-by {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--grey-300);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.g-called-shot .cs-sd li.win .cs-sd-name,
-.g-called-shot .cs-sd li.win .cs-sd-hand {
-  color: var(--good);
+.g-called-shot .cs-tile-hand {
+  position: relative;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  font-size: 15px;
+  color: var(--white);
 }
-.g-called-shot .cs-sd-won {
-  text-align: right;
-  font: 700 20px/1 var(--cs-num);
-  color: var(--good);
+.g-called-shot .cs-tile-plates {
+  display: flex;
+  gap: 4px;
+}
+.g-called-shot .cs-tile .pc.sm {
+  width: 32px;
+  height: 44px;
+  font-size: 22px;
+}
+.g-called-shot .cs-tiles.many {
+  gap: 6px;
+  margin-top: 10px;
+}
+.g-called-shot .cs-tiles.many .cs-tile {
+  row-gap: 4px;
+  padding: 6px 12px 7px;
+}
+.g-called-shot .cs-tiles.many .pc.sm {
+  width: 28px;
+  height: 38px;
+  font-size: 19px;
+}
+.g-called-shot .cs-tile-won {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font: 400 24px/1 var(--display-font);
+  color: var(--white);
+}
+.g-called-shot .cs-tile.called .cs-tile-hand {
+  color: var(--grey-300);
+}
+/* The signature at the showdown: one red line through the called hand, then its plates drop to grey. */
+.g-called-shot .cs-strike {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--red);
+  transform-origin: left center;
+  animation: cs-strike var(--t-slow) var(--ease) calc(400ms + var(--k, 0) * 180ms) both;
+}
+@keyframes cs-strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+.g-called-shot .cs-tile.called .pc,
+.g-called-shot .cs-tile.called .cs-hl-n {
+  background: var(--grey-600);
+  border-color: var(--grey-500);
+  color: var(--grey-300);
+  text-shadow: none;
+  box-shadow: none;
+  animation: cs-drop var(--t-slow) var(--ease) calc(650ms + var(--k, 0) * 180ms) both;
+}
+.g-called-shot .cs-tile.called .pc::before,
+.g-called-shot .cs-tile.called .pc::after {
+  background: var(--grey-800);
+  box-shadow: none;
+}
+@keyframes cs-drop {
+  from {
+    background: var(--steel-face);
+    border-color: var(--steel-edge);
+    color: var(--steel-ink);
+  }
+}
+.g-called-shot .cs-result.still .cs-strike,
+.g-called-shot .cs-result.still .cs-tile .pc,
+.g-called-shot .cs-result.still .cs-tile .cs-hl-n {
+  animation: none;
 }
 .g-called-shot .cs-events {
   margin-top: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  font-size: 14px;
   font-weight: 600;
+}
+.g-called-shot .cs-events li {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-called-shot .cs-events .safe {
+  color: var(--ok);
+}
+.g-called-shot .cs-events .bust {
+  color: var(--grey-100);
+}
+
+/* The previous hand, one line, under the ledger */
+.g-called-shot .cs-last {
+  padding: 14px 16px;
+}
+.g-called-shot .cs-last > h2 {
+  margin-bottom: 8px;
+}
+.g-called-shot .cs-last-line {
+  font: 600 17px/1.3 var(--font-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--grey-100);
   overflow-wrap: anywhere;
 }
-.g-called-shot .cs-events .good {
-  color: var(--good);
-}
-.g-called-shot .cs-events .bad {
-  color: var(--bad);
+.g-called-shot .cs-last-line .cs-hl {
+  font-size: 0.92em;
 }
 
-/* The previous hand, small, in the side column */
-.g-called-shot .cs-last .cs-headline {
-  font-size: 18px;
-}
-.g-called-shot .cs-sd.compact li {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  min-height: 0;
-  padding: 8px 0;
-  gap: 4px 10px;
-}
-.g-called-shot .cs-sd.compact .cs-sd-cards {
-  display: none;
-}
-.g-called-shot .cs-sd.compact .cs-sd-hand {
-  font-size: 15px;
-}
-.g-called-shot .cs-sd.compact .cs-sd-flag {
-  grid-column: 1 / -1;
-}
-.g-called-shot .cs-sd.compact .cs-sd-flag:empty {
-  display: none;
-}
-.g-called-shot .cs-sd.compact .cs-sd-won {
-  font-size: 16px;
-  grid-column: 3;
-  grid-row: 1;
-}
-.g-called-shot .cs-last .cs-events {
-  font-size: 14px;
-}
-
-/* ---- players ---------------------------------------------------------------------------------- */
+/* ---- the ledger: one row per seat -------------------------------------------------------------- */
 
 .g-called-shot .cs-players-panel {
-  padding: 18px 0 6px;
+  padding: 14px 0 0;
+  overflow: hidden;
 }
 .g-called-shot .cs-players-panel > h2 {
-  padding: 0 18px;
   justify-content: space-between;
+  padding: 0 14px;
+  margin-bottom: 10px;
 }
-.g-called-shot .cs-count {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
-}
-.g-called-shot .cs-p {
-  padding: 8px 18px;
-  border-top: 1px solid var(--line);
-  box-shadow: inset 3px 0 0 transparent;
-}
-.g-called-shot .cs-p.acting {
-  background: var(--raised-2);
-  box-shadow: inset 3px 0 0 var(--amber);
-}
-.g-called-shot .cs-p-top {
-  display: flex;
+.g-called-shot .cs-tgt {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
 }
-.g-called-shot .cs-p-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
+.g-called-shot .cs-tgt b {
+  font: 600 13px/1 var(--font-mono);
+  letter-spacing: 0;
+  color: var(--white);
 }
-.g-called-shot .cs-p-chips {
-  font: 700 22px/1 var(--cs-num);
-  min-width: 36px;
+.g-called-shot .cs-ledger {
+  border-top: 1px solid var(--grey-600);
+}
+.g-called-shot .cs-ledger > li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto 40px;
+  column-gap: 10px;
+  row-gap: 1px;
+  min-height: 0;
+  padding: 6px 14px 6px;
+}
+.g-called-shot .cs-ledger .score {
   text-align: right;
 }
-.g-called-shot .cs-starter {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1px solid var(--blue);
-  color: var(--blue);
-  font: 600 11px/1 var(--body);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.g-called-shot .cs-ledger .who-name {
+  font-weight: 600;
+  color: var(--white);
 }
-/* Two card backs, fanned: this player still holds cards. */
-.g-called-shot .cs-mini {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 4px;
+.g-called-shot .cs-you {
+  font-weight: 400;
+  color: var(--grey-300);
 }
-.g-called-shot .cs-mini i {
-  width: 13px;
-  height: 18px;
-  border-radius: 2px;
-  border: 1px solid var(--muted);
-  background: var(--raised-2);
-  box-shadow: inset 0 0 0 2px var(--raised-2), inset 0 0 0 3px var(--line);
-  transform: rotate(-9deg);
-}
-.g-called-shot .cs-mini i + i {
-  margin-left: -6px;
-  transform: rotate(9deg);
-}
-.g-called-shot .cs-bar {
-  height: 4px;
-  margin: 7px 0 6px;
-  border-radius: 2px;
-  background: var(--line);
-  overflow: hidden;
-}
-.g-called-shot .cs-bar i {
-  display: block;
-  height: 100%;
-  background: var(--blue);
-}
-.g-called-shot .cs-p.safe .cs-bar i {
-  background: var(--good);
-}
-.g-called-shot .cs-p-bottom {
+.g-called-shot .cs-marks {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 22px;
-  font-size: 13px;
-  color: var(--muted);
 }
-.g-called-shot .cs-said {
-  font-weight: 600;
-  color: var(--text);
+.g-called-shot .cs-marks:empty {
+  display: none;
 }
-.g-called-shot .cs-bet-chip {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  min-height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  border: 1px solid var(--text);
-  color: var(--text);
-  font: 700 13px/1 var(--cs-num);
-}
-.g-called-shot .cs-p.folded .cs-p-name,
-.g-called-shot .cs-p.folded .cs-p-chips,
-.g-called-shot .cs-p.bust .cs-p-name,
-.g-called-shot .cs-p.bust .cs-p-chips {
-  color: var(--muted);
-}
-.g-called-shot .badge.good {
-  color: var(--good);
-  border-color: var(--good);
-}
-.g-called-shot .badge.bad {
-  color: var(--bad);
-  border-color: var(--bad);
-}
-
-/* ---- calls list ----------------------------------------------------------------------------- */
-
-.g-called-shot .cs-call-list li {
+.g-called-shot .cs-p-sub {
+  grid-column: 2 / -1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 40px;
-  border-top: 1px solid var(--line);
+  gap: 10px;
+  min-height: 24px;
 }
-.g-called-shot .cs-cl-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.g-called-shot .cs-status {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
 }
-.g-called-shot .cs-call-list li.pending .cs-cl-name {
-  color: var(--muted);
+.g-called-shot .cs-status .cs-target {
+  margin-left: -8px;
+  font-size: 13px;
 }
-.g-called-shot .cs-call-list li.cs-turn .cs-cl-name {
-  color: var(--text);
+.g-called-shot .cs-st {
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey-300);
 }
-.g-called-shot .cs-cl-call {
-  font: 700 17px/1.2 var(--head);
-  white-space: nowrap;
+.g-called-shot .cs-st.ok {
+  color: var(--ok);
 }
-.g-called-shot .cs-cl-call.hit {
-  color: var(--bad);
+.g-called-shot .cs-st.away {
+  padding: 3px 6px;
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-chip);
 }
-.g-called-shot .cs-cl-pass,
-.g-called-shot .cs-cl-wait {
-  color: var(--muted);
-  font-size: 14px;
+.g-called-shot .cs-ledger .cs-disc {
+  min-width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+/* the starting player's button: a machined disc with a centre mark */
+.g-called-shot .cs-button {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--steel-edge);
+  background: var(--steel-face);
+  box-shadow: inset 0 0 0 2px var(--steel-face), inset 0 0 0 3px var(--steel-lo);
+}
+.g-called-shot .cs-button::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--steel-ink);
+}
+/* two plate backs, fanned: this player still holds cards */
+.g-called-shot .cs-held {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 3px;
+}
+.g-called-shot .cs-held i {
+  width: 11px;
+  height: 16px;
+  border-radius: 1px;
+  border: 1px solid var(--steel-edge);
+  background: var(--steel-back);
+  transform: rotate(-8deg);
+}
+.g-called-shot .cs-held i + i {
+  margin-left: -5px;
+  transform: rotate(8deg);
+}
+.g-called-shot .cs-p.folded .who-name,
+.g-called-shot .cs-p.bust .who-name,
+.g-called-shot .cs-p.safe .who-name {
+  color: var(--grey-200);
+}
+.g-called-shot .cs-p.folded .score,
+.g-called-shot .cs-p.bust .score {
+  color: var(--grey-300);
+}
+.g-called-shot .cs-p.safe .score {
+  font-size: 15px;
+  color: var(--ok);
 }
 
-/* ---- narrower screens ------------------------------------------------------------------------- */
+/* ---- the fixed board: wide windows -------------------------------------------------------------- */
+/* The table fills the screen under the status bar: the scope takes the spare height (its plates
+   grow with it), your seat or the showdown sits at the bottom, the ledger runs down the right. */
+
+@media (min-width: 1001px) {
+  .g-called-shot .cs {
+    align-items: stretch;
+    min-height: calc(100dvh - var(--hud-h) - 45px);
+  }
+  .g-called-shot .cs-scope {
+    flex: 1 1 0;
+    container-type: size;
+    /* as tall as the spare height allows, and narrow enough that the pot stays inside the sight */
+    --plate-h: clamp(var(--plate-min, 96px), min(100cqh - 64px, (100cqw - 268px) * 0.35), 132px);
+  }
+  .g-called-shot .cs-last {
+    margin-top: auto;
+  }
+}
+
+/* ---- a narrow table: the rulebook docked beside it ------------------------------------------------ */
+/* Smaller plates, the ledger a little narrower, your chips on a line under your hand, three hands
+   to a row in the call picker, and smaller showdown tiles. */
+
+@media (min-width: 1001px) {
+  @container cs (max-width: 1000px) {
+    .g-called-shot .cs {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 16px;
+    }
+    .g-called-shot .cs-main,
+    .g-called-shot .cs-side {
+      gap: 12px;
+    }
+    /* the sight */
+    .g-called-shot .cs-scope {
+      --plate-h: clamp(56px, min(100cqh - 52px, (100cqw - 200px) * 0.35), 132px);
+      grid-template-columns: minmax(12px, 1fr) auto minmax(12px, 1fr) auto;
+    }
+    .g-called-shot .cs-frame {
+      padding: 10px 12px;
+    }
+    .g-called-shot .cs-frame > .cs-c {
+      width: 16px;
+      height: 16px;
+    }
+    .g-called-shot .cs-board {
+      gap: 8px;
+    }
+    .g-called-shot .cs-pot {
+      min-width: 112px;
+      gap: 10px;
+      padding-left: 6px;
+    }
+    /* the ledger */
+    .g-called-shot .cs-ledger > li {
+      column-gap: 8px;
+      padding: 6px 12px;
+    }
+    .g-called-shot .cs-gauge {
+      width: 88px;
+    }
+    .g-called-shot .cs-status .cs-target {
+      font-size: 12px;
+    }
+    /* your seat: plates and hand on one line, chips, pot and gauge on the next */
+    .g-called-shot .cs-seat {
+      padding: 14px 16px;
+    }
+    .g-called-shot .cs-seat-top {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px 24px;
+    }
+    .g-called-shot .cs-hole {
+      gap: 6px;
+    }
+    .g-called-shot .cs-hole .pc.lg {
+      width: 48px;
+      height: 68px;
+      font-size: 30px;
+    }
+    .g-called-shot .cs-stack {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      gap: 20px;
+    }
+    .g-called-shot .cs-stack-nums {
+      align-items: center;
+      gap: 20px;
+    }
+    .g-called-shot .cs-stack-nums > div {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+    .g-called-shot .cs-chips {
+      margin-top: 0;
+      font-size: 30px;
+    }
+    .g-called-shot .cs-inpot dd {
+      margin-top: 0;
+    }
+    .g-called-shot .cs-inpot .cs-disc {
+      min-width: 28px;
+      height: 28px;
+      font-size: 14px;
+    }
+    .g-called-shot .cs-stack .cs-gauge.wide {
+      flex: 1;
+    }
+    .g-called-shot .cs-act.cs-live,
+    .g-called-shot .cs-act.cs-said {
+      margin-top: 12px;
+      padding-top: 12px;
+    }
+    .g-called-shot .cs-go {
+      min-width: 120px;
+    }
+    /* the call picker */
+    .g-called-shot .cs-pick {
+      gap: 10px;
+    }
+    .g-called-shot .cs-types {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .g-called-shot .cs-nums {
+      gap: 6px;
+      min-height: 52px;
+    }
+    .g-called-shot .cs-num {
+      width: 36px;
+      height: 52px;
+      font-size: 21px;
+    }
+    /* the surplus: one recipient to a row */
+    .g-called-shot .cs-split-list.two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .g-called-shot .cs-split-list li {
+      padding: 0;
+    }
+    /* the showdown */
+    .g-called-shot .cs-result {
+      padding: 12px 14px 14px;
+    }
+    .g-called-shot .cs-result > .cs-result-head > h2.cs-headline {
+      font-size: 20px;
+    }
+    .g-called-shot .cs-tile,
+    .g-called-shot .cs-tiles.many .cs-tile {
+      padding: 6px 10px 7px;
+      gap: 4px 8px;
+    }
+    .g-called-shot .cs-tile-hand {
+      gap: 8px;
+      font-size: 12px;
+    }
+    .g-called-shot .cs-tile .pc.sm,
+    .g-called-shot .cs-tiles.many .pc.sm {
+      width: 26px;
+      height: 36px;
+      font-size: 17px;
+    }
+    .g-called-shot .cs-tile-won {
+      font-size: 20px;
+    }
+  }
+}
+
+/* ---- narrower windows -------------------------------------------------------------------------- */
 
 @media (max-width: 1000px) {
   .g-called-shot .cs {
     grid-template-columns: minmax(0, 1fr);
   }
-  .g-called-shot .cs-go {
-    margin-left: 0;
-  }
 }
 @media (max-width: 640px) {
-  .g-called-shot .cs-felt,
-  .g-called-shot .cs-seat,
-  .g-called-shot .cs-result {
-    padding: 16px;
+  .g-called-shot .cs-scope {
+    --plate-h: 80px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: 10px auto 10px auto;
+    row-gap: 0;
+  }
+  .g-called-shot .cs-arm.l,
+  .g-called-shot .cs-arm.r {
+    min-width: 0;
+  }
+  .g-called-shot .cs-pot {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: 14px;
+  }
+  .g-called-shot .cs-frame {
+    padding: 10px 12px;
   }
   .g-called-shot .cs-board {
     gap: 8px;
   }
-  .g-called-shot .cs-board .pc.lg,
   .g-called-shot .cs-hole .pc.lg {
     width: 56px;
     height: 80px;
-    font-size: 26px;
+    font-size: 30px;
   }
-  .g-called-shot .cs-stats {
-    gap: 22px;
-  }
-  .g-called-shot .cs-stat.pot dd {
-    font-size: 34px;
+  .g-called-shot .cs-seat,
+  .g-called-shot .cs-result {
+    padding: 16px;
   }
   .g-called-shot .cs-seat-top {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .g-called-shot .cs-mystats {
+  .g-called-shot .cs-stack {
     grid-column: 1 / -1;
-    text-align: left;
-  }
-  .g-called-shot .cs-mystats dt {
-    justify-content: flex-start;
   }
   .g-called-shot .cs-handname {
-    font-size: 24px;
+    font-size: 18px;
   }
-  .g-called-shot .cs-bet > .btn {
+  .g-called-shot .cs-handname .cs-hl {
+    white-space: normal;
+  }
+  .g-called-shot .cs-bet,
+  .g-called-shot .cs-bet-r {
+    flex-wrap: wrap;
+  }
+  .g-called-shot .cs-bet-l > .btn {
     flex: 1 1 auto;
   }
   .g-called-shot .cs-go {
-    flex-basis: 100%;
+    flex: 1 1 100%;
+  }
+  .g-called-shot .cs-types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g-called-shot .cs-nums {
+    flex-wrap: wrap;
   }
   .g-called-shot .cs-call-go,
   .g-called-shot .cs-give {
     min-width: 0;
     flex: 1 1 auto;
   }
-  .g-called-shot .cs-sd li {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+  .g-called-shot .cs-tiles,
+  .g-called-shot .cs-split-list.two {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .g-called-shot .cs-sd-flag {
-    grid-column: 1 / -1;
+  /* a narrow column has the height to spare: the headline and the safe lines wrap */
+  .g-called-shot .cs-result-head {
+    flex-wrap: wrap;
   }
-  .g-called-shot .cs-sd-flag:empty {
-    display: none;
+  .g-called-shot .cs-result > .cs-result-head > h2.cs-headline {
+    flex-wrap: wrap;
+    white-space: normal;
   }
-  .g-called-shot .cs-sd-hand {
-    grid-column: 1 / 3;
-  }
-  .g-called-shot .cs-sd-won {
-    grid-column: 3;
-    grid-row: 1 / 3;
+  .g-called-shot .cs-events li {
+    white-space: normal;
   }
   .g-called-shot .cs-split-list li {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .g-called-shot .cs-split-list li.cs-split-cols {
-    display: none;
   }
   .g-called-shot .cs-split-list .cs-amt {
     grid-column: 1 / -1;
