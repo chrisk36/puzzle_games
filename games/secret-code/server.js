@@ -1,25 +1,46 @@
-// Secret Code server: serves the static frontend and runs the single shared room over Socket.IO.
-// All state lives in memory.
+// Secret Code server: serves the static frontend and runs the game over Socket.IO.
+// All state lives in memory. Mounted by the hub (see /server.js and games/registry.js) through
+// attach(); createServer() builds a standalone server around the same code for the tests.
+//
+// Rooms: today there is one shared room, "main". Everything below is already per room
+// (Socket.IO rooms for broadcasting, one Room + deadline timer per room id), so adding room
+// codes later means: let resolveRoomId() accept codes it knows, add a way to create rooms
+// (e.g. a 'create' event that calls openRoom(newCode())), and have the client send its code
+// in the handshake (`auth.room` in public/app.js).
 
 import http from 'node:http';
+import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { Server } from 'socket.io';
 import { Room } from './src/room.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(__dirname, 'public');
 
-export function createServer({ room = new Room(), tickMs = 2000 } = {}) {
+export const DEFAULT_ROOM = 'main';
+
+/**
+ * Mount Secret Code at `basePath` on the shared http.Server.
+ * Returns { handle, io, room, health(), close() }. `handle` is an Express app to mount with
+ * app.use(basePath, handle). The Socket.IO endpoint is `${basePath}/socket.io`, so it never
+ * shares a connection with any other game.
+ */
+export function attach(server, basePath = '', { room = new Room(), tickMs = 2000 } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
-  app.get('/healthz', (_req, res) => {
-    res.json({ ok: true, players: room.players.size, phase: room.phase });
+  // The page, with every URL pointed under this game's prefix.
+  const page = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8').replaceAll('%BASE_PATH%', basePath);
+  app.get(['/', '/index.html'], (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(page);
   });
 
   app.use(
-    express.static(path.join(__dirname, 'public'), {
+    express.static(PUBLIC, {
+      index: false,
       setHeaders(res, filePath) {
         // Always pick up a fresh deploy; files are tiny.
         if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
@@ -27,78 +48,102 @@ export function createServer({ room = new Room(), tickMs = 2000 } = {}) {
     }),
   );
 
-  const server = http.createServer(app);
   const io = new Server(server, {
+    path: `${basePath}/socket.io`,
     maxHttpBufferSize: 10_000,
     pingInterval: 10_000,
     pingTimeout: 8_000,
   });
 
-  // ---- broadcasting -------------------------------------------------------
+  // ---- rooms ----------------------------------------------------------------
 
-  const helloSockets = () => [...io.of('/').sockets.values()].filter((s) => s.data.hello);
-  const watcherCount = () => helloSockets().filter((s) => !s.data.playerId).length;
+  const rooms = new Map(); // room id -> { id, room, broadcast, scheduleDeadline, close }
 
-  function sendState(socket) {
-    socket.emit('state', room.viewFor(socket.data.playerId, { watchers: watcherCount() }));
-  }
+  function openRoom(id, roomObj = new Room()) {
+    const ctx = { id, room: roomObj };
 
-  let pending = false;
-  function broadcast() {
-    if (pending) return;
-    pending = true;
-    queueMicrotask(() => {
-      pending = false;
-      for (const s of helloSockets()) sendState(s);
-    });
-  }
-  room.onChange = () => {
-    scheduleDeadline();
-    broadcast();
-  };
+    const helloSockets = () =>
+      [...(io.of('/').adapter.rooms.get(id) ?? [])]
+        .map((sid) => io.of('/').sockets.get(sid))
+        .filter((s) => s && s.data.hello);
+    const watcherCount = () => helloSockets().filter((s) => !s.data.playerId).length;
 
-  // End the round exactly when the guess window closes (the regular tick is only a backstop).
-  let deadlineTimer = null;
-  let deadlineAt = null;
-  function scheduleDeadline() {
-    const at = room.phase === 'round' ? room.round.deadline : null;
-    if (at === deadlineAt) return;
-    clearTimeout(deadlineTimer);
-    deadlineTimer = null;
-    deadlineAt = at;
-    if (at === null) return;
-    deadlineTimer = setTimeout(() => {
+    ctx.sendState = (socket) => {
+      socket.emit('state', roomObj.viewFor(socket.data.playerId, { watchers: watcherCount() }));
+    };
+
+    let pending = false;
+    ctx.broadcast = () => {
+      if (pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        for (const s of helloSockets()) ctx.sendState(s);
+      });
+    };
+
+    // End the round exactly when the guess window closes (the regular tick is only a backstop).
+    let deadlineTimer = null;
+    let deadlineAt = null;
+    function scheduleDeadline() {
+      const at = roomObj.phase === 'round' ? roomObj.round.deadline : null;
+      if (at === deadlineAt) return;
+      clearTimeout(deadlineTimer);
       deadlineTimer = null;
-      deadlineAt = null;
-      room.tick();
-      scheduleDeadline(); // in case the clock said "not yet"
-    }, Math.max(0, at - room.now()) + 10);
-    deadlineTimer.unref();
-  }
-
-  // ---- helpers ------------------------------------------------------------
-
-  function attach(socket, player) {
-    // Only one live connection per player: an older tab/socket is told it was replaced.
-    if (player.socketId && player.socketId !== socket.id) {
-      const old = io.of('/').sockets.get(player.socketId);
-      if (old) {
-        old.data.playerId = null;
-        old.emit('replaced');
-      }
+      deadlineAt = at;
+      if (at === null) return;
+      deadlineTimer = setTimeout(() => {
+        deadlineTimer = null;
+        deadlineAt = null;
+        roomObj.tick();
+        scheduleDeadline(); // in case the clock said "not yet"
+      }, Math.max(0, at - roomObj.now()) + 10);
+      deadlineTimer.unref();
     }
-    player.socketId = socket.id;
-    socket.data.playerId = player.id;
-    room.setConnected(player.id, true);
-    broadcast();
+    roomObj.onChange = () => {
+      scheduleDeadline();
+      ctx.broadcast();
+    };
+    ctx.close = () => clearTimeout(deadlineTimer);
+
+    rooms.set(id, ctx);
+    return ctx;
   }
+
+  openRoom(DEFAULT_ROOM, room);
+
+  /** Which room a connection belongs to. Only the shared room exists for now. */
+  function resolveRoomId(_requested) {
+    return DEFAULT_ROOM;
+  }
+
+  // ---- connections ----------------------------------------------------------
 
   const youOf = (p) => ({ id: p.id, name: p.name });
   const asObject = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 
   io.on('connection', (socket) => {
+    const ctx = rooms.get(resolveRoomId(socket.handshake.auth?.room));
+    const { room } = ctx;
+    const { broadcast, sendState } = ctx;
+    socket.join(ctx.id);
     socket.data.playerId = null;
     socket.data.hello = false;
+
+    function attachPlayer(player) {
+      // Only one live connection per player: an older tab/socket is told it was replaced.
+      if (player.socketId && player.socketId !== socket.id) {
+        const old = io.of('/').sockets.get(player.socketId);
+        if (old) {
+          old.data.playerId = null;
+          old.emit('replaced');
+        }
+      }
+      player.socketId = socket.id;
+      socket.data.playerId = player.id;
+      room.setConnected(player.id, true);
+      broadcast();
+    }
 
     // Register a handler with payload/ack validation and error isolation.
     const on = (event, handler) => {
@@ -139,7 +184,7 @@ export function createServer({ room = new Room(), tickMs = 2000 } = {}) {
           broadcast();
           return { ok: true, you: null, code: 'in-use', name: player.name };
         }
-        attach(socket, player);
+        attachPlayer(player);
         sendState(socket);
         return { ok: true, you: youOf(player) };
       }
@@ -153,7 +198,7 @@ export function createServer({ room = new Room(), tickMs = 2000 } = {}) {
       if (me()) return { ok: false, code: 'already-joined', error: 'You have already joined.' };
       const res = room.addPlayer(name);
       if (!res.ok) return res;
-      attach(socket, res.player);
+      attachPlayer(res.player);
       return { ok: true, token: res.player.token, you: youOf(res.player) };
     });
 
@@ -203,33 +248,36 @@ export function createServer({ room = new Room(), tickMs = 2000 } = {}) {
     });
   });
 
-  const timer = setInterval(() => room.tick(), tickMs);
+  const timer = setInterval(() => {
+    for (const ctx of rooms.values()) ctx.room.tick();
+  }, tickMs);
   timer.unref();
 
   return {
-    app,
-    server,
+    handle: app,
     io,
     room,
+    health: () =>
+      Object.fromEntries([...rooms.values()].map((c) => [c.id, { players: c.room.players.size, phase: c.room.phase }])),
     close() {
       clearInterval(timer);
-      clearTimeout(deadlineTimer);
+      for (const ctx of rooms.values()) ctx.close();
       return new Promise((resolve) => io.close(() => resolve()));
     },
   };
 }
 
-// Run directly: `node server.js`
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const port = Number(process.env.PORT) || 3000;
-  const { server, close } = createServer();
-  server.listen(port, '0.0.0.0', () => {
-    console.log(`Secret Code listening on http://localhost:${port}`);
+/** A standalone server running only Secret Code (used by the tests). The hub uses attach(). */
+export function createServer({ room = new Room(), tickMs = 2000, basePath = '' } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  const server = http.createServer(app);
+  const game = attach(server, basePath, { room, tickMs });
+
+  app.get('/healthz', (_req, res) => {
+    res.json({ ok: true, players: room.players.size, phase: room.phase });
   });
-  for (const sig of ['SIGTERM', 'SIGINT']) {
-    process.on(sig, async () => {
-      await close();
-      process.exit(0);
-    });
-  }
+  app.use(basePath || '/', game.handle);
+
+  return { app, server, io: game.io, room, close: game.close };
 }

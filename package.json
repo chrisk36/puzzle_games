@@ -1,13 +1,14 @@
 {
-  "name": "secret-code",
+  "name": "puzzle-games-hub",
   "version": "1.0.0",
-  "description": "Real-time multiplayer browser puzzle game: find the one set of 4 cards that matches every rule.",
+  "private": true,
+  "description": "A game hub: several small multiplayer browser games served by one Node process.",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\" \"games/*/test/*.test.js\""
   },
   "engines": {
     "node": ">=20"

@@ -3,20 +3,13 @@
 
 import crypto from 'node:crypto';
 import { generatePuzzle, LETTERS, evaluateRule, explainRule } from './puzzle.js';
+import { validateName, NAME_MAX } from '../../../lib/names.js';
+
+// Same 1–16 character rules as every other game on the hub.
+export { validateName, NAME_MAX };
 
 export const MAX_PLAYERS = 8;
-export const NAME_MAX = 16;
 export const GUESS_WINDOW_MS = 45 * 1000; // after the first guess, everyone else has this long
-
-/** Validate and normalise a username. Returns { name } or { error }. */
-export function validateName(raw) {
-  if (typeof raw !== 'string') return { error: 'Please enter a username.' };
-  const name = raw.normalize('NFC').replace(/\s+/g, ' ').trim();
-  if (!name) return { error: 'Please enter a username.' };
-  if ([...name].length > NAME_MAX) return { error: `Usernames can be at most ${NAME_MAX} characters.` };
-  if (/\p{C}/u.test(name)) return { error: 'That username contains characters that are not allowed.' };
-  return { name };
-}
 
 const fail = (code, error) => ({ ok: false, code, error });
 
