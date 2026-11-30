@@ -1,0 +1,463 @@
+/* Hold Out play screen. Every colour comes from the site tokens (hub/static/theme.css, ui.css) and
+ * the game's identity (identity.css): no colour of its own. Flat fills only: the button's depth is
+ * a hard, unblurred base under it, and holding pushes it down into its well. */
+
+.g-hold-out {
+  --ho-lit: var(--amber); /* the primary action fill */
+  --ho-on-lit: var(--on-amber);
+  --ho-lit-held: color-mix(in srgb, var(--amber) 78%, var(--ink));
+  --ho-lit-base: color-mix(in srgb, var(--amber) 42%, var(--ink));
+  --ho-lit-hover: color-mix(in srgb, var(--amber) 86%, var(--text));
+  --ho-call: color-mix(in srgb, var(--amber) 45%, transparent);
+  --ho-call-gone: color-mix(in srgb, var(--amber) 0%, transparent);
+  --ho-won: var(--text);
+  --ho-on-won: var(--ink);
+  --ho-won-base: var(--muted);
+  --ho-idle: var(--raised-2);
+  --ho-idle-base: var(--line);
+  --ho-token: var(--gold, var(--amber));
+  --ho-clock-font: var(--display-font, var(--head));
+  --ho-clock-weight: var(--display-weight, 700);
+}
+
+.g-hold-out .ho {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+/* ---- the stage: phase, the big number, the button ----------------------------------------- */
+
+.g-hold-out .ho-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 24px;
+  min-height: 580px;
+}
+.g-hold-out .ho-head {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.g-hold-out .ho-phase {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-chip, 999px);
+  border: 1px solid var(--line);
+  font: 600 14px/1 var(--head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.g-hold-out .ho-phase[data-phase='ready'] {
+  color: var(--text);
+  border-color: var(--text);
+}
+.g-hold-out .ho-phase[data-phase='countdown'] {
+  color: var(--text);
+  border-color: var(--amber);
+}
+.g-hold-out .ho-phase[data-phase='auction'] {
+  color: var(--on-amber);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.g-hold-out .ho-phase[data-phase='result'] {
+  color: var(--ink);
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.g-hold-out .ho-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  max-width: 100%;
+}
+.g-hold-out .ho-big {
+  font-family: var(--ho-clock-font);
+  font-weight: var(--ho-clock-weight);
+  font-size: 120px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+}
+.g-hold-out .ho-big[data-kind='words'] {
+  font-size: 64px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.g-hold-out .ho-sub {
+  font: 600 15px/1.2 var(--head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  min-height: 18px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The result: the winner's name under the winning time. */
+.g-hold-out .ho-stage:has(.ho-pad[data-phase='result']) .ho-sub {
+  font-size: 22px;
+  min-height: 27px;
+  color: var(--text);
+}
+
+/* The button sits in a round well, inside a ring that shows the time. */
+.g-hold-out .ho-pad {
+  position: relative;
+  width: 340px;
+  height: 340px;
+  display: grid;
+  place-items: center;
+  margin-top: 18px;
+}
+.g-hold-out .ho-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.g-hold-out .ho-track,
+.g-hold-out .ho-arc {
+  fill: none;
+  stroke-width: 4;
+}
+.g-hold-out .ho-track {
+  stroke: var(--line);
+}
+.g-hold-out .ho-arc {
+  stroke: var(--muted);
+  stroke-linecap: round;
+}
+.g-hold-out .ho-pad[data-phase='ready'] .ho-arc {
+  stroke: var(--text);
+}
+.g-hold-out .ho-pad[data-phase='countdown'] .ho-arc,
+.g-hold-out .ho-pad[data-state='holding'] .ho-arc {
+  stroke: var(--amber);
+}
+.g-hold-out .ho-pad[data-phase='result'] .ho-arc {
+  stroke: var(--line);
+}
+.g-hold-out .ho-pad[data-state='won'] .ho-arc {
+  stroke: var(--ho-won);
+}
+
+.g-hold-out .ho-well {
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.12s;
+}
+.g-hold-out .ho-pad[data-state='holding'] .ho-well {
+  border-color: var(--amber);
+}
+.g-hold-out .ho-pad[data-state='won'] .ho-well {
+  border-color: var(--ho-won);
+}
+.g-hold-out .ho-pad[data-state='ready'] .ho-well {
+  animation: ho-call 1.6s ease-out infinite;
+}
+@keyframes ho-call {
+  0% {
+    box-shadow: 0 0 0 0 var(--ho-call);
+  }
+  100% {
+    box-shadow: 0 0 0 22px var(--ho-call-gone);
+  }
+}
+
+.g-hold-out .ho-btn {
+  appearance: none;
+  width: 224px;
+  height: 224px;
+  margin-top: -14px; /* the base below it stays inside the well */
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: var(--ho-idle);
+  color: var(--muted);
+  font: 600 30px/1.1 var(--head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 14px 0 var(--ho-idle-base);
+  transform: translateY(0);
+  transition:
+    transform 0.05s ease-out,
+    box-shadow 0.05s ease-out,
+    background-color 0.12s;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.g-hold-out .ho-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 24px;
+}
+.g-hold-out .ho-btn[aria-disabled='true'] {
+  cursor: default;
+}
+.g-hold-out .ho-btn-label {
+  display: block;
+  padding: 0 18px;
+  pointer-events: none;
+}
+
+/* Ready: lit and raised. */
+.g-hold-out .ho-pad[data-state='ready'] .ho-btn {
+  background: var(--ho-lit);
+  color: var(--ho-on-lit);
+  box-shadow: 0 14px 0 var(--ho-lit-base);
+}
+@media (hover: hover) {
+  .g-hold-out .ho-pad[data-state='ready'] .ho-btn:hover {
+    background: var(--ho-lit-hover);
+  }
+}
+/* Holding: pushed down onto its base. */
+.g-hold-out .ho-pad[data-state='holding'] .ho-btn {
+  background: var(--ho-lit-held);
+  color: var(--ho-on-lit);
+  box-shadow: 0 2px 0 var(--ho-lit-base);
+  transform: translateY(12px);
+}
+/* Won: still down, lit white. */
+.g-hold-out .ho-pad[data-state='won'] .ho-btn {
+  background: var(--ho-won);
+  color: var(--ho-on-won);
+  box-shadow: 0 2px 0 var(--ho-won-base);
+  transform: translateY(12px);
+}
+/* Released: back up, unlit. */
+.g-hold-out .ho-pad[data-state='released'] .ho-btn {
+  background: var(--ho-idle);
+  color: var(--muted);
+  box-shadow: 0 14px 0 var(--ho-idle-base);
+}
+/* Sitting out: an empty outline. */
+.g-hold-out .ho-pad[data-state='out'] .ho-btn {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  border: 2px dashed var(--line);
+  margin-top: 0;
+}
+.g-hold-out .ho-pad[data-state='wait'] .ho-btn {
+  cursor: default;
+}
+
+/* ---- the side: last announcement, tokens -------------------------------------------------- */
+
+.g-hold-out .ho-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.g-hold-out .ho-side .panel {
+  padding: 16px 18px;
+}
+.g-hold-out .ho-ann {
+  transition: border-color 0.2s;
+}
+.g-hold-out .ho-ann.fresh {
+  border-color: var(--text);
+}
+.g-hold-out .ho-ann-text {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-height: 32px;
+}
+.g-hold-out .ho-ann-round {
+  font: 600 13px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.g-hold-out .ho-ann-who {
+  font: 600 26px/1.15 var(--head);
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.g-hold-out .ho-ann-time {
+  font-family: var(--mono, var(--ho-clock-font));
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.g-hold-out .ho-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.g-hold-out .ho-rounds-text {
+  font: 600 13px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.g-hold-out .ho-pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.g-hold-out .ho-pips i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+}
+.g-hold-out .ho-pips i.done {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+.g-hold-out .ho-pips i.now {
+  border-color: var(--amber);
+  background: var(--amber);
+}
+
+.g-hold-out .ho-players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.g-hold-out .ho-players li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+}
+.g-hold-out .ho-players li:last-child {
+  border-bottom: 0;
+}
+.g-hold-out .ho-pname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-hold-out .ho-players li.me .ho-pname {
+  font-weight: 600;
+}
+.g-hold-out .ho-plus {
+  font: 600 14px/1 var(--mono);
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: var(--r-chip, 999px);
+  border: 1px solid var(--text);
+}
+.g-hold-out .ho-tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono, var(--head));
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 600;
+  min-width: 52px;
+  justify-content: flex-end;
+  color: var(--text);
+}
+/* A token: a coin with a rim. */
+.g-hold-out .ho-tok i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--raised-2);
+  border: 2px solid var(--line);
+}
+.g-hold-out .ho-players li.lead .ho-tok i {
+  background: var(--ho-token);
+  border-color: color-mix(in srgb, var(--ho-token) 55%, var(--ink));
+}
+.g-hold-out .ho-players li.won {
+  animation: ho-won 0.8s ease-out;
+}
+@keyframes ho-won {
+  0% {
+    background-color: var(--raised-2);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* ---- narrower screens ----------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .g-hold-out .ho {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .g-hold-out .ho-stage {
+    min-height: 0;
+    padding: 0 0 8px;
+  }
+  .g-hold-out .ho-big {
+    font-size: 84px;
+    min-height: 88px;
+  }
+  .g-hold-out .ho-big[data-kind='words'] {
+    font-size: 44px;
+  }
+  .g-hold-out .ho-pad {
+    width: 284px;
+    height: 284px;
+    margin-top: 8px;
+  }
+  .g-hold-out .ho-well {
+    width: 226px;
+    height: 226px;
+  }
+  .g-hold-out .ho-btn {
+    width: 186px;
+    height: 186px;
+    font-size: 26px;
+  }
+}
+@media (max-width: 340px) {
+  .g-hold-out .ho-pad {
+    width: 250px;
+    height: 250px;
+  }
+  .g-hold-out .ho-well {
+    width: 204px;
+    height: 204px;
+  }
+  .g-hold-out .ho-btn {
+    width: 168px;
+    height: 168px;
+  }
+}
