@@ -1,0 +1,47 @@
+/* Called Shot identity: "The Range". A card table seen through a scope. Brushed steel; the
+ * reticle; a technical mono for the title, chip counts and hand names. */
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+[data-game='called-shot'] {
+  --house-tint: #8fa3b0; /* gunmetal */
+  --steel-face: #aab2b7;
+  --steel-edge: #5d666c;
+  --steel-ink: #111416;
+  --piece-face: var(--steel-face);
+  --piece-edge: var(--steel-edge);
+  --piece-ink: var(--steel-ink);
+  --display-font: 'Share Tech Mono', ui-monospace, monospace;
+  --display-weight: 400;
+  --display-case: uppercase;
+  --display-tracking: 0.12em;
+  /* range-finder ticks */
+  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M.5 0v8M8.5 4v4' stroke='black'/%3E%3C/svg%3E");
+  --motif-size: 16px 8px;
+  --motif-height: 8px;
+}
+
+/* cover: two steel plates face down inside a crosshair */
+.cv-cs {
+  position: relative;
+  width: 170px;
+  height: 160px;
+  gap: 8px;
+}
+.cv-cs-plate {
+  width: 46px;
+  height: 66px;
+  border-radius: 2px;
+  background: var(--grey-700);
+  border: 1px solid var(--steel-edge);
+  box-shadow: inset 0 1px 0 var(--steel-face), inset 0 0 0 5px var(--grey-700), inset 0 0 0 6px var(--steel-edge);
+}
+.cv-cs-sight {
+  position: absolute;
+  left: 5px;
+  top: 0;
+  width: 160px;
+  height: 160px;
+  fill: none;
+  stroke: var(--house-tint);
+  stroke-width: 1;
+}

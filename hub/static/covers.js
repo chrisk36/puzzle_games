@@ -1,5 +1,7 @@
-// Box covers for the game cards and intro pages: each one is drawn from the game's own pieces
-// (flat shapes, no images). A game without a cover gets its initials.
+// Box covers for the game plaques and intro pages: each game's own pieces on black, lit from above.
+// Only markup lives here. How each cover looks (house tint, material, display face) comes from the
+// game's identity file, games/<id>/public/identity.css, scoped to [data-game="<id>"].
+// A game without a cover gets its title's initials in its display face.
 
 import { h, raw } from './dom.js';
 
@@ -11,23 +13,17 @@ const SHAPES = {
 };
 
 const COVERS = {
-  // Three scales, one a single point short of 13. Weights are drawn to scale: 7px a point.
-  'heavy-13': () => {
-    const scales = [
-      ['red', [4, 1]],
-      ['blue', [3]],
-      ['green', [6, 5, 1]],
-    ];
-    return h`<div class="cv cv-h13">
-      <span class="cv-h13-line"><b>13</b></span>
-      ${scales.map(
-        ([c, ws]) => h`<span class="cv-h13-scale">
-          <span class="cv-h13-pile">${ws.map((w) => h`<i class="${c}" style="height:${w * 7}px">${w > 1 ? w : ''}</i>`)}</span>
-          <span class="cv-h13-pan"></span><span class="cv-h13-post"></span></span>`,
-      )}</div>`;
-  },
+  // One brass balance, one pan lower than the other.
+  'heavy-13': () =>
+    h`<div class="cv cv-h13">${raw(`<svg viewBox="0 0 220 150" aria-hidden="true">
+      <path class="post" d="M110 26V132M86 132h48"/>
+      <g class="beam"><path d="M42 46L178 26"/><circle cx="110" cy="36" r="4"/></g>
+      <path class="chain" d="M42 46l-18 46M42 46l18 46M178 26l-18 46M178 26l18 46"/>
+      <path class="pan" d="M14 92h56l-6 8H20zM150 72h56l-6 8h-44z"/>
+      <rect class="weight" x="28" y="76" width="16" height="16"/><rect class="weight" x="46" y="82" width="12" height="10"/>
+    </svg>`)}</div>`,
 
-  // Four cards picked out of the 26: a guess in progress.
+  // Four index cards fanned out, one covered by a redaction bar.
   'secret-code': () => {
     const cards = [
       ['A', 1, 'yellow', 'circle'],
@@ -36,41 +32,44 @@ const COVERS = {
       ['U', 21, 'purple', 'diamond'],
     ];
     return h`<div class="cv cv-sc">${cards.map(
-      ([l, n, c, sh]) => h`<span class="cv-sc-card c-${c}"><b>${l}</b><small>${n}</small>${raw(`<svg viewBox="0 0 24 24">${SHAPES[sh]}</svg>`)}</span>`,
+      ([l, n, c, sh], i) =>
+        h`<span class="cv-sc-card c-${c}" style="--i:${i}"><b>${l}</b><small>${n}</small>${raw(`<svg viewBox="0 0 24 24">${SHAPES[sh]}</svg>`)}${
+          i === 2 ? h`<i class="cv-sc-redact"></i>` : ''
+        }</span>`,
     )}</div>`;
   },
 
-  // 7 × 3 − 2 ÷ 2 = 20
+  // Four slate tiles and three chalk operators: an unfinished equation.
   'twenty-or-one': () => {
-    const seq = ['7', '×', '3', '−', '2', '÷', '2'];
-    return h`<div class="cv cv-t1"><span class="cv-t1-eq">${seq.map((x, i) =>
-      i % 2 ? h`<i class="op">${x}</i>` : h`<span class="pc sm">${x}</span>`,
-    )}</span><span class="cv-t1-res"><b>= 20</b></span></div>`;
-  },
-
-  // A called hand: the sights on a pair of eights.
-  'called-shot': () =>
-    h`<div class="cv cv-cs"><span class="cv-cs-hand"><span class="pc">8</span><span class="pc">8</span></span>
-      ${raw(`<svg class="cv-cs-sight" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="66"/>
-        <path d="M80 2v24M80 134v24M2 80h24M134 80h24"/></svg>`)}
-      <span class="cv-cs-call">8 pair</span></div>`,
-
-  // The button, still held: the round clock reads 12.4 s.
-  'hold-out': () =>
-    h`<div class="cv cv-ho">${raw(`<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="track"/>
-      <circle cx="60" cy="60" r="50" class="arc" pathLength="100" stroke-dasharray="62 100" transform="rotate(-90 60 60)"/></svg>`)}
-      <span class="cv-ho-btn"><b>12.4</b></span></div>`,
-
-  // Four plays: the 2s cancel, the 3 is the lowest left.
-  'lowest-alone': () => {
-    const plays = [
-      [2, 'x'],
-      [3, 'win'],
-      [2, 'x'],
-      [5, ''],
+    const tiles = [
+      ['7', 'gold'],
+      ['3', 'silver'],
+      ['2', 'bronze'],
+      ['9', 'dirt'],
     ];
-    return h`<div class="cv cv-la">${plays.map(([n, s]) => h`<span class="pc ${s}">${n}</span>`)}</div>`;
+    const ops = ['×', '−', '÷'];
+    const seq = [];
+    tiles.forEach(([v, suit], i) => {
+      seq.push(h`<span class="cv-t1-tile s-${suit}"><b>${v}</b><i></i></span>`);
+      if (ops[i]) seq.push(h`<span class="cv-t1-op">${ops[i]}</span>`);
+    });
+    return h`<div class="cv cv-t1">${seq}<span class="cv-t1-res">= ?</span></div>`;
   },
+
+  // Two steel plates face down inside a crosshair.
+  'called-shot': () =>
+    h`<div class="cv cv-cs"><span class="cv-cs-plate"></span><span class="cv-cs-plate"></span>
+      ${raw(`<svg class="cv-cs-sight" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="62"/>
+        <path d="M80 4v34M80 122v34M4 80h34M122 80h34M74 80h12M80 74v12"/></svg>`)}</div>`,
+
+  // A thin ring with a red dot at twelve o'clock.
+  'hold-out': () =>
+    h`<div class="cv cv-ho">${raw(`<svg viewBox="0 0 140 140" aria-hidden="true"><circle class="ring" cx="70" cy="70" r="56"/>
+      <circle class="dot" cx="70" cy="14" r="4"/></svg>`)}</div>`,
+
+  // Two slips on the table: one struck out, one ringed.
+  'lowest-alone': () =>
+    h`<div class="cv cv-la"><span class="cv-la-slip struck"><b>2</b></span><span class="cv-la-slip ringed"><b>3</b></span></div>`,
 };
 
 const initials = (t) =>
@@ -83,5 +82,5 @@ const initials = (t) =>
 /** The cover for a game, as markup. */
 export function cover(game) {
   const art = COVERS[game.id] ? COVERS[game.id]() : h`<div class="cv cv-plain"><span>${initials(game.title)}</span></div>`;
-  return h`<div class="art" aria-hidden="true">${art}</div>`;
+  return h`<div class="art" data-game="${game.id}" aria-hidden="true">${art}</div>`;
 }

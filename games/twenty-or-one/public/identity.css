@@ -1,0 +1,74 @@
+/* Twenty or One identity: "The Slate". A mathematician's blackboard in a locked study. Slate and
+ * chalk; chalk ruling; a chalk hand face for the title and the equation result only (card numerals
+ * stay crisp). The four suit metals are real finishes and game data; suits also differ by label. */
+@import url('https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&display=swap');
+
+[data-game='twenty-or-one'] {
+  --house-tint: #e9e6dc; /* chalk */
+  --table-bg: #17191a; /* matte dark slate */
+  --slate-tile: #24282a;
+  --slate-edge: #3a3f42;
+  --piece-face: var(--slate-tile);
+  --piece-edge: var(--slate-edge);
+  --piece-ink: var(--house-tint);
+  --display-font: 'Cabin Sketch', 'Chalkboard SE', 'Comic Sans MS', cursive;
+  --display-weight: 700;
+  --display-case: none;
+  --display-tracking: 0.02em;
+  /* chalk ruling: a slightly uneven hand-drawn line */
+  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='6'%3E%3Cpath d='M0 3.3C18 2.5 36 3.9 60 3.1S100 2.3 120 3.2' stroke='black' stroke-width='1.2' fill='none'/%3E%3C/svg%3E");
+  --motif-size: 120px 6px;
+  --motif-height: 6px;
+  /* game data: the suits, highest first */
+  --suit-gold: #c9a227;
+  --suit-silver: #bfc3c7;
+  --suit-bronze: #a9713f;
+  --suit-dirt: #6b5b4b;
+}
+
+/* cover: four tiles and three chalk operators, ending "= ?" */
+.cv-t1 {
+  gap: 7px;
+}
+.cv-t1-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 52px;
+  border-radius: 3px;
+  background: var(--slate-tile);
+  border: 1px solid var(--slate-edge);
+  color: var(--house-tint);
+  overflow: hidden;
+}
+.cv-t1-tile b {
+  font: 600 22px/1 var(--font-mono);
+}
+.cv-t1-tile i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+}
+.cv-t1-tile.s-gold i {
+  background: var(--suit-gold);
+}
+.cv-t1-tile.s-silver i {
+  background: var(--suit-silver);
+}
+.cv-t1-tile.s-bronze i {
+  background: var(--suit-bronze);
+}
+.cv-t1-tile.s-dirt i {
+  background: var(--suit-dirt);
+}
+.cv-t1-op,
+.cv-t1-res {
+  font: 700 26px/1 var(--display-font);
+  color: var(--house-tint);
+}
+.cv-t1-res {
+  margin-left: 4px;
+}

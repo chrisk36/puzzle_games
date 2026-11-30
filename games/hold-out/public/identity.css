@@ -1,0 +1,28 @@
+/* Hold Out identity: "The Vault Clock". An empty room with one clock and one button. No house
+ * tint: strictly white on black, so red is the only colour ever seen. Glass and light; the ring;
+ * an extra-large, thin, tabular face for the round clock. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@200;300&display=swap');
+
+[data-game='hold-out'] {
+  --house-tint: var(--white);
+  --display-font: 'IBM Plex Mono', ui-monospace, monospace;
+  --display-weight: 200;
+  --display-case: uppercase;
+  --display-tracking: 0.16em;
+  --motif-url: none; /* its identity is emptiness */
+  --motif-height: 0px;
+}
+
+/* cover: a thin white ring on black, a small red dot at twelve o'clock */
+.cv-ho svg {
+  width: 140px;
+  height: 140px;
+}
+.cv-ho .ring {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1;
+}
+.cv-ho .dot {
+  fill: var(--red);
+}

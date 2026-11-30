@@ -1,0 +1,61 @@
+/* Heavy 13 identity: "The Assay Office". A weighing room where everything is measured and nothing
+ * is trusted. Brass and blackened iron; ruler tick marks; a stamped slab face for the title and the
+ * weights. Read by the shared cover, intro header and table area, and by this game's play screen.
+ * The scale colours (red, blue, green) are game data: players must tell the scales apart. */
+@import url('https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&display=swap');
+
+[data-game='heavy-13'] {
+  --house-tint: #b8862b; /* aged brass */
+  --iron: #121212; /* blackened iron */
+  --brass-edge: #e0b862; /* the soft metallic highlight on a brass edge */
+  --piece-face: var(--house-tint);
+  --piece-edge: var(--brass-edge);
+  --piece-ink: var(--iron);
+  --display-font: 'Zilla Slab', Rockwell, 'Courier New', serif;
+  --display-weight: 700;
+  --display-case: uppercase;
+  --display-tracking: 0.04em;
+  /* ruler ticks, like the scale on a balance beam */
+  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M.5 0v10M6.5 0v4M12.5 0v6.5M18.5 0v4' stroke='black'/%3E%3C/svg%3E");
+  --motif-size: 24px 10px;
+  --motif-height: 10px;
+  /* game data: the three scales */
+  --scale-red: #ff5468;
+  --scale-blue: #5b8cff;
+  --scale-green: #3ccf86;
+}
+
+/* cover: one brass balance on black, one pan lower than the other */
+.cv-h13 svg {
+  width: 220px;
+  height: 150px;
+  fill: none;
+  stroke: var(--house-tint);
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+.cv-h13 .post {
+  stroke: var(--grey-500);
+  stroke-width: 3;
+}
+.cv-h13 .beam circle {
+  fill: var(--brass-edge);
+  stroke: none;
+}
+.cv-h13 .beam path {
+  stroke: var(--brass-edge);
+  stroke-width: 3;
+}
+.cv-h13 .chain {
+  stroke-width: 1;
+}
+.cv-h13 .pan {
+  fill: var(--house-tint);
+  stroke: var(--brass-edge);
+  stroke-width: 1;
+}
+.cv-h13 .weight {
+  fill: var(--iron);
+  stroke: var(--brass-edge);
+  stroke-width: 1;
+}
