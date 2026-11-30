@@ -1,10 +1,10 @@
-/* Hub kit: the small piece of the hub every page loads (the hub itself and each game page).
+/* Kit: the username and the "waking up" screen, loaded as a plain script before the app.
  *
- *  - HubKit.getName() / setName() / problem(): the hub-wide username, stored under one key.
- *  - <hub-back>: the "← Hub" link at the top of every game page.
- *  - HubKit.wakeWhile(promise): a "Waking up the server…" screen if the server is slow to answer.
+ *  - HubKit.getName() / setName() / problem(): the site-wide username, stored under one key.
+ *  - HubKit.wakeWhile(promise): a "Waking up the server…" screen if the server is slow to answer
+ *    (a free Render instance sleeps after 15 idle minutes).
  *
- * Everything visual renders inside Shadow DOM, so no styles leak into or out of the games.
+ * The waking screen renders inside Shadow DOM, so no styles leak into or out of it.
  */
 (() => {
   'use strict';
@@ -76,37 +76,11 @@
     if (e.key === NAME_KEY) window.dispatchEvent(new CustomEvent('hub:name', { detail: getName() }));
   });
 
-  // ---- shared look (hub tokens) --------------------------------------------------------------
+  // ---- shared look -----------------------------------------------------------------------------
 
   const TOKENS = `
-    --hk-bg:#161a3d; --hk-ink:#0d1029; --hk-text:#ffffff; --hk-muted:#b8bce6; --hk-accent:#ffd23f;
-    --hk-font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
-
-  // ---- <hub-back> ------------------------------------------------------------------------------
-
-  class HubBack extends HTMLElement {
-    connectedCallback() {
-      if (this.shadowRoot) return;
-      const root = this.attachShadow({ mode: 'open' });
-      const href = this.getAttribute('href') || '/';
-      root.innerHTML = `<style>
-        :host { ${TOKENS} display: block; position: relative; z-index: 50; padding: 8px 12px 0; box-sizing: border-box; }
-        a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 10px;
-            font: 600 13px/1 var(--hk-font); text-decoration: none;
-            color: var(--hk-text); background: var(--hk-bg); border: 1px solid rgba(255,210,63,.45); border-radius: 999px;
-            box-shadow: 0 1px 8px rgba(0,0,0,.35); }
-        a:hover { color: var(--hk-ink); background: var(--hk-accent); border-color: var(--hk-accent); }
-        .arrow { color: var(--hk-accent); }
-        a:hover .arrow { color: inherit; }
-        a:focus-visible { outline: 2px solid var(--hk-accent); outline-offset: 3px; }
-        .arrow { font-size: 14px; line-height: 1; }
-      </style><a part="link" href=""><span class="arrow" aria-hidden="true">←</span><span>Hub</span></a>`;
-      const a = root.querySelector('a');
-      a.href = href;
-      a.setAttribute('aria-label', 'Back to the game hub');
-    }
-  }
-  if (!customElements.get('hub-back')) customElements.define('hub-back', HubBack);
+    --hk-bg:#0F1220; --hk-text:#EEF0F7; --hk-muted:#A3A9C2; --hk-accent:#FFB84D;
+    --hk-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
 
   // ---- waking up the server ----------------------------------------------------------------------
 
@@ -118,7 +92,7 @@
       const root = wakeHost.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>
         :host { ${TOKENS} position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
-                background: rgba(13,16,41,.97); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
+                background: rgba(15,18,32,.97); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
         .box { max-width: 340px; text-align: center; }
         .title { font-weight: 700; font-size: 18px; }
         p { margin: 6px 0 0; color: var(--hk-muted); }

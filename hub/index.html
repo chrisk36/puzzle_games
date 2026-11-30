@@ -3,59 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="A small game hub: multiplayer browser games for friends." />
-    <meta name="theme-color" content="#0d1029" />
-    <title>Puzzle Games</title>
+    <title>Parlor</title>
+    <meta name="description" content="Party games to play with friends in the browser. Everyone plays for themselves." />
+    <meta name="theme-color" content="#0F1220" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1029'/%3E%3Cpath d='M20 7a10 10 0 1 0 6 16A8 8 0 0 1 20 7z' fill='%23ffd23f'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='12' height='12' rx='3' fill='%232E3554'/%3E%3Crect x='17' y='3' width='12' height='12' rx='3' fill='%23FFB84D'/%3E%3Crect x='3' y='17' width='12' height='12' rx='3' fill='%232E3554'/%3E%3Crect x='17' y='17' width='12' height='12' rx='3' fill='%232E3554'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Press+Start+2P&family=Space+Grotesk:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/static/ui.css" />
     <link rel="stylesheet" href="/static/hub.css" />
     <script src="/static/kit.js"></script>
-    <script type="module" src="/static/hub.js"></script>
+    <script type="module" src="/static/app.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-
-    <header class="top">
-      <div class="bar">
-        <a class="brand" href="/" data-nav>
-          <span class="mark" aria-hidden="true"></span>
-          <span class="brand-text">Puzzle Games</span>
-        </a>
-        <nav class="tabs" id="tabs" aria-label="Sections"></nav>
-        <div class="who" id="who">
-          <span class="who-label">Playing as</span>
-          <span class="who-name" id="who-name"></span>
-          <button class="who-edit" id="who-edit" type="button">Edit</button>
-        </div>
-      </div>
-      <form class="name-form" id="name-form" hidden novalidate>
-        <label for="name-input">Your name (used in every game)</label>
-        <div class="name-row">
-          <input id="name-input" type="text" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" aria-describedby="name-error name-hint" />
-          <button class="btn primary" type="submit">Save</button>
-          <button class="btn ghost" type="button" id="name-cancel">Cancel</button>
-        </div>
-        <p class="name-hint" id="name-hint">1–16 characters.</p>
-        <p class="error" id="name-error" role="alert"></p>
-      </form>
-      <nav class="subtabs" id="subtabs" aria-label="Seasons" hidden></nav>
+    <header class="site-head" id="site-head">
+      <a class="wordmark" href="/" aria-label="Parlor home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Parlor</a>
+      <button class="who" id="who" type="button" aria-haspopup="dialog"></button>
     </header>
-
-    <main id="main" class="main" tabindex="-1">
-      <noscript><p class="lede">This site needs JavaScript.</p></noscript>
-    </main>
-
-    <footer class="foot">
-      <p class="foot-credit" id="foot-credit"></p>
-      <p class="foot-links"><a href="/about" data-nav>About &amp; credits</a></p>
-    </footer>
+    <main id="main" tabindex="-1"></main>
+    <footer class="site-foot" id="site-foot">Unofficial fan project. Not affiliated with Netflix.</footer>
   </body>
 </html>

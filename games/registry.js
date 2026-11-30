@@ -1,88 +1,124 @@
-// The games registry: the one file that drives the hub's navigation, its game cards, and which
-// game servers get mounted. Pure data, no imports: the server imports it, and the browser
-// loads the same file from /static/registry.js.
+// The games registry: the one list that drives the home page, each game's intro page, the room
+// system's player limits, and which engines the server loads. Pure data, no imports: the server
+// imports it, and the browser loads the same file from /static/registry.js.
 //
-// Add a game:   make games/<id>/ with a server.js that exports attach(server, basePath),
-//               then add one entry to GAMES below. See README.md, "Add a new game".
-// Add a season: add one entry to the section's `subsections` list.
+// Add a game: see README.md, "Add a game". In short: games/<id>/engine.js (server rules),
+// games/<id>/rules.js (all rule text), games/<id>/public/client.js + client.css (play screen),
+// then one entry below.
 
 export const SITE = {
-  title: 'Puzzle Games',
-  welcome: 'Multiplayer games to play with friends in the browser.',
+  name: 'Parlor',
+  tagline: 'Party games for friends. Everyone plays for themselves.',
+  footer: 'Unofficial fan project. Not affiliated with Netflix.',
 };
 
-/** Full credit, shown on the Devil's Plan pages, in each of its games, and in the site footer. */
-export const DEVILS_PLAN_CREDIT =
-  "Heavy 13 and Secret Code are fan-made recreations of games from The Devil's Plan Season 3, " +
-  'a Netflix original series produced by TEO. This is an unofficial, non-commercial fan project ' +
-  'and is not affiliated with or endorsed by Netflix or TEO.';
-
-export const DEVILS_PLAN_URL = 'https://www.netflix.com/title/81653386';
-
-/**
- * Top-level tabs, in order. Each section's `subsections` become subtabs (in order).
- * A section with no subsections lists its games directly.
- */
-export const SECTIONS = [
-  {
-    id: 'devils-plan',
-    title: "The Devil's Plan",
-    path: '/devils-plan',
-    blurb: 'Fan-made versions of games from the show.',
-    credit: true,
-    subsections: [
-      // Season 1 and Season 2 go here later, e.g.
-      // { id: 'season-1', title: 'Season 1', path: '/devils-plan/season-1', blurb: '…' },
-      {
-        id: 'season-3',
-        title: 'Season 3',
-        path: '/devils-plan/season-3',
-        blurb: 'Games from the third season.',
-      },
-    ],
-  },
-  {
-    id: 'christians-games',
-    title: "Christian's Games",
-    path: '/christians-games',
-    blurb: 'Original games.',
-    empty: 'Nothing here yet.',
-    subsections: [],
-  },
+/** Rulebook tabs, in the fixed order every game uses. Game-specific tabs go after round-flow. */
+export const TAB_ORDER = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'setup', label: 'Setup' },
+  { id: 'turn-order', label: 'Turn order' },
+  { id: 'round-flow', label: 'Round flow' },
+  { id: 'actions', label: 'Actions' },
+  { id: 'scoring', label: 'Scoring' },
+  { id: 'edge-cases', label: 'Tie-breaks & edge cases' },
+  { id: 'end', label: 'End of game' },
 ];
 
+/** Card tags for the kind of game. */
+export const TYPES = {
+  betting: 'Betting',
+  bidding: 'Bidding',
+  deduction: 'Deduction',
+  strategy: 'Strategy',
+};
+
 /**
- * Every game. `path` must be `<section path>[/<subsection id>]/<id>`.
- * status: 'live' (mounted and playable) or 'coming-soon' (card only, nothing mounted).
- * entry: the game's server module, relative to this file. It must export attach(server, basePath).
- * aliases: old paths that redirect here (for links shared before the hub existed).
- * accent: optional, the game's own color for its card on the hub.
+ * Every game, in the order the home page lists them.
+ *   id           URL slug: the intro is /games/<id>, the rulebook /games/<id>/rules
+ *   season       show season shown as a tag, or null
+ *   minPlayers / maxPlayers   enforced by the room system (Start, joining)
+ *   lateJoin     people can join a Main Match that has started (between rounds)
+ *   endable      the host ends the Main Match (for games with no natural end)
+ *   settings     host-set options in the waiting room: { id, label, min, max, default }
+ *   aliases      old paths that redirect to the intro page
  */
 export const GAMES = [
   {
     id: 'heavy-13',
     title: 'Heavy 13',
-    section: 'devils-plan',
-    subsection: 'season-3',
-    path: '/devils-plan/season-3/heavy-13',
+    season: 3,
     description: 'Add weights to three scales. Whoever pushes a scale to 13 loses points.',
-    players: '2–12 players',
-    accent: '#ff3d63', // the game's own color, used on its hub card
-    status: 'live',
-    entry: './heavy-13/server.js',
-    aliases: ['/heavy-13', '/heavy13'],
+    minPlayers: 2,
+    maxPlayers: 12,
+    type: 'strategy',
+    length: '30–45 min',
+    settings: [],
+    aliases: ['/heavy-13', '/heavy13', '/devils-plan/season-3/heavy-13'],
   },
   {
     id: 'secret-code',
     title: 'Secret Code',
-    section: 'devils-plan',
-    subsection: 'season-3',
-    path: '/devils-plan/season-3/secret-code',
+    season: 3,
     description: 'Find the 4 cards that match every rule. First correct guess wins.',
-    players: '1–8 players',
-    accent: '#46d3c4',
-    status: 'live',
-    entry: './secret-code/server.js',
-    aliases: ['/secret-code', '/secretcode'],
+    minPlayers: 1,
+    maxPlayers: 8,
+    type: 'deduction',
+    length: '5 min a round',
+    lateJoin: true,
+    endable: true,
+    settings: [],
+    aliases: ['/secret-code', '/secretcode', '/devils-plan/season-3/secret-code'],
+  },
+  {
+    id: 'twenty-or-one',
+    title: 'Twenty or One',
+    season: null,
+    description: 'Bet on your cards, then build an equation closest to 20 or to 1.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    type: 'betting',
+    length: '30–45 min',
+    settings: [{ id: 'handLimit', label: 'Hand limit', min: 1, max: 50, default: 15 }],
+    aliases: [],
+  },
+  {
+    id: 'called-shot',
+    title: 'Called Shot',
+    season: null,
+    description: 'Bet on your best hand, and call out hands to knock them down.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    type: 'betting',
+    length: '30–60 min',
+    settings: [],
+    aliases: [],
+  },
+  {
+    id: 'hold-out',
+    title: 'Hold Out',
+    season: null,
+    description: 'Hold the button longer than everyone else. Your time bank is hidden, even from you.',
+    minPlayers: 3,
+    maxPlayers: 8,
+    type: 'bidding',
+    length: '20–30 min',
+    settings: [],
+    aliases: [],
+  },
+  {
+    id: 'lowest-alone',
+    title: 'Lowest Alone',
+    season: null,
+    description: 'Play the lowest number nobody else plays.',
+    minPlayers: 3,
+    maxPlayers: 8,
+    type: 'bidding',
+    length: '15–25 min',
+    settings: [],
+    aliases: [],
   },
 ];
+
+export const gameById = (id) => GAMES.find((g) => g.id === id) || null;
+export const playersLabel = (g) =>
+  g.minPlayers === g.maxPlayers ? `${g.minPlayers} players` : `${g.minPlayers}–${g.maxPlayers} players`;
