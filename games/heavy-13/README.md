@@ -1,25 +1,20 @@
 # HEAVY 13
 
-A multiplayer browser game for friends. Three scales, thirteen breaks them.
+A multiplayer browser game for friends. Three scales, thirteen breaks them. Served by the hub at
+`/devils-plan/season-3/heavy-13`. To run or deploy it, see the [root README](../../README.md).
 
-## Run locally
+Heavy 13 is a fan-made recreation of a game from The Devil's Plan Season 3, a Netflix original
+series produced by TEO. Unofficial and non-commercial. Not affiliated with or endorsed by Netflix or TEO.
 
-    node server.js
+## How it plays
 
-Open http://localhost:3000. Needs Node 18+, no dependencies to install.
-Friends on the same Wi-Fi can join at `http://<your-computer's-IP>:3000`.
+- Up to 12 players per room. Rooms have 4-letter codes; the invite link is
+  `<site>/devils-plan/season-3/heavy-13#ABCD`.
+- 14 rounds. Each round: choose a token and a weight, everything is revealed, a study period
+  (which players can Hurry), then turns. Full rules are in the in-game "How to play".
+- Rooms live in memory. A restart or Render sleep ends any game in progress.
 
-## Put it online (Render, free)
-
-1. Push this folder to a GitHub repository.
-2. On render.com: New → Web Service → pick the repository.
-3. Build command: leave empty (or `npm install`). Start command: `node server.js`. Instance type: Free.
-4. Share the URL Render gives you. Create a room and send friends the 4-letter code.
-
-The free instance sleeps after 15 idle minutes and takes about a minute to wake.
-Rooms live in memory, so a restart or sleep ends any game in progress.
-
-## Tweak the timers
+## Timers
 
 Set environment variables (Render: Environment tab), in seconds:
 
@@ -34,5 +29,7 @@ Set environment variables (Render: Environment tab), in seconds:
 
 ## Files
 
-- `server.js` — all game rules and the room server
-- `public/index.html` — the whole client (markup, styles, script)
+- `server.js` — all game rules and the room server. Exports `attach(server, basePath)`; the
+  real-time channel is Server-Sent Events at `<basePath>/api/events`.
+- `public/index.html` — the whole client (markup, styles, script). `%BASE_PATH%` is filled in
+  by the server.

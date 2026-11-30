@@ -1,0 +1,22 @@
+# Render Blueprint: ONE free Node web service that runs the whole hub (every game, one process).
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: the-back-room
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Heavy 13 timers, in seconds. Leave unset for the defaults shown; set them in the
+      # Render dashboard (Environment tab) to tweak without a code change.
+      # - key: CHOOSE_SECONDS        # default 150
+      # - key: REVEAL_SECONDS        # default 10
+      # - key: STUDY_SECONDS         # default 90
+      # - key: HURRY_FLOOR_SECONDS   # default 15
+      # - key: TURN_SECONDS          # default 30
+      # - key: NO_PASS_TURN_SECONDS  # default 5
