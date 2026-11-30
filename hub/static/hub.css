@@ -706,7 +706,7 @@
   padding: 10px 14px;
   border-radius: var(--r-chip);
   background: var(--grey-700);
-  box-shadow: inset 2px 0 0 var(--red);
+  box-shadow: inset 2px 0 0 var(--white);
   color: var(--white);
   font: 600 13px/1.2 var(--font-body);
   letter-spacing: 0.16em;
@@ -737,6 +737,9 @@
 @media (min-width: 900px) {
   body.rules-open {
     padding-right: min(440px, 100vw);
+  }
+  .drawer-hud {
+    display: none !important;
   }
   .rb-tabs {
     flex-wrap: wrap;
@@ -1146,7 +1149,38 @@ body.in-match {
   background: var(--black);
 }
 body.in-match .site-foot {
-  padding-top: 14px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  padding: 0 var(--gutter) 5px;
+  font-size: 11px;
+  text-align: right;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (min-width: 761px) {
+  .hud-in {
+    flex-wrap: nowrap;
+  }
+  .hud-phase {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .hud-round,
+  .hud-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-round {
+    flex: none;
+  }
+  .hud-actions .btn {
+    white-space: nowrap;
+  }
 }
 
 /* ---- 404 ------------------------------------------------------------------------------------- */

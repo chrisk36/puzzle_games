@@ -424,7 +424,7 @@ export function mountRoom(main, code, { go }) {
       <div class="hud-id"><span class="hud-game">${g.title}</span><span class="hud-code num">${code}</span></div>
       <div class="hud-phase">${hud.round ? h`<span class="hud-round">${hud.round}</span>` : ''}<span class="hud-label">${hud.label || ''}</span></div>
       <div class="hud-state">
-        ${left !== null ? h`<span class="timer ${left <= 10_000 ? 'low' : ''}" role="timer" data-deadline="${hud.deadline}">${fmtClock(left)}</span>` : ''}
+        ${left !== null ? h`<span class="timer ${left <= 10_000 && hud.yourTurn ? 'low' : ''}" role="timer" data-deadline="${hud.deadline}" data-mine="${hud.yourTurn ? '1' : ''}">${fmtClock(left)}</span>` : ''}
         ${turn ? h`<span class="hud-turn ${hud.yourTurn ? 'mine' : ''}">${turn}</span>` : ''}
         ${!me ? h`<span class="hud-turn">Watching</span>` : ''}
       </div>
@@ -450,6 +450,9 @@ export function mountRoom(main, code, { go }) {
       const rootEl = body.querySelector('#game-root');
       const slot = { id: g.id, matchNo: s.room.matchNo, view: null, rootEl, loading: true };
       ui.game = slot;
+      const hudEl = body.querySelector('#hud');
+      slot.ro = new ResizeObserver(() => document.documentElement.style.setProperty('--hud-h', `${hudEl.offsetHeight}px`));
+      slot.ro.observe(hudEl);
       try {
         const mod = await loadClient(g.id);
         if (ui.game !== slot) return;
@@ -468,12 +471,13 @@ export function mountRoom(main, code, { go }) {
       const bar = hud.querySelector('.turnbar');
       const mine = !!s.game?.hud?.yourTurn;
       if (mine !== bar.classList.contains('on')) bar.classList.toggle('on', mine);
-      // The rules sheet on phones sits below the status bar.
       document.documentElement.style.setProperty('--hud-h', `${hud.offsetHeight}px`);
     }
-    if (ui.game?.view && s.game) {
+    // The latest state, not the one from before the screen loaded (a late joiner's first view).
+    const cur = ui.state;
+    if (ui.game?.view && cur?.game && cur.room.status === 'playing') {
       try {
-        ui.game.view.update(s.game, s.room);
+        ui.game.view.update(cur.game, cur.room);
       } catch (e) {
         console.error(e);
       }
@@ -483,6 +487,7 @@ export function mountRoom(main, code, { go }) {
   function unmountGame() {
     if (!ui.game) return;
     document.body.classList.remove('chrome-dim');
+    ui.game.ro?.disconnect();
     try {
       ui.game.view?.unmount?.();
     } catch (e) {
@@ -522,7 +527,8 @@ export function mountRoom(main, code, { go }) {
     for (const el of body.querySelectorAll('.hud [data-deadline]')) {
       const left = Number(el.dataset.deadline) - now();
       el.textContent = fmtClock(left);
-      el.classList.toggle('low', left <= 10_000);
+      // Red only in your own last ten seconds: red means something of yours is at stake.
+      el.classList.toggle('low', left <= 10_000 && el.dataset.mine === '1');
     }
   }, 250);
 

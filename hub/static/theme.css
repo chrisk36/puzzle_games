@@ -70,24 +70,5 @@
   --t-slow: 250ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
-  /* ---- names the components and play screens use, mapped onto the palette above ---- */
-  --ink: var(--black);
-  --raised: var(--grey-900);
-  --raised-2: var(--grey-800);
-  --line: var(--grey-600);
-  --text: var(--grey-100);
-  --muted: var(--grey-300);
-  --amber: var(--red); /* primary action fill */
-  --on-amber: var(--on-red);
-  --blue: var(--steel);
-  --good: var(--ok);
-  --bad: var(--warn);
-  --head: var(--font-display);
-  --body: var(--font-body);
-  --mono: var(--font-mono);
-  --r-sm: var(--r-btn);
-  --r: var(--r-panel);
-  --r-lg: var(--r-panel);
-
   color-scheme: dark;
 }

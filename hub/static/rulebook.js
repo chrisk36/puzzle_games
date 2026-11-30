@@ -200,13 +200,14 @@ function ensureDrawer() {
       closeRules();
     }
   });
-  // Tapping outside closes it (the tap still reaches whatever it was on).
+  // Tapping outside closes it. The click lands on what was under the pointer first; only then does
+  // the drawer close (closing reflows the page, which would otherwise move the target).
   document.addEventListener(
-    'pointerdown',
+    'click',
     (e) => {
       if (!isRulesOpen()) return;
       if (drawer.contains(e.target) || e.target.closest('[data-rules], [data-open-rules]')) return;
-      closeRules({ restoreFocus: false });
+      setTimeout(() => closeRules({ restoreFocus: false }), 0);
     },
     true,
   );
@@ -276,7 +277,7 @@ function paintHud() {
   el.hidden = false;
   const left = info.deadline ? info.deadline - info.now() : null;
   el.innerHTML = h`<span class="drawer-phase">${info.label || ''}</span>
-    ${left !== null ? h`<span class="timer ${left <= 10_000 ? 'low' : ''}">${fmtClock(left)}</span>` : ''}
+    ${left !== null ? h`<span class="timer ${left <= 10_000 && info.yourTurn ? 'low' : ''}">${fmtClock(left)}</span>` : ''}
     ${info.turn && !info.yourTurn ? h`<span class="drawer-who">${info.turn}</span>` : ''}`.s;
   turn.hidden = !info.yourTurn;
 }
