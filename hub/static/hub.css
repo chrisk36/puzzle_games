@@ -747,7 +747,7 @@
   display: flex;
   flex-direction: column;
   background: var(--grey-900);
-  border-left: 1px solid var(--red);
+  border-left: 1px solid var(--grey-500);
   animation: drawer-in var(--t) var(--ease);
 }
 @keyframes drawer-in {
@@ -856,7 +856,7 @@
     width: 100%;
     height: min(66vh, calc(100dvh - var(--hud-h) - 12px));
     border-left: 0;
-    border-top: 1px solid var(--red);
+    border-top: 1px solid var(--grey-500);
     border-radius: var(--r-panel) var(--r-panel) 0 0;
     animation-name: sheet-in;
   }
@@ -1089,6 +1089,20 @@
   color: var(--grey-300);
 }
 
+/* Many players: seats in two columns, so Start stays above the fold. */
+.seats.many {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.seats.many .seat {
+  min-height: 40px;
+}
+.seats.many .seat-ready {
+  min-width: 0;
+}
+.seats.many .seat-ready:not(.on) {
+  display: none;
+}
 /* Results: ranks as large numerals down the left; first place in gold. */
 .results-panel {
   padding: 0;
@@ -1127,6 +1141,13 @@
 }
 .results-table tr.first .place {
   color: var(--gold);
+}
+.results-table.many td {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+.results-table.many .place {
+  font-size: 22px;
 }
 .results-table td:nth-child(2) {
   font-weight: 600;
@@ -1285,17 +1306,19 @@ body.chrome-dim .hud {
 body.in-match {
   background: var(--black);
 }
-body.in-match .site-foot {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-width: none;
-  padding: 0 var(--gutter) 5px;
-  font-size: 11px;
-  text-align: right;
-  pointer-events: none;
-  z-index: 1;
+@media (min-width: 1100px) {
+  body.in-match .site-foot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    padding: 0 var(--gutter) 5px;
+    font-size: 11px;
+    text-align: right;
+    pointer-events: none;
+    z-index: 1;
+  }
 }
 
 @media (min-width: 761px) {

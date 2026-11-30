@@ -67,14 +67,14 @@ export function createMatch({ seats, clock, rng, onChange }) {
   if (first) room.startRound(first.id);
   loop();
 
-  function phaseOf(view, me) {
+  function phaseOf() {
     if (over) return { phase: 'over', label: 'Main Match over' };
     if (room.phase === 'round') {
-      return room.round.deadline !== null
-        ? { phase: 'countdown', label: `Round ${room.round.number} · last call` }
-        : { phase: 'round', label: `Round ${room.round.number}` };
+      const round = `Round ${room.round.number}`;
+      return room.round.deadline !== null ? { phase: 'countdown', round, label: 'Last call' } : { phase: 'round', round, label: 'Guessing' };
     }
-    return { phase: 'between', label: room.lastResult ? `Round ${room.lastResult.number} result` : 'Between rounds' };
+    if (room.lastResult) return { phase: 'between', round: `Round ${room.lastResult.number}`, label: 'Result' };
+    return { phase: 'between', label: 'Between rounds' };
   }
 
   return {
@@ -85,7 +85,7 @@ export function createMatch({ seats, clock, rng, onChange }) {
     view(seatId) {
       const me = seatId ? playerOf(seatId) : null;
       const v = room.viewFor(me ? me.id : null, { watchers });
-      const ph = phaseOf(v, me);
+      const ph = phaseOf();
       const out = {
         ...v,
         // Seat ids in place of the Room's own player ids, so the page can match names to seats.

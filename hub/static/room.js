@@ -329,7 +329,7 @@ export function mountRoom(main, code, { go }) {
           <div class="panel-head"><h2 id="players-h" class="panel-title">Players <span class="num">${n}/${room.max}</span></h2>${
             room.watchers ? h`<span class="label">${room.watchers} watching</span>` : ''
           }</div>
-          <ul class="seats">${room.seats.map((x, i) => seatRow(x, room, i))}${Array.from({ length: empty }, (_, k) => h`<li class="seat empty"><span class="seatno num">${seatNo(n + k)}</span><span class="seat-name">Open seat</span></li>`)}</ul>
+          <ul class="seats ${room.seats.length + empty > 8 ? 'many' : ''}">${room.seats.map((x, i) => seatRow(x, room, i))}${Array.from({ length: empty }, (_, k) => h`<li class="seat empty"><span class="seatno num">${seatNo(n + k)}</span><span class="seat-name">Open seat</span></li>`)}</ul>
         </section>
       </div>
       <div class="lobby-actions">
@@ -385,11 +385,13 @@ export function mountRoom(main, code, { go }) {
     const isNum = (v) => /^[−+-]?\d[\d.,:]*(?: ?(?:s|min))?$/.test(String(v).trim());
     const numeric = (c) => c.align !== 'left' && res.rows.every((r) => blank(r[c.key]) || isNum(r[c.key]));
     const cols = res.columns.map((c) => ({ ...c, cls: numeric(c) ? 'r' : 't' }));
-    const cell = (v) => (blank(v) ? h`<span class="muted" aria-label="none">–</span>` : v);
+    // Negative numbers get a true minus sign.
+    const cell = (v) =>
+      blank(v) ? h`<span class="muted" aria-label="none">–</span>` : typeof v === 'number' && v < 0 ? `−${Math.abs(v)}` : v;
     body.innerHTML = h`<div class="wrap results">
       <div class="lobby-head"><div><div class="eyebrow">${g.title} · Room ${code}</div><h1>Main Match results</h1></div></div>
       <div class="panel results-panel">
-        <table class="table results-table">
+        <table class="table results-table ${res.rows.length > 8 ? 'many' : ''}">
           <thead><tr><th scope="col">Place</th><th scope="col">Player</th>${cols.map((c) => h`<th scope="col" class="${c.cls}">${c.label}</th>`)}</tr></thead>
           <tbody>${res.rows.map(
             (r) => h`<tr class="${r.id === room.you ? 'me' : ''} ${r.place === 1 ? 'first' : ''}">
@@ -411,10 +413,11 @@ export function mountRoom(main, code, { go }) {
   function turnText(hud) {
     const s = ui.state;
     const name = (id) => s.room.seats.find((x) => x.id === id)?.name || s.room.results?.names?.[id] || 'Someone';
-    if (hud.yourTurn) return 'Your turn.';
-    if (hud.actor) return `${name(hud.actor)}'s turn.`;
+    // Status-bar labels: no full stops, like every other label in the bar.
+    if (hud.yourTurn) return 'Your turn';
+    if (hud.actor) return `${name(hud.actor)}'s turn`;
     if (hud.waiting?.length) {
-      return hud.waiting.length <= 2 ? `Waiting on ${hud.waiting.map(name).join(' and ')}.` : `Waiting on ${hud.waiting.length} players.`;
+      return hud.waiting.length <= 2 ? `Waiting on ${hud.waiting.map(name).join(' and ')}` : `Waiting on ${hud.waiting.length} players`;
     }
     return '';
   }
