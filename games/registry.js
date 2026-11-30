@@ -48,7 +48,7 @@ export const TYPES = {
  */
 export const GAMES = [
   {
-    id: 'heavy-13',
+    id: 'overload',
     title: 'Overload',
     season: 3,
     credit: "A fan version of Heavy 13, a game from The Devil's Plan, Season 3.",
@@ -58,10 +58,10 @@ export const GAMES = [
     type: 'strategy',
     length: '30–45 min',
     settings: [],
-    aliases: ['/heavy-13', '/heavy13', '/devils-plan/season-3/heavy-13'],
+    aliases: ['/games/heavy-13', '/heavy-13', '/heavy13', '/devils-plan/season-3/heavy-13'],
   },
   {
-    id: 'secret-code',
+    id: 'hidden-code',
     title: 'Hidden Code',
     season: 3,
     credit: "A fan version of Secret Code, a game from The Devil's Plan, Season 3.",
@@ -73,7 +73,7 @@ export const GAMES = [
     lateJoin: true,
     endable: true,
     settings: [],
-    aliases: ['/secret-code', '/secretcode', '/devils-plan/season-3/secret-code'],
+    aliases: ['/games/secret-code', '/secret-code', '/secretcode', '/devils-plan/season-3/secret-code'],
   },
   {
     id: 'twenty-or-one',

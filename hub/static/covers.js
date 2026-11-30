@@ -26,7 +26,7 @@ function ruler(x0, y, n, step, up = true) {
 const COVERS = {
   // The game's three scales (red, blue, green), each a pile of weights; the green one sits a point
   // under the 13 line. Brass posts and pans on a graduated bench.
-  'heavy-13': () => {
+  overload: () => {
     const scales = [
       ['red', [4, 1]],
       ['blue', [3]],
@@ -45,7 +45,7 @@ const COVERS = {
   },
 
   // A slice of the board: twelve of the 26 cards, four of them picked.
-  'secret-code': () => {
+  'hidden-code': () => {
     const board = [
       ['A', 1, 'yellow', 'circle'],
       ['B', 2, 'blue', 'triangle'],

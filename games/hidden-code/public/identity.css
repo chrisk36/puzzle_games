@@ -4,7 +4,7 @@
  * it's revealed, is a redaction bar; a typewriter face for the title, clue numbers and letters. */
 @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
 
-[data-game='secret-code'] {
+[data-game='hidden-code'] {
   --house-tint: #d9c7a0; /* manila */
   --paper-ink: #1b1a17;
   --display-font: 'Courier Prime', 'Courier New', ui-monospace, monospace;

@@ -58,7 +58,7 @@ export function checkRegistry() {
 
 /**
  * Load every game that has an engine. Games without one show as "Coming soon".
- * ONLY_GAMES=heavy-13,secret-code (development) loads just those.
+ * ONLY_GAMES=overload,hidden-code (development) loads just those.
  */
 async function loadEngines(only = process.env.ONLY_GAMES) {
   const pick = only ? new Set(only.split(',').map((s) => s.trim())) : null;
@@ -116,6 +116,7 @@ export async function createHub({ clock = realClock, rng = cryptoRandom, timing 
   for (const g of GAMES) {
     for (const alias of g.aliases || []) {
       app.get([alias, `${alias}/`], (req, res) => res.redirect(301, `/games/${g.id}${queryOf(req)}`));
+      app.get([`${alias}/rules`, `${alias}/rules/`], (req, res) => res.redirect(301, `/games/${g.id}/rules${queryOf(req)}`));
     }
   }
   for (const p of RETIRED) app.get([p, `${p}/`], (req, res) => res.redirect(301, `/${queryOf(req)}`));

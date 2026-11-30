@@ -35,7 +35,7 @@ describe('site', () => {
   });
 
   test('unknown URLs get the shell with a 404 status', async () => {
-    for (const p of ['/nope', '/games/nope', '/games/heavy-13/nope', '/room/ABC', '/room/AB12', '/static/nope.js']) {
+    for (const p of ['/nope', '/games/nope', '/games/overload/nope', '/room/ABC', '/room/AB12', '/static/nope.js']) {
       const r = await get(hub, p);
       assert.equal(r.status, 404, p);
     }
@@ -45,8 +45,8 @@ describe('site', () => {
 
   test('canonical URLs: no trailing slash, room codes in capitals', async () => {
     const cases = [
-      ['/games/heavy-13/', '/games/heavy-13'],
-      ['/games/heavy-13/rules/', '/games/heavy-13/rules'],
+      ['/games/overload/', '/games/overload'],
+      ['/games/overload/rules/', '/games/overload/rules'],
       ['/room/abcd', '/room/ABCD'],
       ['/room/abcd/', '/room/ABCD'],
       ['/index.html', '/'],
@@ -60,12 +60,15 @@ describe('site', () => {
 
   test('old links redirect: game pages to their intros, retired pages home, queries kept', async () => {
     const cases = [
-      ['/devils-plan/season-3/heavy-13', '/games/heavy-13'],
-      ['/devils-plan/season-3/secret-code/', '/games/secret-code'],
-      ['/heavy-13', '/games/heavy-13'],
-      ['/heavy13?x=1', '/games/heavy-13?x=1'],
-      ['/secretcode', '/games/secret-code'],
-      ['/secret-code/', '/games/secret-code'],
+      ['/games/heavy-13', '/games/overload'],
+      ['/games/heavy-13/rules', '/games/overload/rules'],
+      ['/games/secret-code/', '/games/hidden-code'],
+      ['/devils-plan/season-3/heavy-13', '/games/overload'],
+      ['/devils-plan/season-3/secret-code/', '/games/hidden-code'],
+      ['/heavy-13', '/games/overload'],
+      ['/heavy13?x=1', '/games/overload?x=1'],
+      ['/secretcode', '/games/hidden-code'],
+      ['/secret-code/', '/games/hidden-code'],
       ['/devils-plan', '/'],
       ['/devils-plan/season-3', '/'],
       ['/christians-games', '/'],
@@ -91,7 +94,7 @@ describe('site', () => {
       }
     }
     // The engine itself is never served.
-    assert.equal((await get(hub, '/static/games/heavy-13/engine.js')).status, 404);
+    assert.equal((await get(hub, '/static/games/overload/engine.js')).status, 404);
   });
 
   test('/healthz lists every game that has an engine', async () => {
@@ -102,8 +105,8 @@ describe('site', () => {
 
   test('isHubRoute', () => {
     assert.equal(isHubRoute('/'), true);
-    assert.equal(isHubRoute('/games/heavy-13'), true);
-    assert.equal(isHubRoute('/games/heavy-13/rules'), true);
+    assert.equal(isHubRoute('/games/overload'), true);
+    assert.equal(isHubRoute('/games/overload/rules'), true);
     assert.equal(isHubRoute('/games/nope'), false);
     assert.equal(isHubRoute('/room/ABCD'), true);
     assert.equal(isHubRoute('/room/abcd'), false);
@@ -126,7 +129,7 @@ test('no owner branding; the show is credited only on its fan versions', () => {
   assert.ok(!/christian/i.test(registry));
   // Credit lines only on the two fan versions; never on the original games.
   const credited = GAMES.filter((g) => g.credit).map((g) => g.id);
-  assert.deepEqual(credited, ['heavy-13', 'secret-code']);
+  assert.deepEqual(credited, ['overload', 'hidden-code']);
   for (const line of registry.split('\n')) {
     if (/devil'?s plan/i.test(line)) assert.match(line, /^\s*credit:/, `registry mentions the show outside a credit: ${line.trim()}`);
   }

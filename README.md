@@ -44,7 +44,7 @@ npm test             # rooms, site, rules files, and every game's engine tests
 ```
 
 `npm run dev` restarts on file changes. Open several browser windows (a private window counts as
-another person) to play against yourself. `ONLY_GAMES=heavy-13,secret-code npm start` loads just
+another person) to play against yourself. `ONLY_GAMES=overload,hidden-code npm start` loads just
 those games.
 
 ## Deploy to Render (one free web service)
@@ -60,8 +60,9 @@ Free-tier behaviour: the instance sleeps after 15 idle minutes and the next visi
 a minute; pages show "Waking up the server…"). A restart, deploy or sleep ends every room;
 players who come back see "Room ABCD no longer exists".
 
-Old links redirect: the old game pages (`/devils-plan/season-3/heavy-13` and friends,
-`/heavy-13`, `/secretcode`, …) go to the game's intro, old Heavy 13 invites (`…#ABCD`) go
+Old links redirect: the old game pages (`/games/heavy-13`, `/games/secret-code`,
+`/devils-plan/season-3/heavy-13` and friends, `/heavy-13`, `/secretcode`, …) go to the game's
+intro, old Heavy 13 invites (`…#ABCD`) go
 straight to that room, and the retired section pages go home.
 
 ## Environment variables

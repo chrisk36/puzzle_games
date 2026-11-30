@@ -10,7 +10,7 @@ A real-time multiplayer browser puzzle game, and a fan version of Secret Code fr
 
 ## Run it
 
-Hidden Code runs inside the site's room system: create a room from `/games/secret-code`, share the
+Hidden Code runs inside the site's room system: create a room from `/games/hidden-code`, share the
 4-letter code, start. See the [root README](../../README.md) to run, test and deploy.
 
 ## How it works

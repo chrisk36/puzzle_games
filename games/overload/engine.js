@@ -1,4 +1,4 @@
-// Overload engine (folder heavy-13): the room system's interface (games/README.md) around the
+// Overload engine: the room system's interface (games/README.md) around the
 // game's rules, which are the same as before the move: constants, round flow, turn order, Hurry,
 // the timeout defaults, the priority marker, scoring, who is crushed, the hidden hands and the log
 // lines.

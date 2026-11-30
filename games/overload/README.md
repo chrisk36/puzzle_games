@@ -2,9 +2,9 @@
 
 Three scales, thirteen breaks them. 2 to 12 players add one weight a round to a red, blue or green
 scale; whoever pushes a scale to 13 loses a point for every other weight on it. After 14 rounds the
-bottom third is crushed. Played in a Parlor room: `/games/heavy-13` opens the intro, and the room
-system (`lib/rooms.js`) handles codes, seats, the waiting room and the results table. (The folder
-and URL still use the id `heavy-13`.)
+bottom third is crushed. Played in a Parlor room: `/games/overload` opens the intro, and the room
+system (`lib/rooms.js`) handles codes, seats, the waiting room and the results table. A fan
+version of Heavy 13 from The Devil's Plan, Season 3; old `/games/heavy-13` links redirect here.
 
 The full rules are in `rules.js` (the intro, the rulebook and the "?" hints all read it).
 
@@ -22,7 +22,7 @@ The full rules are in `rules.js` (the intro, the rulebook and the "?" hints all 
 - `test/verify.test.js`: hidden information scanned at every step of whole matches, a seeded fuzz
   of garbage actions with invariants (weights conserved, hands, turn queue), presence and dispose.
 
-Run them with `node --test games/heavy-13/test/*.test.js` (Node 22 does not take a folder there).
+Run them with `node --test games/overload/test/*.test.js` (Node 22 does not take a folder there).
 
 ## Timers
 

@@ -4,7 +4,7 @@
  * them apart. */
 @import url('https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&display=swap');
 
-[data-game='heavy-13'] {
+[data-game='overload'] {
   --house-tint: #b8862b; /* aged brass */
   --brass-edge: #e2bb66; /* the soft metallic highlight on a brass edge */
   --brass-deep: #3a2a0f;
