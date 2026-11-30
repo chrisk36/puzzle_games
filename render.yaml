@@ -2,7 +2,7 @@
 # Docs: https://render.com/docs/blueprint-spec
 services:
   - type: web
-    name: the-back-room
+    name: puzzle-games
     runtime: node
     plan: free
     buildCommand: npm install

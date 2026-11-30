@@ -63,8 +63,7 @@ function card(g) {
     <span class="card-desc">${g.description}</span>
     <span class="card-foot">
       <span class="chip">${g.players}</span>
-      <span class="chip ${live ? 'live' : 'soon'}">${live ? 'Open' : 'Coming soon'}</span>
-      ${live ? h`<span class="card-go" aria-hidden="true">Enter →</span>` : ''}
+      ${live ? h`<span class="card-go" aria-hidden="true">Play →</span>` : h`<span class="chip">Coming soon</span>`}
     </span>`;
   return live
     ? h`<a class="card" href="${g.path}" aria-label="${g.title}: ${g.description}">${inner}</a>`
@@ -74,42 +73,28 @@ function card(g) {
 const grid = (games) => h`<div class="cards">${games.map(card)}</div>`;
 
 const credit = () => h`
-  <aside class="fine" aria-label="Credit">
-    <span class="fine-label">Fine print</span>
+  <aside class="credit" aria-label="Credit">
     <p>${DEVILS_PLAN_CREDIT}</p>
-    <p><a href="/about" data-nav>About &amp; credits</a> · <a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">Watch the show on Netflix ↗</a></p>
+    <p><a href="/about" data-nav>About &amp; credits</a> · <a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">The Devil's Plan on Netflix ↗</a></p>
   </aside>`;
 
-function empty(text, sub) {
-  return h`<div class="empty">
-    <div class="empty-door" aria-hidden="true"><span></span></div>
-    <p class="empty-title">${text}</p>
-    <p class="empty-sub">${sub}</p>
-  </div>`;
-}
+const empty = (text) => h`<div class="empty"><p>${text}</p></div>`;
+const NONE = 'Nothing here yet.';
+
+const head = (title, lede) => h`<section class="hero"><h1 tabindex="-1">${title}</h1>${lede ? h`<p class="lede">${lede}</p>` : ''}</section>`;
 
 // ---- views -------------------------------------------------------------------------------------------
 
 const VIEWS = {
   home() {
-    const live = GAMES.filter((g) => g.status !== 'hidden');
+    const games = GAMES.filter((g) => g.status !== 'hidden');
     return {
       title: SITE.title,
       html: h`
-        <section class="hero">
-          <p class="eyebrow">Now seating</p>
-          <h1 class="marquee" tabindex="-1">${SITE.title}</h1>
-          <p class="lede">${SITE.welcome}</p>
-        </section>
-        <section aria-labelledby="floor">
-          <div class="sec-head"><h2 id="floor">On the floor tonight</h2><span class="count">${live.length} ${live.length === 1 ? 'game' : 'games'}</span></div>
-          ${live.length ? grid(live) : empty('Nothing here yet… for now.', 'The tables are set. Nobody has been dealt in.')}
-        </section>
-        <section aria-labelledby="doors">
-          <div class="sec-head"><h2 id="doors">Doors</h2></div>
-          <div class="doors">${SECTIONS.map(
-            (s) => h`<a class="door" href="${s.path}" data-nav><span class="door-title">${s.title}</span><span class="door-blurb">${s.blurb}</span><span class="door-count">${gamesIn(s).length || 'No'} ${gamesIn(s).length === 1 ? 'game' : 'games'}</span></a>`,
-          )}</div>
+        ${head(SITE.title, SITE.welcome)}
+        <section aria-labelledby="all-games">
+          <h2 id="all-games" class="sec-title">Games</h2>
+          ${games.length ? grid(games) : empty(NONE)}
         </section>`,
     };
   },
@@ -121,26 +106,17 @@ const VIEWS = {
       body = subs.map((sub) => {
         const games = gamesIn(section, sub);
         return h`<section aria-labelledby="g-${sub.id}">
-          <div class="sec-head"><h2 id="g-${sub.id}"><a href="${sub.path}" data-nav>${sub.title}</a></h2><span class="count">${games.length} ${games.length === 1 ? 'game' : 'games'}</span></div>
-          ${games.length ? grid(games) : empty('Nothing here yet… for now.', 'This season is still being rigged.')}
+          <h2 id="g-${sub.id}" class="sec-title"><a href="${sub.path}" data-nav>${sub.title}</a></h2>
+          ${games.length ? grid(games) : empty(NONE)}
         </section>`;
       });
     } else {
       const games = gamesIn(section);
-      body = games.length
-        ? grid(games)
-        : empty(section.empty || 'Nothing here yet… for now.', 'The table is set. The chairs are empty. Something is being built in the back.');
+      body = games.length ? grid(games) : empty(section.empty || NONE);
     }
     return {
       title: `${section.title} · ${SITE.title}`,
-      html: h`
-        <section class="hero small">
-          <p class="eyebrow">${subs.length ? `${subs.length} ${subs.length === 1 ? 'season' : 'seasons'}` : 'Section'}</p>
-          <h1 tabindex="-1">${section.title}</h1>
-          <p class="lede">${section.blurb}</p>
-        </section>
-        ${section.credit ? credit() : ''}
-        ${body}`,
+      html: h`${head(section.title, section.blurb)}${section.credit ? credit() : ''}${body}`,
     };
   },
 
@@ -149,13 +125,9 @@ const VIEWS = {
     return {
       title: `${section.title}: ${sub.title} · ${SITE.title}`,
       html: h`
-        <section class="hero small">
-          <p class="eyebrow">${section.title}</p>
-          <h1 tabindex="-1">${sub.title}</h1>
-          <p class="lede">${sub.blurb}</p>
-        </section>
+        ${head(`${section.title}: ${sub.title}`, sub.blurb)}
         ${section.credit ? credit() : ''}
-        ${games.length ? grid(games) : empty('Nothing here yet… for now.', 'This season is still being rigged.')}`,
+        ${games.length ? grid(games) : empty(NONE)}`,
     };
   },
 
@@ -163,27 +135,23 @@ const VIEWS = {
     return {
       title: `About & credits · ${SITE.title}`,
       html: h`
-        <section class="hero small">
-          <p class="eyebrow">About &amp; credits</p>
-          <h1 tabindex="-1">Who runs this place</h1>
-          <p class="lede">A small, private game hub built by Christian for playing with friends. Free, no ads, no accounts, and nothing about you is kept except the name in your own browser.</p>
-        </section>
+        ${head('About & credits', 'A small site for playing games with friends. Free, no accounts, no ads.')}
         <section class="prose" aria-labelledby="c-dp">
           <h2 id="c-dp">The Devil's Plan</h2>
           <p>${DEVILS_PLAN_CREDIT}</p>
-          <p>The rules of these games belong to the show. Everything you see here was made for this site: the layouts, colors, type choices and copy. It does not use Netflix's or the show's logos, artwork, screenshots, fonts or music.</p>
-          <p>If you enjoy the games, watch the real thing: <a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">The Devil's Plan on Netflix ↗</a></p>
+          <p>The game rules come from the show. The visuals on this site are original and don't use any of the show's logos, artwork, screenshots, fonts or music.</p>
+          <p><a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">Watch The Devil's Plan on Netflix ↗</a></p>
         </section>
         <section class="prose" aria-labelledby="c-cg">
           <h2 id="c-cg">Christian's Games</h2>
-          <p>Original games designed for this hub. There aren't any yet. There will be.</p>
+          <p>Original games. None yet.</p>
         </section>
-        <section class="prose" aria-labelledby="c-house">
-          <h2 id="c-house">House rules</h2>
+        <section class="prose" aria-labelledby="c-notes">
+          <h2 id="c-notes">Good to know</h2>
           <ul>
-            <li>Rooms live in memory. When the server restarts or naps (it's on a free plan), every game in progress ends. Nobody keeps score forever.</li>
-            <li>Your name is saved in this browser only, and offered to every game. Each game makes sure no two players in a room share it.</li>
-            <li>Room codes belong to each game. Send friends the invite link from inside a game.</li>
+            <li>Games are kept in memory, so a server restart ends any game in progress.</li>
+            <li>Your name is saved in this browser and used in every game.</li>
+            <li>To invite friends, copy the invite link from inside a game.</li>
           </ul>
         </section>`,
     };
@@ -191,14 +159,10 @@ const VIEWS = {
 
   404() {
     return {
-      title: `Not on the floor plan · ${SITE.title}`,
+      title: `Page not found · ${SITE.title}`,
       html: h`
-        <section class="lost">
-          <p class="eyebrow">Error 404</p>
-          <h1 class="marquee" tabindex="-1">Wrong door.</h1>
-          <p class="lede">This room isn't on the floor plan. Either it never existed, or the house moved it while you weren't looking.</p>
-          <p><a class="btn acid" href="/" data-nav>Back to the floor →</a></p>
-        </section>`,
+        ${head('Page not found', "This page doesn't exist.")}
+        <p><a class="btn primary" href="/" data-nav>Go to the home page</a></p>`,
     };
   },
 };
@@ -260,7 +224,7 @@ window.addEventListener('popstate', () => render({ focus: true }));
 
 function renderWho() {
   const name = Kit.getName();
-  $('who-name').textContent = name || 'nobody yet';
+  $('who-name').textContent = name || 'Not set';
   $('who-name').classList.toggle('none', !name);
   $('who-edit').textContent = name ? 'Edit' : 'Set name';
   $('who-edit').setAttribute('aria-label', name ? `Edit your name (${name})` : 'Set your name');
@@ -313,6 +277,6 @@ if (oldInvite && heavy) {
   $('foot-credit').textContent = DEVILS_PLAN_CREDIT;
   renderWho();
   render();
-  // A tab restored from cache, or left open while the free server slept, says so.
+  // If the free server is asleep, say so while it starts.
   Kit.wakeWhile(fetch('/healthz', { cache: 'no-store' }).catch(() => {}));
 }

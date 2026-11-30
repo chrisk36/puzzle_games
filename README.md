@@ -1,4 +1,4 @@
-# The Back Room
+# Puzzle Games
 
 A small game hub: multiplayer browser games for friends, all served by **one Node process** on
 **one Render free web service**.

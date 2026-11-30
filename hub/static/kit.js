@@ -79,8 +79,8 @@
   // ---- shared look (hub tokens) --------------------------------------------------------------
 
   const TOKENS = `
-    --hk-ink:#0b0a0f; --hk-panel:#15131c; --hk-line:#2d2938; --hk-text:#ece8f4; --hk-muted:#a8a1b8; --hk-acid:#c8ff3c;
-    --hk-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;`;
+    --hk-bg:#f6f4ef; --hk-text:#1c1b19; --hk-muted:#5f5b54; --hk-accent:#2449d8;
+    --hk-font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
 
   // ---- <hub-back> ------------------------------------------------------------------------------
 
@@ -91,13 +91,13 @@
       const href = this.getAttribute('href') || '/';
       root.innerHTML = `<style>
         :host { ${TOKENS} display: block; position: relative; z-index: 50; padding: 8px 12px 0; box-sizing: border-box; }
-        a { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 12px 0 10px;
-            font: 600 12px/1 var(--hk-mono); letter-spacing: .14em; text-transform: uppercase; text-decoration: none;
-            color: var(--hk-acid); background: var(--hk-ink); border: 1px solid #c8ff3c66; border-radius: 999px;
-            box-shadow: 0 2px 10px rgba(0,0,0,.45); }
-        a:hover { border-color: var(--hk-acid); color: var(--hk-ink); background: var(--hk-acid); }
-        a:focus-visible { outline: 2px solid var(--hk-acid); outline-offset: 3px; }
-        .arrow { font-size: 14px; letter-spacing: 0; }
+        a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 10px;
+            font: 600 13px/1 var(--hk-font); text-decoration: none;
+            color: var(--hk-text); background: var(--hk-bg); border: 1px solid rgba(0,0,0,.12); border-radius: 999px;
+            box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+        a:hover { color: #fff; background: var(--hk-accent); border-color: var(--hk-accent); }
+        a:focus-visible { outline: 2px solid var(--hk-accent); outline-offset: 3px; }
+        .arrow { font-size: 14px; }
       </style><a part="link" href=""><span class="arrow" aria-hidden="true">←</span><span>Hub</span></a>`;
       const a = root.querySelector('a');
       a.href = href;
@@ -116,19 +116,19 @@
       const root = wakeHost.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>
         :host { ${TOKENS} position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
-                background: rgba(11,10,15,.94); color: var(--hk-text); font: 16px/1.5 system-ui, sans-serif; padding: 24px; }
-        .box { max-width: 360px; text-align: center; }
-        .eyebrow { font: 600 12px/1 var(--hk-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--hk-acid); }
-        p { margin: 14px 0 0; color: var(--hk-muted); }
-        .bulb { width: 12px; height: 12px; border-radius: 50%; background: var(--hk-acid); margin: 0 auto 18px;
-                box-shadow: 0 0 18px var(--hk-acid); animation: hum 1.6s ease-in-out infinite; }
-        @keyframes hum { 50% { opacity: .25; box-shadow: none; } }
-        @media (prefers-reduced-motion: reduce) { .bulb { animation: none; } }
-      </style><div class="box" role="status" aria-live="polite"><div class="bulb"></div>
-        <div class="eyebrow">Waking up the server…</div><p class="msg"></p></div>`;
+                background: rgba(246,244,239,.97); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
+        .box { max-width: 340px; text-align: center; }
+        .title { font-weight: 700; font-size: 18px; }
+        p { margin: 6px 0 0; color: var(--hk-muted); }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hk-accent); margin: 0 auto 14px;
+               animation: pulse 1.4s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: .3; } }
+        @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+      </style><div class="box" role="status" aria-live="polite"><div class="dot"></div>
+        <div class="title">Waking up the server…</div><p class="msg"></p></div>`;
     }
     wakeHost.shadowRoot.querySelector('.msg').textContent =
-      msg || 'The free server naps when nobody is around. This can take up to a minute.';
+      msg || 'This can take up to a minute.';
     if (!wakeHost.isConnected) document.body.appendChild(wakeHost);
   }
   function hideWake() {

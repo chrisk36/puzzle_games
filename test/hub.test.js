@@ -70,7 +70,7 @@ describe('hub routing', () => {
     for (const p of hubRoutes()) {
       const r = await get(hub, p);
       assert.equal(r.status, 200, p);
-      assert.match(await r.text(), /<title>The Back Room<\/title>/, p);
+      assert.match(await r.text(), /<title>Puzzle Games<\/title>/, p);
     }
     assert.ok(hubRoutes().has('/devils-plan/season-3'));
     assert.ok(hubRoutes().has('/christians-games'));

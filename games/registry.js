@@ -7,9 +7,8 @@
 // Add a season: add one entry to the section's `subsections` list.
 
 export const SITE = {
-  title: 'The Back Room',
-  tagline: 'Games of trust, nerve and arithmetic. The house keeps the lights on. Mostly.',
-  welcome: 'Pull up a chair. Pick a game. Nobody here is on your side, but they will learn your name.',
+  title: 'Puzzle Games',
+  welcome: 'Multiplayer games to play with friends in the browser.',
 };
 
 /** Full credit, shown on the Devil's Plan pages, in each of its games, and in the site footer. */
@@ -29,7 +28,7 @@ export const SECTIONS = [
     id: 'devils-plan',
     title: "The Devil's Plan",
     path: '/devils-plan',
-    blurb: "Fan-made recreations of games from the show. The rules are faithful. The lighting is our fault.",
+    blurb: 'Fan-made versions of games from the show.',
     credit: true,
     subsections: [
       // Season 1 and Season 2 go here later, e.g.
@@ -38,7 +37,7 @@ export const SECTIONS = [
         id: 'season-3',
         title: 'Season 3',
         path: '/devils-plan/season-3',
-        blurb: 'Two games from the third season. One is about weight. The other is about who blinks first.',
+        blurb: 'Games from the third season.',
       },
     ],
   },
@@ -46,8 +45,8 @@ export const SECTIONS = [
     id: 'christians-games',
     title: "Christian's Games",
     path: '/christians-games',
-    blurb: 'Original games, built in the back room.',
-    empty: 'Nothing here yet… for now.',
+    blurb: 'Original games.',
+    empty: 'Nothing here yet.',
     subsections: [],
   },
 ];
@@ -65,7 +64,7 @@ export const GAMES = [
     section: 'devils-plan',
     subsection: 'season-3',
     path: '/devils-plan/season-3/heavy-13',
-    description: 'Three scales. Thirteen breaks them. Drop your weight, or make someone else do it.',
+    description: 'Add weights to three scales. Whoever pushes a scale to 13 loses points.',
     players: '2–12 players',
     status: 'live',
     entry: './heavy-13/server.js',
@@ -77,7 +76,7 @@ export const GAMES = [
     section: 'devils-plan',
     subsection: 'season-3',
     path: '/devils-plan/season-3/secret-code',
-    description: 'Twenty-six cards, a handful of rules, exactly one answer. One guess each. Race.',
+    description: 'Find the 4 cards that match every rule. First correct guess wins.',
     players: '1–8 players',
     status: 'live',
     entry: './secret-code/server.js',
