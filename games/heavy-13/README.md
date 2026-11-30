@@ -1,35 +1,44 @@
-# HEAVY 13
+# Overload
 
-A multiplayer browser game for friends. Three scales, thirteen breaks them. Served by the hub at
-`/devils-plan/season-3/heavy-13`. To run or deploy it, see the [root README](../../README.md).
+Three scales, thirteen breaks them. 2 to 12 players add one weight a round to a red, blue or green
+scale; whoever pushes a scale to 13 loses a point for every other weight on it. After 14 rounds the
+bottom third is crushed. Played in a Parlor room: `/games/heavy-13` opens the intro, and the room
+system (`lib/rooms.js`) handles codes, seats, the waiting room and the results table. (The folder
+and URL still use the id `heavy-13`.)
 
-Heavy 13 is a fan-made recreation of a game from The Devil's Plan Season 3, a Netflix original
-series produced by TEO. Unofficial and non-commercial. Not affiliated with or endorsed by Netflix or TEO.
+The full rules are in `rules.js` (the intro, the rulebook and the "?" hints all read it).
 
-## How it plays
+## Files
 
-- Up to 12 players per room. Rooms have 4-letter codes; the invite link is
-  `<site>/devils-plan/season-3/heavy-13#ABCD`.
-- 14 rounds. Each round: choose a token and a weight, everything is revealed, a study period
-  (which players can Hurry), then turns. Full rules are in the in-game "How to play".
-- Rooms live in memory. A restart or Render sleep ends any game in progress.
+- `engine.js`: every rule, all hidden information and every timer, behind the room system's
+  engine interface (see `games/README.md`). Exports `createMatch`, `timersFromEnv` and
+  `standingsOf` (the end-of-game ranking and who is crushed).
+- `rules.js`: all rule text, as data.
+- `public/client.js` + `public/client.css`: the play screen (scales, turn order, the table, your
+  hand, your move, the log). State and actions only; no rule text.
+- `public/identity.css`: the game's look on the site (cover, intro header, table area).
+- `test/engine.test.js`: engine tests with a fake clock and seeded randomness: every rule, timer
+  and default.
+- `test/verify.test.js`: hidden information scanned at every step of whole matches, a seeded fuzz
+  of garbage actions with invariants (weights conserved, hands, turn queue), presence and dispose.
+
+Run them with `node --test games/heavy-13/test/*.test.js` (Node 22 does not take a folder there).
 
 ## Timers
 
-Set environment variables (Render: Environment tab), in seconds:
+Set environment variables, in seconds (fractions allowed). They are read when a Main Match starts.
 
 | Variable | Default | What |
 |---|---|---|
-| `CHOOSE_SECONDS` | 150 | Time to lock in a token and card |
+| `CHOOSE_SECONDS` | 150 | Time to lock in a token and a weight |
 | `REVEAL_SECONDS` | 10 | Everything face-up before study time starts |
 | `STUDY_SECONDS` | 90 | Everything face-up before turns begin |
 | `HURRY_FLOOR_SECONDS` | 15 | Time players who did not press Hurry always keep |
 | `TURN_SECONDS` | 30 | A player's turn to drop or pass |
 | `NO_PASS_TURN_SECONDS` | 5 | A player's turn once their pass is used up |
 
-## Files
+## Disconnects
 
-- `server.js` — all game rules and the room server. Exports `attach(server, basePath)`; the
-  real-time channel is Server-Sent Events at `<basePath>/api/events`.
-- `public/index.html` — the whole client (markup, styles, script). `%BASE_PATH%` is filled in
-  by the server.
+This game keeps its own rule: a seat whose player is gone or has left stays in the Main Match, its
+timers run their full length and the timeout defaults play for it. Hurry counts only connected
+players.
