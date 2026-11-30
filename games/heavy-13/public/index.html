@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEAVY 13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#160f18;--panel:#241923;--edge:#5a3b4c;--bone:#efe5d2;--dim:#ad9b93;--blood:#e01b2b;
+  --red:#e63946;--blue:#4d82f0;--green:#41bb63}
+*{box-sizing:border-box}
+html{image-rendering:pixelated}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--bone);font:22px/1.15 VT323,ui-monospace,monospace;
+  background-image:radial-gradient(ellipse at 50% -10%,#5c1622 0,transparent 65%)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 140px 20px rgba(0,0,0,.55)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 4px)}
+h1,h2,h3,button,input,.px{font-family:"Press Start 2P",ui-monospace,monospace}
+#app{max-width:920px;margin:0 auto;padding:14px 12px 60px}
+h1.title{font-size:clamp(30px,9vw,64px);text-align:center;margin:8vh 0 8px;color:var(--blood);
+  text-shadow:4px 4px 0 #000,-2px 0 0 #5a0810;animation:flick 5s infinite steps(1)}
+h1.title span{color:var(--bone);margin-left:.3em}
+@keyframes flick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.4}49%{opacity:1}73%{opacity:.7}74%{opacity:1}}
+.tag{text-align:center;color:var(--dim);margin:0 0 28px}
+h2{font-size:12px;color:var(--dim);margin:0 0 10px;letter-spacing:1px}
+.panel{background:var(--panel);border:4px solid var(--edge);box-shadow:4px 4px 0 #000;padding:12px;margin:12px 0}
+.center{text-align:center}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.spread{justify-content:space-between}
+button{font-size:11px;line-height:1.3;color:var(--bone);background:#382331;border:0;padding:12px;margin:3px;cursor:pointer;
+  text-transform:uppercase;box-shadow:0 0 0 3px #000,inset -3px -3px 0 #1c1019,inset 3px 3px 0 #5e3e51}
+button:hover:not(:disabled){filter:brightness(1.3)}
+button:active:not(:disabled){transform:translate(2px,2px)}
+button:disabled{opacity:.3;cursor:not-allowed}
+button.go{background:var(--blood);box-shadow:0 0 0 3px #000,inset -3px -3px 0 #6d0a12,inset 3px 3px 0 #ef4050}
+button.sel{box-shadow:0 0 0 3px var(--bone),inset -3px -3px 0 rgba(0,0,0,.4)}
+button.sm{font-size:8px;padding:7px}
+input{font-size:14px;width:100%;max-width:320px;padding:12px;margin:6px 0;background:#000;color:var(--bone);
+  border:4px solid var(--edge);text-transform:uppercase;text-align:center}
+input:focus{outline:0;border-color:var(--blood)}
+.red{background:var(--red)}.blue{background:var(--blue)}.green{background:var(--green)}
+.rainbow{background:linear-gradient(90deg,var(--red) 0 33%,var(--green) 33% 66%,var(--blue) 66%)}
+button.red,button.blue,button.green,button.rainbow{color:#000;text-shadow:none}
+.chip{display:inline-block;width:14px;height:14px;box-shadow:0 0 0 2px #000;vertical-align:-1px;margin:0 3px}
+.card{display:inline-block;min-width:22px;text-align:center;background:var(--bone);color:#000;box-shadow:0 0 0 2px #000;padding:0 4px;margin:0 3px}
+.card.back{background:#5a3b4c;color:var(--dim)}.clock.low{color:#ff4a5a}
+.dim{color:var(--dim)}.bad{color:#ff4a5a}.code{font-size:32px;color:var(--blood);letter-spacing:6px;text-shadow:3px 3px 0 #000}
+.top{font-size:10px}
+/* scales */
+.scales{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.scale{background:var(--panel);border:4px solid var(--edge);box-shadow:4px 4px 0 #000;padding:8px 6px;text-align:center;display:flex;flex-direction:column}
+.scale.live{border-color:var(--bone);animation:pulse 1s infinite steps(2)}
+@keyframes pulse{50%{border-color:var(--blood)}}
+.scale h3{font-size:10px;margin:0 0 6px}
+.scale.s-red h3{color:var(--red)}.scale.s-blue h3{color:var(--blue)}.scale.s-green h3{color:var(--green)}
+.total{font-size:20px}
+/* hover preview of a drop: ghost weight, ghost meter squares, new total */
+.w.ghost,.total .prev{display:none}
+.brkmsg{visibility:hidden}
+.pv .w.ghost{display:flex;opacity:.55;outline:2px dashed var(--bone);outline-offset:-2px}
+.pv .total .prev{display:inline}
+.pv .pips i.gp{background:var(--c);opacity:.5;animation:blink .8s infinite steps(2)}
+@keyframes blink{50%{opacity:.25}}
+.pv.brk .pips{outline:2px solid #ff4a5a;outline-offset:2px}
+.pv.brk .w:not(.ghost){opacity:.3;text-decoration:line-through}
+.pv.brk .w.ghost{outline-color:#ff4a5a}
+.brkmsg{color:#ff4a5a;font-family:"Press Start 2P",ui-monospace,monospace;font-size:9px;margin:2px 0 4px}
+.pv .brkmsg{visibility:visible}
+.pips{display:flex;gap:2px;justify-content:center;margin:6px 0}
+.pips i{width:calc((100% - 24px)/13);max-width:10px;aspect-ratio:1;background:#3d2c37}
+.pips i.red{background:var(--red)}.pips i.blue{background:var(--blue)}.pips i.green{background:var(--green)}
+.pile{flex:1;display:flex;flex-direction:column-reverse;gap:3px;min-height:150px;padding:0 6px}
+.w{display:flex;justify-content:space-between;gap:4px;color:#000;padding:1px 6px;font-size:20px;
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.35),inset 3px 3px 0 rgba(255,255,255,.25);overflow:hidden;white-space:nowrap}
+.w i{font-style:normal;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.pan{height:6px;background:var(--bone);margin-top:3px}
+.stand{width:8px;height:14px;background:var(--dim);margin:0 auto}
+.base{height:6px;width:60%;background:var(--dim);margin:0 auto 6px}
+.moves{display:flex;flex-direction:column;gap:6px;max-width:280px;margin:10px auto}
+.moves button{margin:0;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px}
+.moves button.mid{justify-content:center}
+.val{opacity:.8}
+button.brk{background:#1c0a10;color:#ff5a68;box-shadow:0 0 0 3px #000,inset 0 0 0 3px var(--blood);animation:pulse2 1s infinite steps(2)}
+@keyframes pulse2{50%{box-shadow:0 0 0 3px #000,inset 0 0 0 3px #ff5a68}}
+/* players */
+.pl{display:flex;align-items:center;gap:8px;padding:5px 6px;border-bottom:2px dashed #3a2834;flex-wrap:wrap}
+.pl:last-child{border:0}
+.pl.cur{background:#44141e;box-shadow:inset 4px 0 0 var(--blood)}
+.pl.away{opacity:.55}
+.pl .nm{flex:1;min-width:90px}
+.pl .sc{min-width:44px;text-align:right;font-size:26px}
+.mark{color:#f0c040}
+.mini{font-size:16px;color:var(--dim);width:100%}
+.mini .chip{width:8px;height:8px;margin:0 1px;box-shadow:0 0 0 1px #000}
+.board{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start;margin-top:12px}
+.board>.panel{margin:0}
+/* phase bar: full width, pinned to the top while scrolling */
+.status{position:sticky;top:6px;z-index:5;padding:10px 14px 10px 22px;box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--dim)}
+.status.go-on{box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--bone)}
+.status.mine{background:#44141e;box-shadow:4px 4px 0 #000,inset 6px 0 0 var(--blood);border-color:var(--blood);animation:pulse 1s infinite steps(2)}
+.status .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.status .ph,.status .clock{font-family:"Press Start 2P",ui-monospace,monospace;font-size:14px;line-height:1.4;text-transform:uppercase;white-space:nowrap}
+.status .sub{flex:1;min-width:180px}
+.status .last{margin-top:6px;font-size:18px;color:var(--dim);border-top:2px dashed #3a2834;padding-top:6px}
+.toks,.wts{display:grid;gap:8px;margin:0 auto}
+.toks{grid-template-columns:repeat(2,minmax(0,1fr));max-width:300px}
+.wts{grid-template-columns:repeat(7,minmax(0,1fr));max-width:340px;gap:5px}
+.toks button,.wts button{margin:0;min-width:0;padding:12px 4px;display:flex;justify-content:center;align-items:center;gap:8px}
+.num{min-width:22px;color:var(--dim)}
+.pass{font-size:16px}.pass.used{color:var(--dim);text-decoration:line-through}
+.pl.done{opacity:.6}
+.ord .pl{display:grid;grid-template-columns:22px 16px minmax(0,1fr) auto 44px 40px;gap:6px}
+.ord .pl .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord .st{justify-self:end;white-space:nowrap}
+@media (max-width:640px){.board{grid-template-columns:1fr}}
+details summary{cursor:pointer;color:var(--dim)}
+details li{margin:4px 0}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--blood);color:#fff;padding:10px 16px;
+  box-shadow:4px 4px 0 #000;z-index:20;display:none;max-width:90vw;text-align:center}
+#help{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+#help[hidden]{display:none}
+#help .panel{width:100%;max-width:640px;max-height:88vh;overflow:auto;margin:0}
+#help h3{font-size:10px;color:var(--blood);margin:14px 0 4px}
+#help ul{margin:0;padding-left:22px}#help li{margin:4px 0}
+button.q{font-size:12px;padding:7px 10px}
+.homeq{position:absolute;top:12px;right:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:520px){body{font-size:20px}.pile{min-height:120px;padding:0}.w{font-size:17px;padding:1px 3px}button{padding:10px 8px;font-size:9px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="alert"></div>
+<div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle" data-act="closehelp">
+  <div class="panel"><div class="row spread"><h2 id="helpTitle" style="margin:0">HOW TO PLAY</h2><button class="sm" data-act="closehelp" aria-label="Close rules">X</button></div><div id="helpBody"></div></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COLORS = ['red', 'blue', 'green'];
+const TOKENS = ['red', 'blue', 'green', 'rainbow'];
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+
+let S = null, es = null, sess = null, selTok = null, selCard = null, lastRound = -1, homeMsg = '', skew = 0;
+try { sess = JSON.parse(store.get('heavy13')); } catch {}
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 3000); }
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  return j;
+}
+function send(type, extra) { post('/api/action', { code: sess.code, pid: sess.pid, type, ...extra }).catch((e) => toast(e.message)); }
+function leave(msg) { if (es) es.close(); es = null; S = null; sess = null; store.set('heavy13', null); homeMsg = msg || ''; render(); }
+function connect() {
+  if (es) es.close();
+  es = new EventSource(`/api/events?code=${sess.code}&pid=${sess.pid}`);
+  es.onmessage = (e) => { S = JSON.parse(e.data); skew = S.now - Date.now(); render(); };
+  es.onerror = () => { if (es && es.readyState === 2) leave('That room no longer exists.'); };
+}
+
+const P = (id) => S.players.find((p) => p.id === id) || { name: '?' };
+const chip = (t) => `<span class="chip ${t}" title="${t}"></span>`;
+const card = (n) => `<span class="card">${n}</span>`;
+const sum = (pile) => pile.reduce((s, w) => s + w.v, 0);
+
+function home() {
+  const hash = location.hash.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
+  return `<button class="q homeq" data-act="help" aria-label="How to play">?</button><h1 class="title">HEAVY<span>13</span></h1><p class="tag">three scales. thirteen breaks them.</p>
+  <div class="panel center">
+    ${homeMsg ? `<p class="bad">${esc(homeMsg)}</p>` : ''}
+    <input id="name" maxlength="12" placeholder="Your name" value="${esc(store.get('heavy13name') || '')}" aria-label="Your name"><br>
+    <button class="go" data-act="create">Create room</button>
+    <p class="dim">— or join one —</p>
+    <input id="code" maxlength="4" placeholder="Code" value="${hash}" aria-label="Room code"><br>
+    <button data-act="join">Join room</button>
+  </div>${rules()}`;
+}
+
+const RULES = `
+  <h3>THE SETUP</h3><ul>
+  <li>Three scales: red, blue, green. Each one breaks at 13.</li>
+  <li>Everyone holds 7 tokens (2 red, 2 blue, 2 green, 1 rainbow), cards 0–6, and 1 pass. Every token and card is used once.</li>
+  <li>14 rounds. After round 7 everyone gets a fresh hand and a fresh pass.</li></ul>
+  <h3>EACH ROUND</h3><ul>
+  <li><b>Choose (2:30).</b> Secretly lock in one token and one card. The token picks the scale, the card is the weight. Rainbow lets you pick any scale on your turn. Run out of time and a random token and card are played for you.</li>
+  <li><b>Reveal (0:10).</b> Every token and weight flips face-up at once. Take a moment to read them over.</li>
+  <li><b>Study (1:30).</b> Everything is face-up. Plan your move before turns start. Press <b>Hurry</b> to speed it up: the study time shrinks by the share of players hurrying (half the table = half the time), but anyone not hurrying always keeps at least 15 seconds. If everyone hurries, turns start right away.</li>
+  <li><b>Turns.</b> One at a time, drop your weight or pass. 30 seconds per turn, only 5 seconds once your pass is used up. Run out and your weight is dropped for you on the least harmful scale.</li></ul>
+  <h3>TURN ORDER</h3><ul>
+  <li>Rainbows first, then heavier weights first. Ties go clockwise from the Priority marker <span class="mark">◆</span>.</li>
+  <li>Passers go after everyone else; the first to pass goes last.</li>
+  <li>At the end of each round <span class="mark">◆</span> moves to whoever was docked points most recently. Until someone is docked it stays where it started.</li></ul>
+  <h3>SCORING</h3><ul>
+  <li>Everyone starts at 0. If your weight takes a scale to 13 or more, every other weight on it is cleared and you take −1 per weight cleared. Your weight stays on the scale.</li>
+  <li>Nobody can see what anyone has left in hand.</li></ul>
+  <h3>THE END</h3><ul>
+  <li>The bottom third is crushed (at least 1 player).</li>
+  <li>On a tie, whoever was docked most recently loses.</li>
+  <li>Anyone still at 0 is safe.</li></ul>`;
+
+function rules() {
+  return `<details class="panel"><summary>How to play</summary>${RULES}</details>`;
+}
+function openHelp() { $('#helpBody').innerHTML = RULES; $('#help').hidden = false; $('#help button').focus(); }
+function closeHelp() { $('#help').hidden = true; }
+
+function topbar() {
+  return `<div class="row spread px top"><span><span class="bad">HEAVY 13</span> · ROOM ${S.code}</span>
+  <span>${S.phase === 'lobby' ? 'LOBBY' : S.phase === 'over' ? 'GAME OVER' : `ROUND ${S.round}/${S.totalRounds} · <span class="clock"></span>`}</span>
+  <span><button class="q" data-act="help" aria-label="How to play">?</button><button class="sm" data-act="leave">Leave</button></span></div>`;
+}
+
+function lobby() {
+  const n = S.players.filter((p) => p.connected).length;
+  return `${topbar()}${statusBox()}<div class="panel center"><h2>ROOM CODE</h2><div class="px code">${S.code}</div>
+    <p class="dim">Friends join with this code.</p><button class="sm" data-act="copy">Copy invite link</button></div>
+  <div class="panel"><h2>PLAYERS (${S.players.length}) — seated clockwise in this order</h2>
+    ${S.players.map((p) => `<div class="pl ${p.connected ? '' : 'away'}"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}${p.id === S.hostId ? ' <span class="dim">· host</span>' : ''}</span><span class="dim">${p.connected ? '' : 'away'}</span></div>`).join('')}
+  </div>
+  <div class="panel center">${S.canHost
+    ? `<button class="go" data-act="start" ${n < 2 ? 'disabled' : ''}>Start game</button>${n < 2 ? '<p class="dim">Need at least 2 players.</p>' : ''}`
+    : '<p class="dim">Waiting for the host to start…</p>'}</div>${rules()}`;
+}
+
+function scaleHtml(c, me) {
+  const pile = S.scales[c], total = sum(pile);
+  const myTurn = S.phase === 'resolve' && S.current === S.you && me && me.play;
+  const can = myTurn && (me.play.token === 'rainbow' || me.play.token === c);
+  // When this scale is a legal drop, the preview parts are rendered hidden and shown on hover of its button.
+  const after = can ? total + me.play.card : total, breaks = after >= 13;
+  let pips = '';
+  for (let i = 0; i < 13; i++) pips += i < total ? `<i class="${c}"></i>` : i < after ? `<i class="gp" style="--c:var(--${c})"></i>` : '<i></i>';
+  const ghost = can ? `<div class="w ${c} ghost"><b>${me.play.card}</b><i>you</i></div>` : '';
+  return `<div class="scale s-${c} ${can ? 'live' : ''} ${breaks ? 'brk' : ''}" data-c="${c}"><h3>${c.toUpperCase()}</h3>
+    <div class="total">${total}${can ? `<span class="prev"> → ${after}</span>` : ''}<span class="dim">/13</span></div><div class="pips">${pips}</div>
+    ${can && breaks ? `<div class="brkmsg">BREAKS · -${pile.length} pts</div>` : ''}
+    <div class="pile">${pile.map((w) => `<div class="w ${c}"><b>${w.v}</b><i>${esc(P(w.by).name)}</i></div>`).join('')}${ghost}</div>
+    <div class="pan"></div><div class="stand"></div><div class="base"></div>
+    <div class="dim">${pile.length} weight${pile.length === 1 ? '' : 's'}</div></div>`;
+}
+
+function orderIds() {
+  // Once weights are face-up: the real turn order (already placed, current, waiting, then passers).
+  if (S.phase === 'reveal' || S.phase === 'study' || S.phase === 'resolve')
+    return [...S.done, S.current, ...S.queue, ...[...S.passStack].reverse()].filter(Boolean);
+  // Before that: priority order, starting from the ◆ holder and going clockwise.
+  const i = Math.max(0, S.players.findIndex((p) => p.id === S.priority));
+  return [...S.players.slice(i), ...S.players.slice(0, i)].map((p) => p.id);
+}
+
+function playerRow(p, i) {
+  let st = '';
+  if (S.phase === 'choose') st = p.locked ? 'READY' : '<span class="dim">choosing…</span>';
+  if (S.phase === 'reveal' && p.play) st = chip(p.play.token) + card(p.play.card);
+  if (S.phase === 'study' && p.play) st = chip(p.play.token) + card(p.play.card) + (S.hurry.includes(p.id) ? ' <span class="dim">hurry</span>' : '');
+  if (S.phase === 'resolve' && p.play) {
+    st = chip(p.play.token) + card(p.play.card) + ' ' +
+      (p.placed ? '<span class="dim">placed</span>' : p.id === S.current ? '<span class="bad">◄ TURN</span>' : p.passed ? '<span class="dim">passed</span>' : '');
+  }
+  if (!p.connected) st += ' <span class="dim">away</span>';
+  const pass = `<span class="pass ${p.passes ? '' : 'used'}" title="${p.passes ? 'Still has their pass this half' : 'Pass used until the refresh'}">PASS</span>`;
+  return `<div class="pl ${p.id === S.current ? 'cur' : ''} ${p.placed && S.phase === 'resolve' ? 'done' : ''} ${p.connected ? '' : 'away'}">
+    <span class="num">${i + 1}</span><span class="mark" title="Priority marker">${p.id === S.priority ? '◆' : '&nbsp;'}</span>
+    <span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span><span class="st">${st}</span>
+    ${pass}<span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`;
+}
+
+// What is happening right now, in one glance: phase, whose turn, time left, and the last thing that happened.
+function statusBox() {
+  const n = S.players.length, live = S.players.filter((p) => p.connected).length;
+  let head = '', sub = '', cls = '';
+  if (S.phase === 'lobby') {
+    head = 'LOBBY';
+    sub = `${live} player${live === 1 ? '' : 's'} here · ${S.canHost ? 'start when everyone is in' : 'waiting for the host to start'}`;
+  } else if (S.phase === 'over') {
+    head = 'GAME OVER';
+    sub = S.losers.length ? `Crushed: ${S.losers.map((id) => esc(P(id).name)).join(', ')}` : 'Nobody is crushed.';
+  } else if (S.phase === 'choose') {
+    const left = S.players.filter((p) => !p.locked);
+    head = 'CHOOSING';
+    sub = `${n - left.length}/${n} locked in` + (left.length && left.length <= 3 ? ` · waiting on ${left.map((p) => esc(p.name)).join(', ')}` : '');
+  } else if (S.phase === 'reveal') {
+    head = 'REVEALING'; cls = 'go-on';
+    sub = 'Every token and weight is face-up. Study time starts next.';
+  } else if (S.phase === 'study') {
+    head = 'STUDY TIME'; cls = 'go-on';
+    sub = `${S.hurry.length}/${live} hurrying · turns start when the clock runs out`;
+  } else if (S.phase === 'resolve' && S.current) {
+    const c = P(S.current), mine = c.id === S.you;
+    head = mine ? 'YOUR TURN' : `${esc(c.name)}'s TURN`; cls = mine ? 'mine' : 'go-on';
+    sub = `${mine ? 'You hold' : 'Holding'} ${chip(c.play.token)}${card(c.play.card)}` + (c.passes ? '' : ' · no pass left, 5s turn');
+  }
+  const last = S.phase !== 'lobby' && [...S.log].reverse().find((l) => l.k !== 'round');
+  return `<div class="panel status ${cls}" role="status"><div class="head"><span class="ph ${cls === 'mine' ? 'bad' : ''}">${head}</span>
+    <span class="sub">${sub}</span><span class="clock"></span></div>${last ? `<div class="last ${last.k === 'break' ? 'bad' : ''}">Last: ${esc(last.t)}</div>` : ''}</div>`;
+}
+
+function orderPanel() {
+  const turns = S.phase === 'reveal' || S.phase === 'study' || S.phase === 'resolve';
+  return `<div class="panel ord"><h2>${turns ? 'TURN ORDER' : 'PRIORITY ORDER'}</h2>
+    ${orderIds().map((id, i) => playerRow(P(id), i)).join('')}
+    <p class="dim" style="margin:8px 0 0;font-size:17px">${turns ? 'Rainbows first, then heavier weights, ties by priority. Passers go last.' : '<span class="mark">◆</span> first, then clockwise. Ties in turn order go in this order.'}
+    PASS = still has their one pass this half; crossed out = used.</p></div>`;
+}
+
+function actionPanel(me) {
+  if (!me) return '<div class="panel center"><p class="dim">Watching</p></div>';
+  if (S.phase === 'choose') {
+    if (me.locked) {
+      const wait = S.players.filter((p) => !p.locked).map((p) => esc(p.name)).join(', ');
+      return `<div class="panel center"><h2>LOCKED IN</h2><p>${chip(me.play.token)} ${me.play.token.toUpperCase()} ${card(me.play.card)}</p>
+        <p class="dim">Waiting for ${wait}…</p><button class="sm" data-act="unplay">Change</button></div>`;
+    }
+    return `<div class="panel center"><h2>CHOOSE A TOKEN</h2>
+      <div class="toks">${TOKENS.map((t) => `<button class="${t} ${selTok === t ? 'sel' : ''}" data-act="tok" data-v="${t}" ${me.tokens[t] > 0 ? '' : 'disabled'}>${t} <span class="val">x${me.tokens[t]}</span></button>`).join('')}</div>
+      <h2 style="margin-top:16px">CHOOSE A WEIGHT</h2>
+      <div class="wts">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<button class="${selCard === n ? 'sel' : ''}" data-act="card" data-v="${n}" ${me.cards.includes(n) ? '' : 'disabled'}>${n}</button>`).join('')}</div>
+      <button style="margin-top:16px" class="go" data-act="lock" ${selTok && selCard != null ? '' : 'disabled'}>Lock in</button>
+      <p class="dim">Out of time = random token and weight.</p></div>`;
+  }
+  if (S.phase === 'reveal') {
+    return `<div class="panel center"><h2 class="bad">REVEALING</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p class="dim">Read over everyone's plays.</p></div>`;
+  }
+  if (S.phase === 'study') {
+    const n = S.players.filter((p) => p.connected).length, h = S.hurry.length;
+    return `<div class="panel center"><h2 class="bad">EVERYTHING REVEALED</h2><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p>
+      ${S.hurry.includes(S.you) ? '<p>You hurried.</p>' : '<button class="go" data-act="hurry">Hurry</button>'}
+      <p class="dim">${h}/${n} hurrying. Each press shortens the clock; everyone pressing starts turns now. Anyone not hurrying keeps at least 15s.</p></div>`;
+  }
+  if (S.current === S.you) {
+    // Every choice for this turn lives here: one drop button per allowed scale, plus pass.
+    const opts = COLORS.filter((c) => me.play.token === 'rainbow' || c === me.play.token);
+    const drops = opts.map((c) => {
+      const pile = S.scales[c], after = sum(pile) + me.play.card;
+      return after >= 13
+        ? `<button class="brk" data-act="place" data-v="${c}" title="Breaks ${c}: you take -${pile.length}"><span>Break ${c}</span><span class="val">-${pile.length} pts</span></button>`
+        : `<button class="${c}" data-act="place" data-v="${c}" title="${c} goes to ${after}/13"><span>Drop ${c}</span><span class="val">${after}/13</span></button>`;
+    }).join('');
+    return `<div class="panel center"><h2 class="bad">YOUR TURN</h2>
+      <p>You hold ${chip(me.play.token)} ${card(me.play.card)}</p>
+      <div class="moves">${drops}${me.passes ? '<button class="mid" data-act="pass">Pass</button>' : ''}</div>
+      ${me.passes ? '<p class="dim">Passing puts you after everyone else.</p>' : '<p class="dim">No pass left until the refresh. 5 seconds.</p>'}</div>`;
+  }
+  const ahead = [...S.queue, ...[...S.passStack].reverse()].indexOf(S.you);
+  const where = me.placed ? 'You already placed this round.' : ahead === 0 ? '<span class="bad">You\'re next.</span>' : ahead > 0 ? `${ahead} player${ahead === 1 ? '' : 's'} ahead of you.` : '';
+  return `<div class="panel center"><p>You played ${chip(me.play.token)} ${card(me.play.card)}</p><p>Waiting for <span class="bad">${esc(P(S.current).name)}</span>…</p><p class="dim">${where}</p></div>`;
+}
+
+function game() {
+  const me = S.players.find((p) => p.id === S.you);
+  return `${topbar()}${statusBox()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
+    <div class="board">${actionPanel(me)}${orderPanel()}</div>
+${rules()}`;
+}
+
+function over() {
+  const rank = S.standings.map(P);
+  return `${topbar()}${statusBox()}<h1 class="title" style="margin-top:4vh;font-size:clamp(22px,7vw,44px)">GAME OVER</h1>
+    <div class="panel"><h2>FINAL WEIGHT OF GUILT</h2>
+    ${rank.map((p) => `<div class="pl"><span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span>
+      <span>${S.losers.includes(p.id) ? '<span class="bad">☠ CRUSHED</span>' : 'survives'}</span><span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`).join('')}
+    ${S.losers.length ? '<p class="dim center">Ties are broken by who was docked most recently.</p>' : '<p class="dim center">Nobody was docked. Nobody is crushed.</p>'}</div>
+    <div class="panel center">${S.canHost ? '<button class="go" data-act="lobby">Back to lobby</button>' : '<p class="dim">Waiting for the host…</p>'}</div>`;
+}
+
+// Which scale's drop button the pointer (or keyboard focus) is on; drives the ghost preview.
+let preview = null;
+function applyPreview() {
+  for (const el of document.querySelectorAll('.scale')) el.classList.toggle('pv', el.dataset.c === preview && el.classList.contains('live'));
+}
+function setPreview(e) {
+  const b = e.target.closest && e.target.closest('[data-act="place"]');
+  const v = b ? b.dataset.v : null;
+  if (v !== preview) { preview = v; applyPreview(); }
+}
+document.addEventListener('mouseover', setPreview);
+document.addEventListener('focusin', setPreview);
+
+function render() {
+  if (!S) { $('#app').innerHTML = home(); return; }
+  const key = S.phase + S.round;
+  if (key !== lastRound) { lastRound = key; selTok = selCard = null; }
+  $('#app').innerHTML = S.phase === 'lobby' ? lobby() : S.phase === 'over' ? over() : game();
+  applyPreview();
+  tick();
+}
+
+async function enter(kind) {
+  const name = $('#name').value.trim(), code = $('#code').value.trim().toUpperCase();
+  if (!name) return toast('Enter a name');
+  if (kind === 'join' && code.length !== 4) return toast('Enter the 4-letter code');
+  store.set('heavy13name', name);
+  try {
+    const r = await post('/api/' + kind, { name, code });
+    sess = { code: r.code, pid: r.pid };
+    store.set('heavy13', JSON.stringify(sess));
+    history.replaceState(null, '', '#' + r.code);
+    connect();
+  } catch (e) { toast(e.message); }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (a === 'help') return openHelp();
+  if (a === 'closehelp') { if (b.id !== 'help' || e.target === b) closeHelp(); return; }
+  if (a === 'create' || a === 'join') enter(a);
+  else if (a === 'leave') { history.replaceState(null, '', location.pathname); leave(); }
+  else if (a === 'copy') { const link = location.origin + '/#' + S.code; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copied'), () => toast(link)); }
+  else if (a === 'tok') { selTok = v; render(); }
+  else if (a === 'card') { selCard = +v; render(); }
+  else if (a === 'lock') send('play', { token: selTok, card: selCard });
+  else send(a, { v });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHelp(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !S && e.target.id) enter(e.target.id === 'code' ? 'join' : 'create'); });
+
+function tick() {
+  if (!S || !S.deadline) return;
+  const s = Math.max(0, Math.ceil((S.deadline - (Date.now() + skew)) / 1000));
+  for (const el of document.querySelectorAll('.clock')) {
+    el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    el.classList.toggle('low', s <= 10);
+  }
+}
+setInterval(tick, 250);
+
+render();
+if (sess && sess.code && sess.pid) connect();
+</script>
+</body>
+</html>
