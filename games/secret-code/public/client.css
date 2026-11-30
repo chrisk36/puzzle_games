@@ -1,0 +1,329 @@
+/* Secret Code play screen: "The Cipher Room". Index cards on a dark desk, clues on typed tape,
+ * redaction bars for what isn't known yet. Colours and fonts come from the site theme and this
+ * game's identity (identity.css); the five card colours are game data. */
+
+.g-secret-code .sc {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.g-secret-code .sc-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* index cards: the brightest things on the screen */
+.g-secret-code .sc-card {
+  appearance: none;
+  font: inherit;
+  aspect-ratio: 4 / 5;
+  min-width: 0;
+  min-height: 56px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--card-edge);
+  color: var(--paper-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 0;
+  cursor: pointer;
+  transition: transform var(--t) var(--ease), opacity var(--t) var(--ease);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.g-secret-code .sc-card:disabled {
+  cursor: default;
+}
+.g-secret-code .sc-letter {
+  font: 700 26px/1 var(--display-font);
+}
+.g-secret-code .sc-num {
+  font: 700 15px/1.1 var(--display-font);
+}
+.g-secret-code .sc-card svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--paper-ink);
+  margin-top: 3px;
+}
+.g-secret-code .c-yellow {
+  background: var(--card-yellow);
+}
+.g-secret-code .c-green {
+  background: var(--card-green);
+}
+.g-secret-code .c-blue {
+  background: var(--card-blue);
+}
+.g-secret-code .c-purple {
+  background: var(--card-purple);
+}
+.g-secret-code .c-white {
+  background: var(--card-white);
+}
+.g-secret-code .sc-card:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+/* your picks: the active mark */
+.g-secret-code .sc-card.selected {
+  outline: 2px solid var(--red-text);
+  outline-offset: 3px;
+  transform: translateY(-3px);
+}
+/* after the round: the code, and your guess */
+.g-secret-code .sc-card.solution {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+.g-secret-code .sc-card.guess {
+  outline: 2px dashed var(--grey-200);
+  outline-offset: 3px;
+}
+.g-secret-code .sc-card.dim {
+  opacity: 0.25;
+}
+
+/* side column */
+.g-secret-code .sc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.g-secret-code .sc-side .panel {
+  padding: 16px 18px;
+}
+.g-secret-code .sc-side .panel > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.g-secret-code .sc-line {
+  font-size: 14px;
+  color: var(--grey-100);
+}
+.g-secret-code .sc-result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.g-secret-code .sc-result-text {
+  font: 600 22px/1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.g-secret-code .sc-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+/* clues: typed on strips of tape */
+.g-secret-code .sc-guess-note {
+  font-size: 13px;
+  color: var(--grey-200);
+  margin-bottom: 10px;
+}
+.g-secret-code .sc-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.g-secret-code .sc-rules li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 4px 8px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: 1px;
+  background: var(--house-tint);
+  color: var(--paper-ink);
+  font: 400 14px/1.4 var(--display-font);
+}
+.g-secret-code .sc-rnum {
+  font: 700 13px/1 var(--display-font);
+  color: var(--paper-ink);
+}
+.g-secret-code .sc-rnum::before {
+  content: '0';
+}
+.g-secret-code .sc-tick {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: var(--paper-ink);
+  align-self: center;
+}
+.g-secret-code .sc-rules li.fail {
+  background: var(--grey-800);
+  color: var(--grey-100);
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+.g-secret-code .sc-rules li.fail .sc-rnum,
+.g-secret-code .sc-rules li.fail .sc-tick {
+  color: var(--warn);
+}
+.g-secret-code .sc-detail {
+  grid-column: 2 / 4;
+  font: 400 12px/1.35 var(--font-body);
+  opacity: 0.85;
+}
+
+/* answer slots: empty ones are redaction bars */
+.g-secret-code .sc-pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.g-secret-code .sc-slots,
+.g-secret-code .sc-answer {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+.g-secret-code .sc-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 54px;
+  margin-top: 16px;
+  border-radius: 1px;
+  border: 1px solid var(--grey-600);
+  font: 700 24px/1 var(--display-font);
+  color: var(--white);
+  overflow: visible;
+}
+.g-secret-code .sc-slot::before {
+  content: attr(data-ord);
+  position: absolute;
+  top: -18px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+}
+.g-secret-code .sc-slot.filled {
+  background: var(--house-tint);
+  border-color: var(--card-edge);
+  color: var(--paper-ink);
+}
+.g-secret-code .sc-bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--grey-700);
+}
+/* The signature: the bars over the code slide away one at a time, left to right. */
+.g-secret-code .sc-answer .sc-bar {
+  left: -1px;
+  right: -1px;
+  top: -1px;
+  bottom: -1px;
+  height: auto;
+  margin: 0;
+  background: var(--black);
+  transform-origin: right;
+}
+.g-secret-code .sc-answer .sc-bar.lift {
+  animation: sc-lift var(--t-slow) var(--ease) forwards;
+  animation-delay: calc(300ms + var(--i) * 220ms);
+}
+.g-secret-code .sc-answer .sc-bar.gone {
+  display: none;
+}
+@keyframes sc-lift {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-secret-code .sc-answer .sc-bar {
+    display: none;
+  }
+}
+
+/* players: the ledger; pieces in gold */
+.g-secret-code .sc-players .sc-score {
+  color: var(--gold);
+}
+.g-secret-code .sc-players li.off .who-name {
+  color: var(--grey-300);
+}
+.g-secret-code .badge.out {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.g-secret-code .sc-end-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--grey-600);
+  background: var(--grey-900);
+  font-size: 14px;
+}
+
+/* a wrong guess: a short, flat sideways settle (no bounce) */
+.g-secret-code .shake {
+  animation: sc-nudge var(--t-slow) var(--ease);
+}
+@keyframes sc-nudge {
+  30% {
+    transform: translateX(-4px);
+  }
+}
+
+@media (max-width: 860px) {
+  .g-secret-code .sc {
+    grid-template-columns: 1fr;
+  }
+  .g-secret-code .sc-grid {
+    gap: 6px;
+  }
+  .g-secret-code .sc-letter {
+    font-size: 20px;
+  }
+  .g-secret-code .sc-num {
+    font-size: 13px;
+  }
+  .g-secret-code .sc-card svg {
+    width: 16px;
+    height: 16px;
+  }
+  .g-secret-code .sc > *,
+  .g-secret-code .sc-side > * {
+    min-width: 0;
+  }
+  .g-secret-code .sc-pick {
+    position: sticky;
+    bottom: 8px;
+    z-index: 5;
+    gap: 10px;
+  }
+  .g-secret-code .sc-slots {
+    gap: 6px;
+  }
+  .g-secret-code .sc-slot {
+    width: 38px;
+    height: 44px;
+    font-size: 20px;
+  }
+  .g-secret-code .sc-submit {
+    padding: 0 16px;
+  }
+}

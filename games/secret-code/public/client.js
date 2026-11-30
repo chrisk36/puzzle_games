@@ -1,0 +1,319 @@
+// Secret Code play screen. State only: the 26 cards, the clues, your picks, the countdown, the
+// players. All rule text lives in ../rules.js.
+
+const SHAPE_SVG = {
+  diamond: '<polygon points="12,1.5 22,12 12,22.5 2,12"/>',
+  square: '<rect x="3.5" y="3.5" width="17" height="17"/>',
+  triangle: '<polygon points="12,2.5 22.5,21 1.5,21"/>',
+  circle: '<circle cx="12" cy="12" r="9.5"/>',
+  star: (() => {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 4.4 : 10.8;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      pts.push(`${(12 + r * Math.cos(a)).toFixed(2)},${(12.8 + r * Math.sin(a)).toFixed(2)}`);
+    }
+    return `<polygon points="${pts.join(' ')}"/>`;
+  })(),
+};
+const svgFor = (shape) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SHAPE_SVG[shape] || ''}</svg>`;
+const ICON_OK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const ORD = ['1st', '2nd', '3rd', '4th'];
+const pieces = (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
+
+export function mount(root, ctx) {
+  const { h, raw } = ctx;
+  const ui = { s: null, room: null, selected: [], roundKey: null, submitting: false, resultKey: null, resultView: 'answer', confirmEnd: false };
+
+  root.innerHTML = h`<div class="sc">
+    <section class="sc-board" aria-label="Cards">
+      <div class="sc-grid" role="group" aria-label="Cards A to Z"></div>
+    </section>
+    <aside class="sc-side">
+      <div class="panel emph sc-result" hidden>
+        <p class="sc-result-text" role="status"></p>
+        <div class="sc-answer" aria-label="The code"></div>
+        <div class="sc-toggle" role="group" aria-label="Show on the cards" hidden>
+          <button class="btn sm" type="button" data-show="answer">Answer</button>
+          <button class="btn sm" type="button" data-show="guess">Your guess</button>
+        </div>
+        <button class="btn primary lg block sc-next" type="button">Start next round</button>
+      </div>
+      <p class="sc-line" role="status" hidden></p>
+      <section class="panel sc-clues" aria-labelledby="sc-clues-h">
+        <h2 id="sc-clues-h">Clues ${raw(ctx.hint('round-flow', 'reading-the-cards', 'Reading the cards').s)}</h2>
+        <p class="sc-guess-note" hidden></p>
+        <ol class="sc-rules"></ol>
+      </section>
+      <div class="panel sc-pick" hidden>
+        <div class="sc-slots" aria-label="Your picks"></div>
+        <button class="btn primary lg sc-submit" type="button">Submit</button>
+      </div>
+      <section class="panel" aria-labelledby="sc-players-h">
+        <h2 id="sc-players-h">Players</h2>
+        <ul class="ledger sc-players"></ul>
+      </section>
+      <div class="sc-end" hidden>
+        <button class="btn ghost sc-end-open" type="button">End round</button>
+        <div class="sc-end-ask" hidden>
+          <span>End the round for everyone?</span>
+          <button class="btn sm danger sc-end-yes" type="button">End and reveal</button>
+          <button class="btn sm ghost sc-end-no" type="button">Cancel</button>
+        </div>
+      </div>
+    </aside>
+  </div>`.s;
+
+  const $ = (sel) => root.querySelector(sel);
+  const grid = $('.sc-grid');
+  const cardEls = LETTERS.map((letter) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'sc-card';
+    el.dataset.letter = letter;
+    grid.appendChild(el);
+    return el;
+  });
+
+  const canSelect = () => {
+    const s = ui.s;
+    return !!(s && s.phase === 'round' && s.you && s.you.status === 'playing' && !ui.submitting);
+  };
+
+  function toggle(letter) {
+    if (!canSelect()) return;
+    const i = ui.selected.indexOf(letter);
+    if (i >= 0) ui.selected.splice(i, 1);
+    else if (ui.selected.length < 4) ui.selected.push(letter);
+    else return;
+    render();
+  }
+
+  async function submit() {
+    if (ui.selected.length !== 4 || !canSelect()) return;
+    ui.submitting = true;
+    render();
+    const res = await ctx.act({ type: 'submit', cards: [...ui.selected] });
+    ui.submitting = false;
+    if (res.ok && !res.correct) {
+      for (const el of [$('.sc-pick'), ...ui.selected.map((l) => cardEls[LETTERS.indexOf(l)])]) {
+        el.classList.remove('shake');
+        void el.offsetWidth;
+        el.classList.add('shake');
+      }
+    }
+    render();
+  }
+
+  function onClick(e) {
+    const card = e.target.closest('.sc-card');
+    if (card) return toggle(card.dataset.letter);
+    const view = e.target.closest('.sc-toggle [data-show]');
+    if (view) {
+      ui.resultView = view.dataset.show;
+      return render();
+    }
+    if (e.target.closest('.sc-submit')) return submit();
+    if (e.target.closest('.sc-next')) return ctx.act({ type: 'start' });
+    if (e.target.closest('.sc-end-open')) {
+      ui.confirmEnd = true;
+      render();
+      return $('.sc-end-yes').focus();
+    }
+    if (e.target.closest('.sc-end-no')) {
+      ui.confirmEnd = false;
+      return render();
+    }
+    if (e.target.closest('.sc-end-yes')) {
+      ui.confirmEnd = false;
+      ctx.act({ type: 'endRound' });
+      return render();
+    }
+  }
+  root.addEventListener('click', onClick);
+
+  function render() {
+    const s = ui.s;
+    if (!s) return;
+    const you = s.you;
+    const inRound = s.phase === 'round';
+    const result = s.lastResult;
+    const board = inRound ? s.round.board : result ? result.board : null;
+
+    // Your own wrong guess (only ever sent to you): live while you're out, then after the round.
+    const guess = you ? (inRound ? you.guess : you.lastGuess) : null;
+    if (!inRound && result && ui.resultKey !== result.number) {
+      ui.resultKey = result.number;
+      ui.resultView = 'answer';
+    }
+    const showGuess = !!guess && (inRound || ui.resultView === 'guess');
+    const solution = inRound || showGuess || !result ? [] : result.solution;
+    const guessCards = showGuess ? guess.cards : [];
+    const selectable = canSelect();
+
+    // Cards
+    grid.hidden = !board;
+    if (board) {
+      board.forEach((card, i) => {
+        const el = cardEls[i];
+        const sig = `${card.color}|${card.shape}`;
+        if (el._sig !== sig) {
+          el._sig = sig;
+          el.className = `sc-card c-${card.color}`;
+          el.innerHTML = `<span class="sc-letter">${card.letter}</span><span class="sc-num">${card.number}</span>${svgFor(card.shape)}`;
+          el.title = `${card.letter} · ${card.number} · ${card.color} ${card.shape}`;
+        }
+        const isSel = inRound && ui.selected.includes(card.letter);
+        const isSol = solution.includes(card.letter);
+        const isGuess = guessCards.includes(card.letter);
+        el.classList.toggle('selected', isSel);
+        el.classList.toggle('solution', isSol);
+        el.classList.toggle('guess', isGuess);
+        el.classList.toggle('dim', !inRound && !isSol && !isGuess);
+        el.disabled = !selectable;
+        el.setAttribute('aria-pressed', String(isSel));
+        el.setAttribute(
+          'aria-label',
+          `${card.letter}, ${card.number}, ${card.color} ${card.shape}${isSel ? ', picked' : ''}${isSol ? ', in the code' : ''}${isGuess ? ', your guess' : ''}`,
+        );
+      });
+    }
+
+    // Clues
+    const rules = !board ? [] : showGuess ? guess.rules : inRound ? s.round.rules.map((text) => ({ text })) : result.rules;
+    const ticked = showGuess || !inRound;
+    const note = $('.sc-guess-note');
+    note.hidden = !showGuess;
+    if (showGuess) {
+      const broke = guess.rules.filter((r) => !r.ok).length;
+      note.textContent = `Your guess ${guess.cards.join(' · ')} breaks ${broke} ${broke === 1 ? 'clue' : 'clues'}.`;
+    }
+    $('.sc-rules').innerHTML = rules
+      .map(
+        (rule, i) => h`<li class="${ticked && !rule.ok ? 'fail' : ''}"><span class="sc-rnum">${i + 1}</span><span class="sc-rtext">${rule.text}</span>${
+          ticked ? h`<span class="sc-tick" aria-label="${rule.ok ? 'met' : 'not met'}">${raw(rule.ok ? ICON_OK : ICON_NO)}</span><span class="sc-detail">${rule.detail || ''}</span>` : ''
+        }</li>`.s,
+      )
+      .join('');
+
+    // Picks
+    const playing = inRound && you && you.status === 'playing';
+    $('.sc-pick').hidden = !playing;
+    if (playing) {
+      const sorted = [...ui.selected].sort();
+      $('.sc-slots').innerHTML = [0, 1, 2, 3]
+        .map((i) => h`<span class="sc-slot ${sorted[i] ? 'filled' : ''}" data-ord="${ORD[i]}">${sorted[i] || h`<i class="sc-bar" aria-label="empty"></i>`}</span>`.s)
+        .join('');
+      const sub = $('.sc-submit');
+      const need = 4 - ui.selected.length;
+      sub.textContent = ui.submitting ? 'Checking…' : 'Submit';
+      if (need > 0 || ui.submitting) {
+        sub.setAttribute('aria-disabled', 'true');
+        const why = ui.submitting ? 'Checking your guess.' : `Pick ${need} more card${need === 1 ? '' : 's'}.`;
+        sub.dataset.reason = why;
+        sub.title = why;
+      } else {
+        sub.removeAttribute('aria-disabled');
+        sub.removeAttribute('title');
+        delete sub.dataset.reason;
+      }
+    }
+
+    // One line of state above the clues
+    const line = $('.sc-line');
+    let text = '';
+    let cls = '';
+    if (inRound) {
+      const first = s.round.firstGuesserName;
+      const firstText = first ? (you && first === you.name ? 'You guessed first' : `${first} guessed first`) : '';
+      if (you?.status === 'out') {
+        text = `Wrong guess. Out this round.${firstText ? ` ${firstText}.` : ''}`;
+        cls = 'warn-box';
+      } else if (you?.status === 'spectating') text = 'You play from the next round';
+      else text = firstText;
+    }
+    line.hidden = !text;
+    line.textContent = text;
+    line.className = `sc-line ${cls}`;
+
+    // Result between rounds
+    const box = $('.sc-result');
+    box.hidden = inRound || !result;
+    if (!inRound && result) {
+      $('.sc-result-text').textContent = resultText(result, you);
+      // The code, under redaction bars that slide away one at a time, left to right, when it's new.
+      const shown = showGuess ? guess.cards : result.solution;
+      const key = `${result.number}|${showGuess ? 'g' : 'a'}`;
+      const answer = $('.sc-answer');
+      if (answer.dataset.key !== key) {
+        const fresh = !answer.dataset.key || answer.dataset.key.split('|')[0] !== String(result.number);
+        answer.dataset.key = key;
+        answer.classList.toggle('guess', showGuess);
+        answer.innerHTML = shown
+          .map((l, i) => h`<span class="sc-slot filled" data-ord="${ORD[i]}">${l}<i class="sc-bar ${fresh ? 'lift' : 'gone'}" style="--i:${i}" aria-hidden="true"></i></span>`.s)
+          .join('');
+      }
+      $('.sc-toggle').hidden = !guess;
+      for (const b of root.querySelectorAll('.sc-toggle [data-show]')) b.setAttribute('aria-pressed', String(b.dataset.show === (showGuess ? 'guess' : 'answer')));
+      $('.sc-next').hidden = !you;
+    }
+
+    // Players
+    const list = [...s.players];
+    if (!inRound) list.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    $('#sc-players-h').textContent = `Players ${s.players.length}/${s.maxPlayers}`;
+    $('.sc-players').innerHTML = list
+      .map((p, i) => {
+        const tag = p.status === 'out' ? 'Out' : p.status === 'spectating' ? 'Next round' : !p.connected ? 'Offline' : '';
+        return h`<li class="${p.connected ? '' : 'off'} ${you && p.id === you.id ? 'me' : ''}">
+          <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
+          <span class="who-name">${p.name}${you && p.id === you.id ? h` <span class="muted">(you)</span>` : ''}</span>
+          ${tag ? h`<span class="badge ${p.status === 'out' ? 'out' : ''}">${tag}</span>` : ''}
+          <span class="score sc-score" title="${pieces(p.score)}">${p.score}</span></li>`.s;
+      })
+      .join('');
+
+    // End the round (any player in it), with a confirm step
+    $('.sc-end').hidden = !(inRound && you);
+    $('.sc-end-open').hidden = ui.confirmEnd;
+    $('.sc-end-ask').hidden = !ui.confirmEnd;
+    if (!inRound) ui.confirmEnd = false;
+  }
+
+  function resultText(r, you) {
+    const mine = (id) => you && id === you.id;
+    switch (r.outcome) {
+      case 'solved':
+        return mine(r.winnerId) ? 'You cracked the code. +1 piece.' : `${r.winnerName} cracked the code. +1 piece.`;
+      case 'all-wrong':
+        return 'Everyone guessed wrong. No piece this round.';
+      case 'timeout':
+        return "Time's up. Nobody cracked the code.";
+      case 'ended':
+        return r.endedByName ? `${you && r.endedByName === you.name ? 'You' : r.endedByName} ended the round. No winner.` : 'Round ended. No winner.';
+      case 'abandoned':
+        return 'The round ended because everyone left.';
+      default:
+        return 'Round over.';
+    }
+  }
+
+  return {
+    update(game, room) {
+      const key = game.phase === 'round' && game.round ? `round-${game.round.number}` : null;
+      if (key !== ui.roundKey) {
+        ui.roundKey = key;
+        ui.selected = [];
+      }
+      ui.s = game;
+      ui.room = room;
+      render();
+    },
+    unmount() {
+      root.removeEventListener('click', onClick);
+      root.innerHTML = '';
+    },
+  };
+}
