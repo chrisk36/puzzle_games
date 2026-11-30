@@ -30,45 +30,53 @@ const miniCard = (card) =>
 
 export function mount(root, ctx) {
   const { h, raw } = ctx;
-  const ui = { s: null, room: null, selected: [], roundKey: null, submitting: false, resultKey: null, resultView: 'answer', confirmEnd: false };
+  const ui = { s: null, room: null, selected: [], roundKey: null, submitting: false, resultKey: null, resultView: 'answer', revealing: false, confirmEnd: false };
 
+  // A fixed board: the 26 cards in two rows across the top (A to M, N to Z), and the desk below
+  // it in three columns: the clues, the answer sheet (picks or the revealed code), the ledger.
   root.innerHTML = h`<div class="sc">
     <section class="sc-board" aria-label="Cards">
       <div class="sc-grid" role="group" aria-label="Cards A to Z"></div>
     </section>
-    <aside class="sc-side">
-      <div class="panel emph sc-result" hidden>
-        <p class="sc-result-text" role="status"></p>
-        <div class="sc-answer" aria-label="The code"></div>
-        <div class="sc-toggle" role="group" aria-label="Show on the cards" hidden>
-          <button class="btn sm" type="button" data-show="answer">Answer</button>
-          <button class="btn sm" type="button" data-show="guess">Your guess</button>
+    <div class="sc-desk">
+      <section class="sc-clues" aria-labelledby="sc-clues-h">
+        <div class="sc-clues-head">
+          <h2 id="sc-clues-h">Clues ${raw(ctx.hint('round-flow', 'reading-the-cards', 'Reading the cards').s)}</h2>
+          <p class="sc-guess-note" hidden></p>
         </div>
-        <button class="btn primary lg block sc-next" type="button">Start next round</button>
-      </div>
-      <p class="sc-line" role="status" hidden></p>
-      <section class="panel sc-clues" aria-labelledby="sc-clues-h">
-        <h2 id="sc-clues-h">Clues ${raw(ctx.hint('round-flow', 'reading-the-cards', 'Reading the cards').s)}</h2>
-        <p class="sc-guess-note" hidden></p>
         <ol class="sc-rules"></ol>
       </section>
-      <div class="panel sc-pick" hidden>
-        <div class="sc-slots" aria-label="Your picks"></div>
-        <button class="btn primary lg sc-submit" type="button">Submit</button>
+      <div class="sc-act">
+        <p class="sc-line" role="status" hidden></p>
+        <div class="panel emph sc-result" hidden>
+          <p class="sc-result-text" role="status"></p>
+          <div class="sc-answer" aria-label="The code"></div>
+          <div class="sc-toggle" role="group" aria-label="Show on the cards" hidden>
+            <button class="btn sm" type="button" data-show="answer">Answer</button>
+            <button class="btn sm" type="button" data-show="guess">Your guess</button>
+          </div>
+          <button class="btn primary lg block sc-next" type="button">Start next round</button>
+        </div>
+        <div class="panel sc-pick" hidden>
+          <div class="sc-slots" aria-label="Your picks"></div>
+          <button class="btn primary lg block sc-submit" type="button">Submit</button>
+        </div>
+        <div class="sc-end" hidden>
+          <button class="btn ghost sc-end-open" type="button">End round</button>
+          <div class="sc-end-ask" hidden>
+            <span>End the round for everyone?</span>
+            <span class="sc-end-btns">
+              <button class="btn sm danger sc-end-yes" type="button">End and reveal</button>
+              <button class="btn sm ghost sc-end-no" type="button">Cancel</button>
+            </span>
+          </div>
+        </div>
       </div>
-      <section class="panel" aria-labelledby="sc-players-h">
+      <section class="panel sc-side" aria-labelledby="sc-players-h">
         <h2 id="sc-players-h">Players</h2>
         <ul class="ledger sc-players"></ul>
       </section>
-      <div class="sc-end" hidden>
-        <button class="btn ghost sc-end-open" type="button">End round</button>
-        <div class="sc-end-ask" hidden>
-          <span>End the round for everyone?</span>
-          <button class="btn sm danger sc-end-yes" type="button">End and reveal</button>
-          <button class="btn sm ghost sc-end-no" type="button">Cancel</button>
-        </div>
-      </div>
-    </aside>
+    </div>
   </div>`.s;
 
   const $ = (sel) => root.querySelector(sel);
@@ -118,6 +126,7 @@ export function mount(root, ctx) {
     const view = e.target.closest('.sc-toggle [data-show]');
     if (view) {
       ui.resultView = view.dataset.show;
+      ui.revealing = false;
       return render();
     }
     if (e.target.closest('.sc-submit')) return submit();
@@ -152,11 +161,14 @@ export function mount(root, ctx) {
     if (!inRound && result && ui.resultKey !== result.number) {
       ui.resultKey = result.number;
       ui.resultView = 'answer';
+      ui.revealing = true; // a new result: the code is revealed card by card (the signature)
     }
+    if (inRound) ui.revealing = false;
     const showGuess = !!guess && (inRound || ui.resultView === 'guess');
     const solution = inRound || showGuess || !result ? [] : result.solution;
     const guessCards = showGuess ? guess.cards : [];
     const selectable = canSelect();
+    const playing = inRound && !!you && you.status === 'playing';
 
     // Cards
     grid.hidden = !board;
@@ -170,13 +182,16 @@ export function mount(root, ctx) {
           el.innerHTML = `<span class="sc-letter">${card.letter}</span><span class="sc-num">${card.number}</span>${svgFor(card.shape)}`;
           el.title = `${card.letter} · ${card.number} · ${card.color} ${card.shape}`;
         }
-        const isSel = inRound && ui.selected.includes(card.letter);
+        const isSel = playing && ui.selected.includes(card.letter);
         const isSol = solution.includes(card.letter);
         const isGuess = guessCards.includes(card.letter);
         el.classList.toggle('selected', isSel);
         el.classList.toggle('solution', isSol);
         el.classList.toggle('guess', isGuess);
         el.classList.toggle('dim', !inRound && !isSol && !isGuess);
+        // The signature, on the board too: each card of the code lights up as its bar lifts.
+        el.classList.toggle('reveal', isSol && ui.revealing);
+        if (isSol) el.style.setProperty('--i', String(solution.indexOf(card.letter)));
         el.disabled = !selectable;
         el.setAttribute('aria-pressed', String(isSel));
         el.setAttribute(
@@ -203,19 +218,26 @@ export function mount(root, ctx) {
       )
       .join('');
 
-    // Picks
-    const playing = inRound && you && you.status === 'playing';
-    $('.sc-pick').hidden = !playing;
-    if (playing) {
-      const sorted = [...ui.selected].sort();
+    // Picks: your four slots while you play; once a wrong guess puts you out, that guess.
+    const outGuess = inRound && you?.status === 'out' && guess ? guess.cards : null;
+    const pick = $('.sc-pick');
+    pick.hidden = !playing && !outGuess;
+    pick.classList.toggle('out', !!outGuess);
+    $('.sc-submit').hidden = !playing;
+    if (playing || outGuess) {
+      const sorted = outGuess ? [...outGuess] : [...ui.selected].sort();
       const cardOf = (l) => board.find((c) => c.letter === l);
-      $('.sc-slots').innerHTML = [0, 1, 2, 3]
+      const slots = $('.sc-slots');
+      slots.setAttribute('aria-label', outGuess ? 'Your guess' : 'Your picks');
+      slots.innerHTML = [0, 1, 2, 3]
         .map((i) =>
           sorted[i]
             ? h`<span class="sc-slot filled" data-ord="${ORD[i]}" aria-label="${ORD[i]}: ${sorted[i]}">${raw(miniCard(cardOf(sorted[i])))}</span>`.s
             : h`<span class="sc-slot" data-ord="${ORD[i]}" aria-label="${ORD[i]}: empty"><i class="sc-bar"></i></span>`.s,
         )
         .join('');
+    }
+    if (playing) {
       const sub = $('.sc-submit');
       const need = 4 - ui.selected.length;
       sub.textContent = ui.submitting ? 'Checking…' : 'Submit';
@@ -231,7 +253,7 @@ export function mount(root, ctx) {
       }
     }
 
-    // One line of state above the clues
+    // One line of state above the answer sheet
     const line = $('.sc-line');
     let text = '';
     let cls = '';
@@ -241,8 +263,8 @@ export function mount(root, ctx) {
       if (you?.status === 'out') {
         text = `Wrong guess. Out this round.${firstText ? ` ${firstText}.` : ''}`;
         cls = 'warn-box';
-      } else if (you?.status === 'spectating') text = 'You play from the next round';
-      else text = firstText;
+      } else if (you?.status === 'spectating') text = 'You play from the next round.';
+      else text = firstText && `${firstText}.`;
     }
     line.hidden = !text;
     line.textContent = text;
@@ -282,7 +304,7 @@ export function mount(root, ctx) {
         const tag = p.status === 'out' ? 'Out' : p.status === 'spectating' ? 'Next round' : !p.connected ? 'Offline' : '';
         return h`<li class="${p.connected ? '' : 'off'} ${you && p.id === you.id ? 'me' : ''}">
           <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
-          <span class="who-name">${p.name}${you && p.id === you.id ? h` <span class="muted">(you)</span>` : ''}</span>
+          <span class="who-name" title="${p.name}">${p.name}${you && p.id === you.id ? h` <span class="muted">(you)</span>` : ''}</span>
           ${tag ? h`<span class="badge ${p.status === 'out' ? 'out' : ''}">${tag}</span>` : ''}
           <span class="score sc-score" title="${pieces(p.score)}">${p.score}</span></li>`.s;
       })
