@@ -1,0 +1,605 @@
+/* Lowest Alone play screen. Built only on the site tokens and components (hub/static/theme.css,
+ * ui.css): no colour values of its own. Everything is scoped under .g-lowest-alone. */
+
+.g-lowest-alone .la {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.g-lowest-alone .num,
+.g-lowest-alone .c-num,
+.g-lowest-alone .la-n {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- your hand and your action ------------------------------------------------------------ */
+
+.g-lowest-alone .la-you {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  min-height: 200px;
+}
+.g-lowest-alone .la-hand-box {
+  min-width: 0;
+}
+.g-lowest-alone .la-hand {
+  display: flex;
+  gap: 10px;
+}
+.g-lowest-alone .la-card {
+  width: 64px;
+  height: 92px;
+  font: 700 30px/1 var(--mono, var(--head));
+  padding: 0 0 12px;
+  transition:
+    transform 0.12s ease,
+    opacity 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.g-lowest-alone .la-card:disabled {
+  cursor: default;
+}
+.g-lowest-alone .la-card:not(:disabled):not([aria-disabled='true']):hover {
+  transform: translateY(-2px);
+}
+.g-lowest-alone .la-card .pc-sub {
+  bottom: 8px;
+  font-size: 10px;
+}
+.g-lowest-alone .la-card.placed {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+  transform: translateY(-6px);
+}
+.g-lowest-alone .la-card.picked {
+  outline: 3px dashed var(--amber);
+  outline-offset: 2px;
+  transform: translateY(-6px);
+}
+.g-lowest-alone .la-card.is-box {
+  background: var(--raised-2);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  cursor: not-allowed;
+}
+.g-lowest-alone .la-card.is-used {
+  background: transparent;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.g-lowest-alone .la-card.is-used .la-n {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.g-lowest-alone .la-act {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.g-lowest-alone .la-select {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+.g-lowest-alone .la-slots {
+  display: flex;
+  gap: 12px;
+}
+.g-lowest-alone .la-slot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.g-lowest-alone .la-slot {
+  font: 700 36px/1 var(--mono, var(--head));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.g-lowest-alone .la-slot:disabled {
+  cursor: default;
+}
+.g-lowest-alone .la-slot.ghost {
+  border-width: 2px;
+}
+.g-lowest-alone .la-slot.armed {
+  border: 2px dashed var(--amber);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.g-lowest-alone .la-lock {
+  min-width: 132px;
+}
+.g-lowest-alone .la-lock.done,
+.g-lowest-alone .la-lock.done[aria-disabled='true'] {
+  transition: none;
+  opacity: 1;
+  background: transparent;
+  border-color: var(--good);
+  color: var(--good);
+  cursor: default;
+}
+
+/* Choose: your two revealed cards, one button each. */
+.g-lowest-alone .la-choose {
+  display: flex;
+  gap: 12px;
+}
+.g-lowest-alone .la-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 128px;
+  padding: 10px 16px 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--raised-2);
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    border-color 0.12s ease,
+    opacity 0.12s ease;
+}
+.g-lowest-alone .la-play:not([aria-disabled='true']):hover {
+  border-color: var(--amber);
+}
+.g-lowest-alone .la-play .pc {
+  font-family: var(--mono, var(--head));
+}
+.g-lowest-alone .la-verb {
+  font: 600 15px/1.1 var(--body);
+}
+.g-lowest-alone .la-play.chosen {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, var(--raised-2));
+}
+.g-lowest-alone .la-play.chosen .pc {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.g-lowest-alone .la-play.other {
+  opacity: 0.6;
+}
+.g-lowest-alone .la-play[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Round result */
+.g-lowest-alone .la-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 300px;
+  animation: la-in 0.25s ease both;
+}
+.g-lowest-alone .la-sum-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 28px/1.1 var(--head);
+  color: var(--text);
+}
+.g-lowest-alone .la-sum-head .hint {
+  flex: none;
+}
+.g-lowest-alone .la-sum-head b {
+  color: var(--amber);
+  font-family: var(--mono, var(--head));
+}
+.g-lowest-alone .la-sum-gain {
+  color: var(--muted);
+  font-weight: 600;
+}
+.g-lowest-alone .la-sum-me {
+  color: var(--muted);
+  font-size: 14px;
+}
+.g-lowest-alone .la-tally {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.g-lowest-alone .la-tally li {
+  position: relative;
+  display: flex;
+}
+.g-lowest-alone .la-tally .pc {
+  font-family: var(--mono, var(--head));
+}
+.g-lowest-alone .la-tally li.win .pc {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-amber);
+}
+/* How many players played a cancelled number: a small tab on the card's corner. */
+.g-lowest-alone .la-count {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  right: -8px;
+  min-width: 22px;
+  padding: 3px 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--bad);
+  background: var(--raised);
+  font: 600 11px/1 var(--mono, var(--head));
+  color: var(--bad);
+  text-align: center;
+}
+
+/* A cancelled card: struck through. */
+.g-lowest-alone .pc.x::after,
+.g-lowest-alone .la-tally li.x .pc::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: var(--bad);
+  transform: rotate(-24deg);
+}
+.g-lowest-alone .la-tally li.x .pc {
+  opacity: 0.6;
+}
+
+/* ---- the table --------------------------------------------------------------------------- */
+
+.g-lowest-alone .la-board {
+  padding: 16px 20px 8px;
+}
+.g-lowest-alone .la-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 6px;
+}
+.g-lowest-alone .la-board-head > h2 {
+  margin: 0;
+}
+
+.g-lowest-alone .la-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.g-lowest-alone .la-cyc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.g-lowest-alone .la-cyc-l {
+  font: 600 11px/1 var(--head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.g-lowest-alone .la-cyc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 3px;
+}
+.g-lowest-alone .la-cyc li {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font: 700 13px/1 var(--mono, var(--head));
+  color: var(--text);
+}
+.g-lowest-alone .la-cyc li.won {
+  background: var(--raised-2);
+}
+.g-lowest-alone .la-cyc li.mine {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-amber);
+}
+.g-lowest-alone .la-cyc li.none {
+  color: var(--muted);
+}
+.g-lowest-alone .la-cyc li.now {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+}
+
+.g-lowest-alone .la-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) 92px 52px minmax(190px, 1.3fr) repeat(3, 60px);
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.g-lowest-alone .la-rows .la-row:last-child {
+  border-bottom: 0;
+}
+.g-lowest-alone .la-head {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font: 600 12px/1.2 var(--head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.g-lowest-alone .la-head .c-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.g-lowest-alone .la-head .hint {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.g-lowest-alone .la-row.me {
+  background: color-mix(in srgb, var(--amber) 6%, transparent);
+}
+.g-lowest-alone .la-row.won {
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+
+.g-lowest-alone .c-name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.g-lowest-alone .la-who {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.g-lowest-alone .la-pname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-lowest-alone .la-who .muted {
+  font-weight: 400;
+}
+.g-lowest-alone .la-st:empty {
+  display: none;
+}
+.g-lowest-alone .la-st {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 20px;
+}
+.g-lowest-alone .la-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font: 600 12px/1 var(--body);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.g-lowest-alone .la-tag.good {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 55%, transparent);
+}
+.g-lowest-alone .la-tag.bad {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+}
+.g-lowest-alone .la-tag.win {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-amber);
+}
+
+.g-lowest-alone .c-cards {
+  display: flex;
+  gap: 6px;
+}
+.g-lowest-alone .la-row .pc.sm {
+  font-family: var(--mono, var(--head));
+}
+.g-lowest-alone .la-row .pc.played {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.g-lowest-alone .la-row .pc.played.win {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--on-amber);
+}
+.g-lowest-alone .la-row .pc.played.x {
+  outline-color: var(--bad);
+}
+.g-lowest-alone .la-row .pc.other {
+  opacity: 0.58;
+}
+.g-lowest-alone .la-row .pc.mine-pick {
+  outline: 2px dashed var(--amber);
+  outline-offset: 2px;
+}
+.g-lowest-alone .pc.la-boxcard {
+  background: var(--raised-2);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.g-lowest-alone .la-strip {
+  display: flex;
+  gap: 3px;
+}
+.g-lowest-alone .la-strip i {
+  flex: 1 1 0;
+  min-width: 14px;
+  max-width: 22px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  font: 600 12px/1 var(--mono, var(--head));
+  font-style: normal;
+  color: var(--muted);
+}
+.g-lowest-alone .la-strip i.used {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: var(--ink);
+}
+.g-lowest-alone .la-strip i.box {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.g-lowest-alone .c-num {
+  text-align: right;
+  font: 700 18px/1 var(--mono, var(--head));
+  color: var(--text);
+}
+.g-lowest-alone .la-head .c-num {
+  font: inherit;
+  color: inherit;
+}
+.g-lowest-alone .la-rows .c-total {
+  font-size: 22px;
+}
+
+.g-lowest-alone .la-flip {
+  animation: la-flip 0.35s ease both;
+}
+@keyframes la-flip {
+  from {
+    transform: perspective(400px) rotateY(90deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes la-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---- narrower screens ---------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .g-lowest-alone .la-you {
+    padding: 16px;
+  }
+  .g-lowest-alone .la-hand-box,
+  .g-lowest-alone .la-act {
+    width: 100%;
+  }
+  .g-lowest-alone .la-hand {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .g-lowest-alone .la-card {
+    width: auto;
+    height: 80px;
+  }
+  .g-lowest-alone .la-select {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .g-lowest-alone .la-choose {
+    width: 100%;
+  }
+  .g-lowest-alone .la-play {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .g-lowest-alone .la-sum {
+    min-width: 0;
+  }
+  .g-lowest-alone .la-sum-head {
+    font-size: 24px;
+  }
+
+  .g-lowest-alone .la-board {
+    padding: 14px 12px 6px;
+  }
+  .g-lowest-alone .la-head {
+    display: none;
+  }
+  .g-lowest-alone .la-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'name name name pts tok tot'
+      'cards box used used used used';
+    gap: 8px 8px;
+    padding: 10px 6px;
+  }
+  .g-lowest-alone .la-row .c-name {
+    grid-area: name;
+  }
+  .g-lowest-alone .la-row .c-cards {
+    grid-area: cards;
+  }
+  .g-lowest-alone .la-row .c-box {
+    grid-area: box;
+  }
+  .g-lowest-alone .la-row .c-used {
+    grid-area: used;
+    min-width: 0;
+  }
+  .g-lowest-alone .la-row .c-num:nth-child(5) {
+    grid-area: pts;
+  }
+  .g-lowest-alone .la-row .c-num:nth-child(6) {
+    grid-area: tok;
+  }
+  .g-lowest-alone .la-row .c-num:nth-child(7) {
+    grid-area: tot;
+  }
+  .g-lowest-alone .la-rows .c-num {
+    min-width: 34px;
+    font-size: 16px;
+  }
+  .g-lowest-alone .la-rows .c-total {
+    font-size: 18px;
+  }
+  .g-lowest-alone .la-rows .c-num::before {
+    content: attr(data-l);
+    display: block;
+    margin-bottom: 4px;
+    font: 600 10px/1 var(--body);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .g-lowest-alone .la-strip {
+    gap: 2px;
+  }
+  .g-lowest-alone .la-strip i {
+    height: 26px;
+    font-size: 11px;
+  }
+}
