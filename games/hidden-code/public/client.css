@@ -118,7 +118,7 @@
 }
 .g-hidden-code .sc-act .panel,
 .g-hidden-code .sc-side {
-  padding: 16px;
+  padding: 14px;
 }
 .g-hidden-code .sc-line {
   font-size: 14px;
@@ -137,6 +137,15 @@
   color: var(--white);
   text-wrap: balance;
 }
+.g-hidden-code .sc-rl {
+  display: block;
+}
+.g-hidden-code .sc-gain {
+  font: 600 18px/1 var(--font-mono);
+  letter-spacing: 0;
+  color: var(--gold);
+  white-space: nowrap;
+}
 .g-hidden-code .sc-toggle {
   display: flex;
   gap: 6px;
@@ -152,7 +161,9 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 22px;
-  margin-bottom: 8px;
+  padding-top: 11px;
+  margin-bottom: 2px;
+  box-sizing: content-box;
 }
 .g-hidden-code .sc-clues-head h2 {
   display: flex;
@@ -243,7 +254,7 @@
   place-items: center;
   width: 52px;
   height: 65px;
-  margin-top: 16px;
+  margin-top: 20px;
   border-radius: 1px;
   border: 1px solid var(--grey-600);
   font: 700 24px/1 var(--display-font);
@@ -253,12 +264,13 @@
 .g-hidden-code .sc-slot::before {
   content: attr(data-ord);
   position: absolute;
-  top: -18px;
-  left: 0;
-  right: 0;
+  top: -21px;
+  left: -4px;
+  right: -4px;
+  padding-left: 0.14em; /* the tracking after the last letter, so the label sits centred */
   text-align: center;
-  font: 600 10px/1 var(--font-body);
-  letter-spacing: 0.12em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--grey-300);
 }
@@ -336,14 +348,14 @@
 /* ending the round early: a quiet action under the sheet, with a confirm step */
 .g-hidden-code .sc-end-open {
   align-self: flex-start;
-  padding: 0 2px;
+  padding: 0;
 }
 .g-hidden-code .sc-end-ask {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
-  border-radius: var(--r-chip);
+  padding: 14px;
+  border-radius: var(--r-panel);
   border: 1px solid var(--grey-600);
   background: var(--grey-900);
   font-size: 14px;
@@ -368,15 +380,23 @@
 .g-hidden-code .sc-players .sc-score {
   color: var(--gold);
 }
+.g-hidden-code .sc-players .who-name {
+  font-size: 15px;
+  color: var(--grey-100);
+}
+.g-hidden-code .sc-players li.me .who-name {
+  font-weight: 600;
+  color: var(--white);
+}
+.g-hidden-code .sc-you {
+  font-weight: 400;
+  color: var(--grey-300);
+}
 .g-hidden-code .sc-players li.off .who-name {
   color: var(--grey-300);
 }
 .g-hidden-code .sc-players .badge {
   flex: none;
-}
-.g-hidden-code .badge.out {
-  color: var(--warn);
-  border-color: var(--warn);
 }
 
 /* a wrong guess: a short, flat sideways settle (no bounce) */
@@ -389,6 +409,30 @@
   }
 }
 
+/* A desktop screen: the cards take the height the desk leaves free (the longest clues and eight
+   players still fit at 1280x800), so they stand as tall as the index cards they are. */
+@media (min-width: 861px) {
+  /* a status line heading the middle column (sitting out) sits on the label line */
+  .g-hidden-code .sc-pick[hidden] + .sc-line:not(.warn-box) {
+    margin-top: 12px;
+  }
+  .g-hidden-code .sc-card {
+    aspect-ratio: auto;
+    height: clamp(88px, calc(12vh + 8px), 120px);
+    gap: 3px;
+  }
+  .g-hidden-code .sc-letter {
+    font-size: 30px;
+  }
+  .g-hidden-code .sc-num {
+    font-size: 16px;
+  }
+  .g-hidden-code .sc-card svg {
+    width: 22px;
+    height: 22px;
+    margin-top: 4px;
+  }
+}
 /* A narrower table (a narrower window, or the rulebook drawer docked beside it): the board keeps
    its two rows with smaller type, and the ledger moves under the answer sheet so the clues keep
    their width. Measured on the table itself, since the drawer narrows it, not the window. */
@@ -401,6 +445,8 @@
       gap: 8px;
     }
     .g-hidden-code .sc-card {
+      aspect-ratio: 5 / 6;
+      height: auto;
       gap: 1px;
       padding: 3px 0;
     }
@@ -425,7 +471,13 @@
     }
     .g-hidden-code .sc-side {
       grid-column: 2;
-      padding: 10px 16px;
+      padding: 10px 14px;
+    }
+    .g-hidden-code .sc-clues-head {
+      padding-top: 8px;
+    }
+    .g-hidden-code .sc-pick[hidden] + .sc-line:not(.warn-box) {
+      margin-top: 9px;
     }
     .g-hidden-code .sc-end-open {
       min-height: 32px;
@@ -434,20 +486,32 @@
       gap: 8px;
     }
     .g-hidden-code .sc-act .panel {
-      padding: 12px 16px;
+      padding: 12px 14px;
+    }
+    .g-hidden-code .sc {
+      gap: 16px;
     }
     .g-hidden-code .sc-pick,
     .g-hidden-code .sc-result {
       gap: 8px;
     }
+    .g-hidden-code .sc-slot {
+      margin-top: 17px;
+    }
+    .g-hidden-code .sc-slot::before {
+      top: -18px;
+    }
     .g-hidden-code .sc-result-text {
-      font-size: 17px;
+      font-size: 16px;
     }
     .g-hidden-code .sc-act .btn.lg {
       min-height: 44px;
     }
     .g-hidden-code .sc-players > li {
-      min-height: 28px;
+      min-height: 26px;
+    }
+    .g-hidden-code .sc-players .who-name {
+      font-size: 14px;
     }
   }
 }
@@ -474,6 +538,7 @@
   .g-hidden-code .sc-desk {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 16px;
   }
   .g-hidden-code .sc-act {
@@ -535,5 +600,8 @@
   }
   .g-hidden-code .sc-guess-note {
     white-space: normal;
+  }
+  .g-hidden-code .sc-clues-head {
+    padding-top: 0;
   }
 }

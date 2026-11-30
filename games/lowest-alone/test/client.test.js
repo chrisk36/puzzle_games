@@ -40,3 +40,25 @@ test('no emoji in the play screen', () => {
   const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   assert.ok(!EMOJI.test(css) && !EMOJI.test(js));
 });
+
+test('the ledger is a shared panel and its head row uses the shared label style', () => {
+  assert.match(js, /<section class="panel la-side"/);
+  assert.match(js, /<div class="la-lhead label"/);
+  assert.ok(!/\.la-lhead\s*\{[^}]*letter-spacing/.test(css), 'the ledger head sets its own tracking instead of the shared label style');
+});
+
+test('names under the count fall back to seat numbers instead of being cut short', () => {
+  // every name in the count carries the seat number that stands in for it
+  assert.match(js, /<span class="la-nm">\$\{nameOf\(id\)\}<\/span><span class="la-sn">\$\{pad2\(seatNo\.get\(id\)\)\}<\/span>/);
+  assert.match(js, /classList\.toggle\('by-seat', over\)/);
+  assert.match(css, /\.la-line\.by-seat \.la-nm\s*\{\s*display: none;/);
+  assert.match(css, /\.la-line\.by-seat \.la-sn\s*\{\s*display: inline;/);
+  // measured at the weight the names end on, so a name bolded by the stamp never overflows
+  assert.match(css, /\.la-line\.la-measure \.la-names li\s*\{\s*font-weight: 600 !important;/);
+});
+
+test('the hand sits on the same eight columns as the count', () => {
+  const grid = (sel) => new RegExp(`${sel.replace(/\./g, '\\.')} \\{[^}]*grid-template-columns: repeat\\(8, minmax\\(0, 1fr\\)\\)`);
+  assert.match(css, grid('.g-lowest-alone .la-hand'));
+  assert.match(css, grid('.g-lowest-alone .la-line'));
+});

@@ -167,17 +167,18 @@ export function mount(root, ctx) {
 
   // ---- the ledger ---------------------------------------------------------------------------------
 
-  /** What this player did this betting round, or their call. */
+  /** What this player did this betting round, or their call. Until the hand is over a call stays
+   *  in view, even for a player the showdown has just made safe (their place and full gauge say so). */
   function status(s, p, calls, hitters) {
-    if (p.status === 'safe') return h`<span class="cs-st ok">Safe</span>`;
-    if (p.status === 'bust') return h`<span class="cs-st">Bust</span>`;
-    if (p.folded) return h`<span class="cs-st">Folded</span>`;
     const c = calls.get(p.id);
-    if (c) {
-      if (c.pass) return h`<span class="cs-st">Passed</span>`;
+    if (c && !c.pass) {
       const hit = hitters ? hitters.has(c.by) : (s.you?.calledBy || []).includes(c.by);
       return target(c, { lock: fresh(s, c.by), cls: hit ? 'hit' : hitters ? 'miss' : '' });
     }
+    if (p.status === 'safe') return h`<span class="cs-st ok">Safe</span>`;
+    if (p.status === 'bust') return h`<span class="cs-st">Bust</span>`;
+    if (p.folded) return h`<span class="cs-st">Folded</span>`;
+    if (c) return h`<span class="cs-st">Passed</span>`;
     const x = p.said;
     if (!x) return '';
     if (x.type === 'check') return h`<span class="cs-st">Checked</span>`;
@@ -200,7 +201,9 @@ export function mount(root, ctx) {
       // Two plate backs while the cards are still face down; at the showdown they are face up.
       const holding = p.inHand && p.status === 'active' && !['over', 'showdown', 'safety'].includes(s.phase);
       const score = p.status === 'safe' ? ORD(p.safeNo) : p.chips;
-      return h`<li class="cs-p ${p.status} ${p.folded ? 'folded' : ''} ${actor === p.id ? 'acting' : ''} ${mine ? 'me' : ''}">
+      // Whose turn it is. On your own turn the status bar and your controls say so already.
+      const acting = actor === p.id && !mine;
+      return h`<li class="cs-p ${p.status} ${p.folded ? 'folded' : ''} ${acting ? 'acting' : ''} ${mine ? 'me' : ''}">
         <span class="seatno">${pad2(i + 1)}</span>
         <span class="who-name" title="${p.name}">${p.name}${mine ? h`<span class="cs-you"> (you)</span>` : ''}</span>
         <span class="cs-marks">
@@ -229,7 +232,7 @@ export function mount(root, ctx) {
         return h`<li class="bust" title="${t}">${t}</li>`;
       }
       const gifts = e.gifts ? Object.entries(e.gifts).filter(([, n]) => n > 0) : [];
-      const giving = e.surplus > 0 ? (e.gifts ? ` · gave ${gifts.map(([id, n]) => `${whoIn(id)} ${n}`).join(', ')}` : ` · giving away ${e.surplus}`) : '';
+      const giving = e.surplus > 0 ? (e.gifts ? ` · ${gifts.map(([id, n]) => `${who(id)} +${n}`).join(', ')}` : ` · giving away ${e.surplus}`) : '';
       const t = `${e.id === you() ? 'You are safe' : `${nameOf(e.id)} is safe`} with ${e.chips}${giving}`;
       return h`<li class="safe" title="${t}">${t}</li>`;
     });
@@ -238,14 +241,33 @@ export function mount(root, ctx) {
   /** A name inside a headline: a long one is cut short (the full name is its title). */
   const nm = (id, mid = false) => h`<span class="cs-nm" title="${who(id)}">${mid ? whoIn(id) : who(id)}</span>`;
 
-  /** The result in one line. `brief`: at the showdown the tiles already show each winner's share. */
-  function headline(r, brief = false) {
-    const total = r.pot;
-    if (r.kind === 'fold') return h`${nm(r.winners[0])} won ${total}`;
+  /** A chip count inside a headline, in the display face. */
+  const chipN = (n) => h`<b class="cs-n">${n}</b>`;
+
+  /** The result in one line (the tiles under it show each winner's share). */
+  function headline(r) {
+    const total = chipN(r.pot);
+    if (r.kind === 'fold') return h`${nm(r.winners[0])} wins ${total}`;
     if (r.how === 'all-called') return h`Every hand called · split ${total}`;
-    if (r.winners.length > 1) return brief ? h`Split ${total}` : h`Split ${total} · ${r.winners.map((id, i) => h`${i ? ', ' : ''}${i ? whoIn(id) : who(id)} ${r.won[id]}`)}`;
+    if (r.winners.length > 1) return h`Split ${total}`;
     const w = r.players.find((x) => x.id === r.winners[0]);
-    return h`${nm(w.id)} won ${total} with ${hl(w.hand)}`;
+    return h`${nm(w.id)} wins ${total} with ${hl(w.hand)}`;
+  }
+
+  /** The previous hand, under the ledger: how it was won beside the heading, then who won what. */
+  function lastHow(r) {
+    if (r.kind === 'fold') return h`<span class="cs-last-how">Everyone else folded</span>`;
+    if (r.how === 'all-called') return h`<span class="cs-last-how">Every hand called</span>`;
+    const w = r.players.find((x) => x.id === r.winners[0]);
+    return w ? hl(w.hand) : '';
+  }
+  function lastWinners(r) {
+    const won = (id) => h`<b class="cs-last-won">+${r.won[id]}</b>`;
+    if (r.winners.length > 2) {
+      const t = r.winners.map((id) => `${who(id)} +${r.won[id]}`).join(' · ');
+      return h`<p class="cs-last-many" title="${t}">${r.winners.map((id, i) => h`${i ? ' · ' : ''}${who(id)} ${won(id)}`)}</p>`;
+    }
+    return h`<ul class="cs-last-rows">${r.winners.map((id) => h`<li><span class="cs-nm" title="${who(id)}">${who(id)}</span>${won(id)}</li>`)}</ul>`;
   }
 
   const howText = {
@@ -290,7 +312,7 @@ export function mount(root, ctx) {
       el.result.classList.toggle('still', t - ui.sdAt > STRIKE_MS);
       set(
         el.result,
-        h`<div class="cs-result-head"><h2 class="cs-headline">${headline(r, r.players.length > 0)}</h2>${howText[r.how] ? h`<span class="cs-how">${howText[r.how]}</span>` : ''}</div>
+        h`<div class="cs-result-head"><h2 class="cs-headline">${headline(r)}</h2>${howText[r.how] ? h`<span class="cs-how">${howText[r.how]}</span>` : ''}</div>
           ${r.players.length ? h`<ul class="cs-tiles ${r.players.length > 6 ? 'many' : ''}">${tiles(r)}</ul>` : ''}
           ${s.hand.events.length ? h`<ul class="cs-events">${eventLines(s.hand.events)}</ul>` : ''}`,
       );
@@ -299,8 +321,8 @@ export function mount(root, ctx) {
     const lastOn = !!last && !sd;
     show(el.last, lastOn);
     if (lastOn) {
-      el.lastH.textContent = `Hand ${last.no}`;
-      set(el.lastBody, h`<p class="cs-last-line">${headline(last)}</p>`);
+      set(el.lastH, h`<span>Hand ${last.no}</span>${lastHow(last)}`);
+      set(el.lastBody, lastWinners(last));
     }
   }
 
@@ -322,6 +344,7 @@ export function mount(root, ctx) {
       return;
     }
     const p = s.players.find((x) => x.id === me.id);
+    el.seat.classList.toggle('out', me.status !== 'active' && !splitting);
     if (me.status !== 'active') {
       set(
         el.seatTop,
@@ -510,6 +533,7 @@ export function mount(root, ctx) {
         <span class="label">Left</span><b class="num cs-left">0</b>
       </div>
       <ul class="cs-split-list ${sp.recipients.length > 3 ? 'two' : ''}">
+        ${(sp.recipients.length > 3 ? [0, 1] : [0]).map(() => h`<li class="cs-split-cols" aria-hidden="true"><span>Player</span><span>Chips</span><span>Give</span></li>`)}
         ${sp.recipients.map(
           (r) => h`<li>
             <span class="cs-split-name" title="${nameOf(r.id)}">${nameOf(r.id)}</span>

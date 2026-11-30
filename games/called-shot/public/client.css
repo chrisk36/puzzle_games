@@ -379,7 +379,7 @@
 /* ---- your seat ------------------------------------------------------------------------------- */
 
 .g-called-shot .cs-seat {
-  padding: 18px 22px;
+  padding: 18px 20px;
 }
 .g-called-shot .cs-seat-top {
   display: grid;
@@ -451,22 +451,23 @@
   gap: 12px;
 }
 .g-called-shot .cs-stack-nums {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 6px 16px;
+}
+.g-called-shot .cs-stack-nums > div {
+  display: contents;
+}
+.g-called-shot .cs-inpot dt,
+.g-called-shot .cs-inpot dd {
+  justify-self: end;
 }
 .g-called-shot .cs-chips {
-  margin-top: 6px;
   font: 400 44px/1 var(--display-font);
   color: var(--white);
-}
-.g-called-shot .cs-inpot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-.g-called-shot .cs-inpot dd {
-  margin-top: 8px;
 }
 .g-called-shot .cs-inpot .cs-disc {
   min-width: 34px;
@@ -474,11 +475,18 @@
   font-size: 16px;
   box-shadow: inset 0 0 0 3px var(--steel-face), inset 0 0 0 4px var(--steel-lo);
 }
+/* Safe or bust: one line, the same height as the last-hand panel beside it, so the two align. */
+.g-called-shot .cs-seat.out {
+  padding: 14px 20px 12px;
+}
 .g-called-shot .cs-out {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 14px;
+  align-content: center;
+  gap: 0 14px;
+  min-height: 54px;
 }
 .g-called-shot .cs-out-big {
   font: 400 30px/1.1 var(--display-font);
@@ -500,7 +508,7 @@
   align-items: center;
   gap: 8px;
   flex: none;
-  width: 118px;
+  width: 110px;
 }
 .g-called-shot .cs-gauge-bar {
   position: relative;
@@ -753,18 +761,32 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   column-gap: 24px;
-  border-top: 1px solid var(--grey-600);
 }
 .g-called-shot .cs-split-list.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .g-called-shot .cs-split-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px auto;
+  /* name, their chips, the stepper (two 44px buttons and a 64px field) */
+  grid-template-columns: minmax(0, 1fr) 48px 160px;
   align-items: center;
   gap: 12px;
   padding: 5px 0;
   border-bottom: 1px solid var(--grey-600);
+}
+.g-called-shot .cs-split-list li.cs-split-cols {
+  padding: 0 0 6px;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+  white-space: nowrap;
+}
+.g-called-shot .cs-split-cols span:nth-child(2) {
+  text-align: right;
+}
+.g-called-shot .cs-split-cols span:nth-child(3) {
+  text-align: center;
 }
 .g-called-shot .cs-split-name {
   font-weight: 600;
@@ -813,9 +835,18 @@
   font-size: 0.92em;
   vertical-align: -0.08em;
 }
+.g-called-shot .cs-n {
+  font-family: var(--display-font);
+  font-weight: 400;
+  font-size: 0.96em;
+  letter-spacing: 0.02em;
+}
+/* how the pot was decided ("Higher hole card", "Tied"): a label beside the headline */
 .g-called-shot .cs-how {
   flex: none;
-  font-size: 13px;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--grey-300);
   white-space: nowrap;
 }
@@ -900,6 +931,12 @@
 }
 .g-called-shot .cs-tile.called .cs-tile-hand {
   color: var(--grey-300);
+  animation: cs-dim var(--t-slow) var(--ease) calc(650ms + var(--k, 0) * 180ms) both;
+}
+@keyframes cs-dim {
+  from {
+    color: var(--white);
+  }
 }
 /* The signature at the showdown: one red line through the called hand, then its plates drop to grey. */
 .g-called-shot .cs-strike {
@@ -940,6 +977,7 @@
   }
 }
 .g-called-shot .cs-result.still .cs-strike,
+.g-called-shot .cs-result.still .cs-tile-hand,
 .g-called-shot .cs-result.still .cs-tile .pc,
 .g-called-shot .cs-result.still .cs-tile .cs-hl-n {
   animation: none;
@@ -965,22 +1003,52 @@
   color: var(--grey-100);
 }
 
-/* The previous hand, one line, under the ledger */
+/* The previous hand, under the ledger: how it was won beside the heading, then each winner and
+   their share, like a ledger row. */
 .g-called-shot .cs-last {
-  padding: 14px 16px;
+  padding: 14px 16px 12px;
 }
 .g-called-shot .cs-last > h2 {
-  margin-bottom: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+  margin-bottom: 6px;
+  white-space: nowrap;
 }
-.g-called-shot .cs-last-line {
-  font: 600 17px/1.3 var(--font-display);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.g-called-shot .cs-last > h2 .cs-hl {
+  font-size: 14px;
   color: var(--grey-100);
-  overflow-wrap: anywhere;
 }
-.g-called-shot .cs-last-line .cs-hl {
-  font-size: 0.92em;
+.g-called-shot .cs-last-rows li,
+.g-called-shot .cs-last-many {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  font-weight: 600;
+  color: var(--white);
+}
+.g-called-shot .cs-last-rows .cs-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-called-shot .cs-last-won {
+  flex: none;
+  font: 400 20px/1 var(--display-font);
+  color: var(--white);
+}
+.g-called-shot .cs-last-many {
+  display: block;
+  line-height: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-called-shot .cs-last-many .cs-last-won {
+  font-size: 16px;
 }
 
 /* ---- the ledger: one row per seat -------------------------------------------------------------- */
@@ -991,7 +1059,7 @@
 }
 .g-called-shot .cs-players-panel > h2 {
   justify-content: space-between;
-  padding: 0 14px;
+  padding: 0 16px;
   margin-bottom: 10px;
 }
 .g-called-shot .cs-tgt {
@@ -1013,7 +1081,7 @@
   column-gap: 10px;
   row-gap: 1px;
   min-height: 0;
-  padding: 6px 14px 6px;
+  padding: 6px 16px;
 }
 .g-called-shot .cs-ledger .score {
   text-align: right;
@@ -1194,6 +1262,9 @@
     .g-called-shot .cs-seat {
       padding: 14px 16px;
     }
+    .g-called-shot .cs-seat.out {
+      padding: 14px 16px 12px;
+    }
     .g-called-shot .cs-seat-top {
       grid-template-columns: auto minmax(0, 1fr);
       gap: 10px 24px;
@@ -1213,6 +1284,7 @@
       gap: 20px;
     }
     .g-called-shot .cs-stack-nums {
+      display: flex;
       align-items: center;
       gap: 20px;
     }
@@ -1225,9 +1297,6 @@
     .g-called-shot .cs-chips {
       margin-top: 0;
       font-size: 30px;
-    }
-    .g-called-shot .cs-inpot dd {
-      margin-top: 0;
     }
     .g-called-shot .cs-inpot .cs-disc {
       min-width: 28px;
@@ -1242,7 +1311,13 @@
       margin-top: 12px;
       padding-top: 12px;
     }
+    /* the bet row on two lines: fold and match, then the amount and the bet across the width */
+    .g-called-shot .cs-bet-r {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
     .g-called-shot .cs-go {
+      flex: 1 1 auto;
       min-width: 120px;
     }
     /* the call picker */
@@ -1268,6 +1343,12 @@
     }
     .g-called-shot .cs-split-list li {
       padding: 0;
+    }
+    .g-called-shot .cs-split-list li.cs-split-cols {
+      padding-bottom: 6px;
+    }
+    .g-called-shot .cs-split-cols + .cs-split-cols {
+      display: none;
     }
     /* the showdown */
     .g-called-shot .cs-result {
@@ -1386,6 +1467,9 @@
   }
   .g-called-shot .cs-split-list li {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .g-called-shot .cs-split-list li.cs-split-cols {
+    display: none;
   }
   .g-called-shot .cs-split-list .cs-amt {
     grid-column: 1 / -1;

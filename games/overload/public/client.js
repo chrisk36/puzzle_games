@@ -60,7 +60,7 @@ export function mount(root, ctx) {
     <aside class="h13-side">
       <section class="panel h13-players" aria-labelledby="h13-pl-h">
         <h2><span id="h13-pl-h"></span>${hint('turn-order', 'order-of-turns', 'Turn order')}</h2>
-        <div class="h13-lrow h13-lhead label" aria-hidden="true"><span>#</span><span></span><span>Player</span><span class="h13-lhead-st"></span><span>Pass</span><span class="h13-r">Score</span></div>
+        <div class="h13-lrow h13-lhead label" aria-hidden="true"><span>#</span><span></span><span>Player</span><span class="h13-lhead-st"></span><span class="h13-lhead-ps"></span><span class="h13-r">Score</span></div>
         <ul class="ledger h13-ledger"></ul>
       </section>
       <section class="panel h13-act" aria-label="Your move"></section>
@@ -74,6 +74,7 @@ export function mount(root, ctx) {
     live: $('.h13-board [role="status"]'),
     plHead: $('#h13-pl-h'),
     stHead: $('.h13-lhead-st'),
+    psHead: $('.h13-lhead-ps'),
     ledger: $('.h13-ledger'),
     act: $('.h13-act'),
     sc: {},
@@ -149,7 +150,15 @@ export function mount(root, ctx) {
     if (!s || !el.sc.red) return;
     const bal = el.sc.red.bal;
     const H = bal.clientHeight;
-    const L = parseFloat(getComputedStyle(el.scales).getPropertyValue('--L')) || 60;
+    // Across: a full balance is 200px wide (2 arms, half the pile's pan, the standard's cap). A narrower
+    // column (the rulebook open beside the board) gets a smaller balance, never one that spills over.
+    const W = bal.clientWidth;
+    const k = Math.max(0.5, Math.min(1, (W - 28) / 172));
+    const L = Math.round(60 * k);
+    const pw = Math.round(104 * k);
+    const sw = Math.max(24, Math.round(40 * k));
+    const stdw = Math.max(14, Math.round(22 * k));
+    const cx = Math.round((pw / 2 + 4 - Math.max(sw / 2 + 4, stdw / 2 + 5)) / 2);
     const lift = Math.ceil(L * Math.sin((TILT * Math.PI) / 180));
     const zeros = Math.max(...COLORS.map((c) => (ui.broken[c] ? ui.broken[c].pile : s.scales[c]).filter((w) => w.v === 0).length));
     // The beam pivots low on a short post; each pan stands on a stem at a beam end and the pile rises
@@ -162,15 +171,24 @@ export function mount(root, ctx) {
     const fixed = pivotY + 4 + 16 + 8 + lift + 4 + zeros * ZERO_H;
     const u = Math.max(8, Math.min(34, Math.floor((H - fixed) / room)));
     const stack = 16 + room * u + zeros * ZERO_H + 8;
-    const geo = `${u}|${stack}|${pivotY}|${L}`;
+    const geo = `${u}|${stack}|${pivotY}|${L}|${pw}|${sw}|${stdw}|${cx}`;
     if (geo === ui.geo) return;
     ui.geo = geo;
     ui.L = L;
-    el.scales.style.setProperty('--u', `${u}px`);
-    el.scales.style.setProperty('--stack', `${stack}px`);
-    el.scales.style.setProperty('--pivotY', `${pivotY}px`);
-    el.scales.style.setProperty('--lim', String(s.limit));
+    const set = (name, v) => el.scales.style.setProperty(name, v);
+    set('--u', `${u}px`);
+    set('--stack', `${stack}px`);
+    set('--pivotY', `${pivotY}px`);
+    set('--lim', String(s.limit));
+    set('--L', `${L}px`);
+    set('--pw', `${pw}px`);
+    set('--sw', `${sw}px`);
+    set('--stdw', `${stdw}px`);
+    set('--cx', `calc(50% + ${cx}px)`);
     el.scales.classList.toggle('h13-tight', u < 18);
+    el.scales.classList.toggle('h13-slim', k < 0.7);
+    // The beams' travel depends on the arm length: redraw them at the new size.
+    for (const c of COLORS) el.sc[c].tf = '';
   }
 
   function blockHtml(w, cls = '') {
@@ -226,20 +244,35 @@ export function mount(root, ctx) {
     }
 
     // The foot of each scale: its reading, in the words the rulebook uses; on your turn, the drop.
+    // A reading has two halves; a narrow column sets them on two lines instead of one.
+    const two = (a, b) => h`<span class="h13-r1">${a}</span><span class="h13-sep"> · </span><span class="h13-r2">${b}</span>`;
     put(
       x.foot,
       can
         ? breaks
-          ? h`<button type="button" class="btn h13-drop h13-drop-brk" data-act="place" data-v="${c}" data-k="place-${c}"><span class="h13-sw" aria-hidden="true"></span><span>Break<span class="h13-dc"> ${c}</span></span><span class="num">${MINUS}${real.length}</span></button>`
-          : h`<button type="button" class="btn h13-drop" data-act="place" data-v="${c}" data-k="place-${c}"><span class="h13-sw" aria-hidden="true"></span><span>Drop<span class="h13-dc"> on ${c}</span></span><span class="num">${after}/${limit}</span></button>`
+          ? h`<button type="button" class="btn h13-drop h13-drop-brk" data-act="place" data-v="${c}" data-k="place-${c}" aria-label="Break ${c}, ${MINUS}${real.length}"><span class="h13-sw" aria-hidden="true"></span><span>Break<span class="h13-dc"> ${c}</span></span><span class="num">${MINUS}${real.length}</span></button>`
+          : h`<button type="button" class="btn h13-drop" data-act="place" data-v="${c}" data-k="place-${c}" aria-label="Drop on ${c}, ${after} of ${limit}"><span class="h13-sw" aria-hidden="true"></span><span>Drop<span class="h13-dc"> on ${c}</span></span><span class="num">${after}/${limit}</span></button>`
         : h`<p class="h13-risk">${
             brk
-              ? h`<span class="h13-nm">${player(brk.by).name}</span>${NBSP}breaks it · <span class="num">${MINUS}${brk.n}</span>`
+              ? two(h`<span class="h13-nm">${player(brk.by).name}</span>${NBSP}breaks it`, h`<span class="num">${MINUS}${brk.n}</span>`)
               : hot
-                ? h`a${NBSP}<span class="num">${need}+</span> breaks it · costs${NBSP}<span class="num">${MINUS}${real.length}</span>`
-                : h`safe · <span class="num">${need}</span>${NBSP}more to break`
+                ? two(h`a${NBSP}<span class="num">${need}+</span> breaks it`, h`costs${NBSP}<span class="num">${MINUS}${real.length}</span>`)
+                : two('safe', h`<span class="num">${need}</span>${NBSP}more to break`)
           }</p>`,
     );
+  }
+
+  /** Fit each foot to its column: a drop button that cannot hold its full label says just Drop or
+   *  Break (its swatch keeps the colour); a reading too long for one line takes two. */
+  function fitFeet() {
+    for (const b of el.scales.querySelectorAll('.h13-drop')) {
+      b.classList.remove('h13-short');
+      if (b.scrollWidth > b.clientWidth) b.classList.add('h13-short');
+    }
+    for (const p of el.scales.querySelectorAll('.h13-risk')) {
+      p.classList.remove('h13-two');
+      if (p.scrollWidth > p.clientWidth) p.classList.add('h13-two');
+    }
   }
 
   function applyPreview() {
@@ -259,7 +292,7 @@ export function mount(root, ctx) {
   function statusHtml(p, flip) {
     const s = ui.s;
     const st = (t, cls = '') => h`<span class="h13-stt ${cls}">${t}</span>`;
-    const off = p.connected ? '' : h`<span class="badge">Offline</span>`;
+    const off = p.connected ? '' : st('Offline');
     if (s.phase === 'choose') return off || (p.locked ? st('Locked in', 'h13-ok') : st('Choosing'));
     if (s.phase === 'over') return s.losers.includes(p.id) ? st('Crushed', 'h13-crushed') : st('Safe', 'h13-ok');
     if (!cardsUp()) return off;
@@ -281,6 +314,9 @@ export function mount(root, ctx) {
       const seq = orderIds();
       ids = [...seq, ...ids.filter((id) => !seq.includes(id))];
     }
+    // The final board: best first, as the results table will rank them.
+    if (s.phase === 'over' && s.standings.length) ids = [...s.standings, ...ids.filter((id) => !s.standings.includes(id))];
+    const over = s.phase === 'over';
     const flip = s.phase === 'reveal' && ui.flipRound !== s.round;
     return h`${ids.map((id) => {
       const p = player(id);
@@ -289,9 +325,9 @@ export function mount(root, ctx) {
       return h`<li class="${acting ? 'acting' : ''} ${done ? 'h13-done' : ''} ${id === s.you ? 'h13-me' : ''} ${p.connected ? '' : 'h13-off'}">
         <span class="seatno">${pad2(seat.get(id))}</span>
         <span class="h13-pri">${id === s.priority ? raw('<span class="h13-mark" role="img" aria-label="Priority marker" title="Priority marker"></span>') : ''}</span>
-        <span class="who-name"><span class="h13-nm">${p.name}</span>${id === s.you ? h`<span class="h13-you">you</span>` : ''}</span>
+        <span class="who-name"><span class="h13-nm">${p.name}</span>${id === s.you ? h`<span class="h13-you">(you)</span>` : ''}</span>
         <span class="h13-st">${statusHtml(p, flip)}</span>
-        <span class="h13-pass ${p.passes ? '' : 'h13-used'}">${p.passes ? 'Left' : 'Used'}</span>
+        <span class="h13-pass ${p.passes ? '' : 'h13-used'}">${over ? '' : p.passes ? 'Left' : 'Used'}</span>
         <span class="score">${signed(p.score)}</span>
       </li>`;
     })}`;
@@ -314,7 +350,7 @@ export function mount(root, ctx) {
     const s = ui.s;
     if (you.locked && you.play) {
       const locked = s.players.filter((p) => p.locked).length;
-      return h`<h2>Locked in</h2>${mine(you.play)}
+      return h`<h2>Your play</h2>${mine(you.play)}
         <p class="h13-line"><span class="num">${locked}/${s.players.length}</span> locked in</p>
         <button class="btn block" type="button" data-act="unplay" data-k="unplay">Change</button>
         ${handHtml(you)}`;
@@ -358,14 +394,14 @@ export function mount(root, ctx) {
         const hc = s.hurryCount || { hurried: s.hurry.length, of: s.players.length };
         const hurried = s.hurry.includes(you.id);
         extra = h`<div class="h13-hurry">
-          <button type="button" class="btn ${hurried ? '' : 'primary'}" data-act="hurry" data-k="hurry"
+          <button type="button" class="btn" data-act="hurry" data-k="hurry"
             ${hurried ? raw('aria-disabled="true" data-reason="You hurried." title="You hurried."') : ''}>${hurried ? 'Hurried' : 'Hurry'}</button>
           <span class="h13-hurry-n"><span class="num">${hc.hurried}/${hc.of}</span> hurrying</span>${hint('actions', 'hurry', 'Hurry')}
         </div>`;
       }
     } else if (s.current === you.id) {
       let passWhy = '';
-      if (you.passed) passWhy = 'You passed already this round.';
+      if (you.passed) passWhy = 'You have passed this round.';
       else if (!you.passes) passWhy = s.round <= s.redealAfter ? `No pass left until round ${s.redealAfter + 1}.` : 'No pass left.';
       line = you.play.token === 'rainbow' ? 'Your turn · any scale' : `Your turn · ${NAME[you.play.token].toLowerCase()} scale`;
       extra = h`<button type="button" class="btn block" data-act="pass" data-k="pass" ${reason(passWhy)}>Pass</button>`;
@@ -414,9 +450,11 @@ export function mount(root, ctx) {
     if (!el.sc.red) buildScales(s.limit);
     layout();
     for (const c of COLORS) renderScale(c, you);
+    fitFeet();
     applyPreview();
 
-    text(el.plHead, cardsUp() ? 'Turn order' : 'Players');
+    text(el.plHead, cardsUp() ? 'Turn order' : s.phase === 'over' ? 'Standings' : 'Players');
+    text(el.psHead, s.phase === 'over' ? '' : 'Pass');
     text(el.stHead, s.phase === 'choose' ? 'Status' : s.phase === 'over' ? 'Outcome' : 'Play');
     const n = s.players.length;
     el.ledger.style.setProperty('--row', `${n <= 6 ? 36 : n <= 9 ? 32 : 27}px`);
@@ -478,6 +516,8 @@ export function mount(root, ctx) {
   root.addEventListener('mouseleave', onLeave);
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => render()) : null;
   ro?.observe(el.scales);
+  // The feet are fitted by measuring text: measure again once the faces have loaded.
+  document.fonts?.ready.then(() => ui.s && !ui.gone && render());
 
   return {
     update(game) {
@@ -519,6 +559,7 @@ export function mount(root, ctx) {
       render();
     },
     unmount() {
+      ui.gone = true;
       Object.values(ui.brkTimer).forEach(clearTimeout);
       ro?.disconnect();
       root.removeEventListener('click', onClick);

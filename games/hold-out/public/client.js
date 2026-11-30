@@ -31,7 +31,9 @@ const tenths = (t) => `${Math.floor(t / 10)}.${t % 10}`;
 const tokensText = (n) => `${n} ${n === 1 ? 'token' : 'tokens'}`;
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Tally marks, grouped in fives: four uprights and a stroke across. `fresh` marks the newest. */
+/** Tally marks, grouped in fives: four uprights and a stroke across. `fresh` marks the newest.
+ * The marks sit right-aligned against the count, like a figure: the first five next to it, each
+ * later group further left, so full groups line up from row to row and the tally grows leftward. */
 function tally(n, fresh) {
   if (!n) return '';
   const groups = Math.ceil(n / 5);
@@ -39,9 +41,9 @@ function tally(n, fresh) {
   const marks = [];
   for (let g = 0; g < groups; g++) {
     const inGroup = Math.min(5, n - g * 5);
-    const x0 = g * 19;
+    const x0 = (groups - 1 - g) * 19;
     for (let i = 0; i < Math.min(4, inGroup); i++) {
-      const x = x0 + 1.5 + i * 4;
+      const x = x0 + 1.5 + (3 - i) * 4;
       const last = fresh && g * 5 + i + 1 === n;
       marks.push(`<line${last ? ' class="new"' : ''} x1="${x}" y1="1" x2="${x}" y2="19" style="--len:18"/>`);
     }
@@ -81,7 +83,6 @@ export function mount(root, ctx) {
       <div class="ho-big" role="timer" aria-live="off" data-tone="idle"></div>
       <div class="ho-sub"><span class="ho-sub-text"></span>${raw(ctx.hint('round-flow', 'one-round', 'One round').s)}</div>
     </div>
-    <section class="ho-last" aria-label="Last round" role="status"></section>
     <div class="ho-pad">
       <svg class="ho-ring" viewBox="0 0 ${VB} ${VB}" aria-hidden="true" focusable="false">
         <g class="ho-grooves"></g>
@@ -91,10 +92,13 @@ export function mount(root, ctx) {
       </svg>
       <button class="ho-btn" type="button" aria-pressed="false"><span class="ho-btn-label"></span></button>
     </div>
-    <section class="ho-side" aria-label="Tokens">
-      <div class="label ho-side-head">Tokens</div>
-      <ul class="ledger ho-ledger"></ul>
-    </section>
+    <div class="ho-info">
+      <section class="ho-last" aria-label="Last round" role="status"></section>
+      <section class="panel ho-side" aria-labelledby="ho-players-h">
+        <h2><span id="ho-players-h">Players</span><span>Tokens</span></h2>
+        <ul class="ledger ho-ledger"></ul>
+      </section>
+    </div>
   </div>`.s;
 
   const $ = (sel) => root.querySelector(sel);
@@ -435,9 +439,6 @@ export function mount(root, ctx) {
 
     // Tokens, in seat order: tally marks and the count.
     const justWon = s.phase === 'result' && a && a.round === s.round ? a.winnerId : null;
-    const groups = Math.ceil(Math.max(0, ...s.players.map((p) => p.tokens)) / 5);
-    set('marks', el.ledger, 'data-marks', String(groups));
-    set('marksW', el.ledger, 'style', groups ? `--marks:${groups * 19 + 2}px` : '');
     set(
       'ledger',
       el.ledger,
@@ -447,7 +448,7 @@ export function mount(root, ctx) {
           const mine = p.id === ctx.you;
           return h`<li class="${mine ? 'me' : ''}">
             <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
-            <span class="who-name">${p.name}${mine ? h`<span class="sr-only"> (you)</span>` : ''}</span>
+            <span class="who-name" title="${p.name}">${p.name}${mine ? h` <span class="ho-you">(you)</span>` : ''}</span>
             <span class="ho-marks">${raw(tally(p.tokens, p.id === justWon))}</span>
             <span class="score" title="${tokensText(p.tokens)}">${p.tokens}</span>
           </li>`.s;

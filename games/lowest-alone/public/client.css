@@ -7,8 +7,8 @@
 
 .g-lowest-alone .la {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 500px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 564px;
+  gap: 24px;
   /* the board fills the table area under the status bar (.match-body: 20px + 24px padding and
      a 1px bottom border) */
   height: calc(100dvh - var(--la-top) - 45px);
@@ -160,17 +160,17 @@
   display: flex;
 }
 .g-lowest-alone .la-track {
-  gap: 14px;
+  gap: 12px;
 }
 .g-lowest-alone .la-cyc ol {
-  gap: 4px;
+  gap: 3px;
 }
 .g-lowest-alone .la-cyc li {
   position: relative;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 27px;
+  width: 18px;
+  height: 25px;
   border-radius: var(--r-chip);
 }
 /* a won round: the winning number, on a chip of the same stock */
@@ -185,12 +185,18 @@
   box-shadow: 0 2px 0 var(--stock-side);
 }
 .g-lowest-alone .la-chip b {
-  font: 400 16px/1 var(--display-font);
+  font: 400 15px/1 var(--display-font);
   color: var(--piece-ink);
 }
-.g-lowest-alone .la-cyc li.mine {
-  outline: 1px solid var(--white);
-  outline-offset: 2px;
+/* a round you won: underlined, so neighbouring wins never crowd each other */
+.g-lowest-alone .la-cyc li.mine::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: -7px;
+  height: 2px;
+  background: var(--white);
 }
 /* a round with no winner: struck */
 .g-lowest-alone .la-x {
@@ -220,8 +226,9 @@
 .g-lowest-alone .la-was {
   visibility: hidden;
 }
+/* the old value is cut away the moment the stamp lands (never crossfaded over the new one) */
 .g-lowest-alone .la-swap.go .la-was {
-  animation: la-was var(--t) var(--ease) var(--d, 0ms) both;
+  animation: la-was 1ms linear var(--d, 0ms) both;
 }
 @keyframes la-was {
   from {
@@ -310,15 +317,23 @@
 .g-lowest-alone .la-play {
   min-width: 156px;
 }
+/* the trays sit at the same height while placing and while choosing: the Play buttons stand as far
+   below them as Lock in does */
+.g-lowest-alone .la-play {
+  margin-top: 14px;
+}
 
 /* ---- the count: every played card on the 1–8 line --------------------------------------- */
 
+/* anchored near the top of the stage, so the 1–8 line stays put however many names hang under it */
 .g-lowest-alone .la-count {
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  align-self: start;
   gap: 26px;
   width: 100%;
+  margin-top: 20px;
 }
 .g-lowest-alone .la-verdict {
   display: flex;
@@ -341,6 +356,7 @@
   animation: fade-in var(--t-slow) var(--ease) var(--d, 0ms) both;
 }
 .g-lowest-alone .la-v-head {
+  white-space: nowrap;
   font: 600 34px/1 var(--font-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -360,7 +376,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
 }
 .g-lowest-alone .la-col {
   display: flex;
@@ -373,8 +389,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 88px;
+  width: 56px;
+  height: 84px;
   border-radius: var(--r-btn);
 }
 .g-lowest-alone .la-print {
@@ -383,19 +399,19 @@
 }
 .g-lowest-alone .la-spot .la-tile {
   z-index: 1;
-  width: 54px;
-  height: 78px;
+  width: 50px;
+  height: 74px;
 }
 .g-lowest-alone .la-spot .la-tile b {
-  font-size: 50px;
+  font-size: 46px;
 }
 /* more than one card on a number: the ones underneath show their top edges */
 .g-lowest-alone .la-under {
   position: absolute;
-  left: 3px;
+  left: 2px;
   top: 4px;
-  width: 54px;
-  height: 78px;
+  width: 50px;
+  height: 74px;
   box-shadow: none;
   transform: translateY(calc(var(--k) * -6px));
 }
@@ -413,6 +429,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* too long for their columns: the players' seat numbers instead (see fitNames in client.js) */
+.g-lowest-alone .la-names .la-sn {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.g-lowest-alone .la-line.by-seat .la-nm {
+  display: none;
+}
+.g-lowest-alone .la-line.by-seat .la-sn {
+  display: inline;
+}
+.g-lowest-alone .la-line.la-measure .la-names li {
+  font-weight: 600 !important;
 }
 .g-lowest-alone .la-names li.me {
   color: var(--white);
@@ -438,10 +470,12 @@
 
 /* ---- your hand ------------------------------------------------------------------------------ */
 
+/* on the same eight columns as the count, so each card sits under its own number */
 .g-lowest-alone .la-hand {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-items: center;
+  gap: 4px;
 }
 .g-lowest-alone .la-card {
   appearance: none;
@@ -449,7 +483,7 @@
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  width: 58px;
+  width: 54px;
   padding: 0;
   border: 0;
   background: none;
@@ -467,8 +501,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 82px;
+  width: 54px;
+  height: 78px;
   border-radius: var(--r-btn);
 }
 .g-lowest-alone .la-card .la-tile {
@@ -477,15 +511,16 @@
   transition: transform var(--t-fast) var(--ease);
 }
 .g-lowest-alone .la-card .la-tile b {
-  font-size: 50px;
+  font-size: 46px;
 }
 .g-lowest-alone .la-card .la-bar {
   display: none;
 }
+/* in the shared label style */
 .g-lowest-alone .la-cap {
-  min-height: 11px;
-  font: 600 10px/1.1 var(--font-body);
-  letter-spacing: 0.14em;
+  min-height: 14px;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--grey-300);
 }
@@ -511,15 +546,17 @@
   padding-bottom: 6px;
 }
 .g-lowest-alone .la-card.is-box .la-tile {
-  width: 46px;
-  height: 62px;
+  width: 44px;
+  height: 60px;
   box-shadow: 0 2px 0 var(--stock-side);
 }
 .g-lowest-alone .la-card.is-box .la-tile b {
-  font-size: 38px;
+  font-size: 36px;
 }
 .g-lowest-alone .la-card.is-box .la-bar {
   display: block;
+  left: -2px;
+  right: -2px;
 }
 /* discarded for the cycle: only its number is left, printed on the empty tray */
 .g-lowest-alone .la-card.is-used .la-tile {
@@ -534,13 +571,11 @@
 
 /* ---- the ledger ----------------------------------------------------------------------------- */
 
+/* a shared panel; its head row is in the shared label style */
 .g-lowest-alone .la-side {
   align-self: start;
   min-width: 0;
   padding: 14px 8px 4px;
-  background: var(--grey-900);
-  border: 1px solid var(--grey-600);
-  border-radius: var(--r-panel);
 }
 .g-lowest-alone .la-lhead,
 .g-lowest-alone .la-ledger > li {
@@ -552,10 +587,6 @@
 .g-lowest-alone .la-lhead {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--grey-600);
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--grey-300);
   white-space: nowrap;
 }
 .g-lowest-alone .la-ledger > li {
@@ -630,7 +661,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  width: 52px;
+  width: 58px;
 }
 .g-lowest-alone .la-c-score {
   flex: none;
@@ -732,54 +763,50 @@
 
 /* ---- a narrower table: the rulebook drawer docked beside it narrows the table, not the window, so
    this is measured on the table itself. The board keeps its two columns: the ledger drops its Hand
-   strip, and below 880px the pieces shrink so all eight still fit on one line. ---------------- */
+   strip, and below 880px also its Tokens column while the pieces shrink, so every name and all eight
+   numbers still fit on one line. ------------------------------------------------------------- */
 
 .g-lowest-alone {
   container: la / inline-size;
 }
 @media (min-width: 1100px) {
   @container la (max-width: 1071px) {
+    /* the ledger gives up its Hand strip and as much width as the pieces need */
     .g-lowest-alone .la {
-      grid-template-columns: minmax(0, 1fr) 392px;
-      gap: 24px;
+      grid-template-columns: minmax(0, 1fr) clamp(360px, 100cqw - 504px, 448px);
     }
     .g-lowest-alone .la-c-held,
     .g-lowest-alone .la-lhead .la-c-held {
       display: none;
     }
-    .g-lowest-alone .la-spot {
-      width: 56px;
-      height: 84px;
-    }
-    .g-lowest-alone .la-spot .la-tile,
-    .g-lowest-alone .la-under {
-      width: 50px;
-      height: 74px;
-    }
-    .g-lowest-alone .la-under {
-      left: 2px;
-    }
-    .g-lowest-alone .la-spot .la-tile b {
-      font-size: 46px;
-    }
-  }
-  @container la (max-width: 879px) {
-    .g-lowest-alone .la {
-      grid-template-columns: minmax(0, 1fr) 360px;
-      gap: 20px;
-    }
     .g-lowest-alone .la-lhead,
     .g-lowest-alone .la-ledger > li {
       gap: 6px;
+    }
+  }
+  @container la (max-width: 879px) {
+    /* the ledger also gives up its Tokens column (the score counts them) */
+    .g-lowest-alone .la {
+      grid-template-columns: minmax(0, 1fr) clamp(300px, 100cqw - 416px, 376px);
+      gap: 20px;
+    }
+    .g-lowest-alone .la-c-tok {
+      display: none;
+    }
+    .g-lowest-alone .la-ledger .who-name {
+      font-size: 15px;
+    }
+    .g-lowest-alone .la-v-head {
+      font-size: 28px;
     }
     .g-lowest-alone .la-record {
       gap: 10px;
     }
     .g-lowest-alone .la-track {
-      gap: 9px;
+      gap: 8px;
     }
     .g-lowest-alone .la-cyc ol {
-      gap: 3px;
+      gap: 2px;
     }
     .g-lowest-alone .la-cyc li {
       width: 15px;
@@ -788,12 +815,9 @@
     .g-lowest-alone .la-chip b {
       font-size: 13px;
     }
-    .g-lowest-alone .la-hand {
-      gap: 5px;
-    }
     .g-lowest-alone .la-card,
     .g-lowest-alone .la-pos {
-      width: 45px;
+      width: 44px;
     }
     .g-lowest-alone .la-pos {
       height: 64px;
@@ -844,6 +868,12 @@
     height: auto;
     min-height: 0;
     gap: 24px;
+  }
+  .g-lowest-alone .la-hand,
+  .g-lowest-alone .la-count {
+    width: 100%;
+    max-width: 484px;
+    margin-inline: auto;
   }
 }
 

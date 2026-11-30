@@ -47,7 +47,6 @@ export function mount(root, ctx) {
         <ol class="sc-rules"></ol>
       </section>
       <div class="sc-act">
-        <p class="sc-line" role="status" hidden></p>
         <div class="panel emph sc-result" hidden>
           <p class="sc-result-text" role="status"></p>
           <div class="sc-answer" aria-label="The code"></div>
@@ -61,6 +60,7 @@ export function mount(root, ctx) {
           <div class="sc-slots" aria-label="Your picks"></div>
           <button class="btn primary lg block sc-submit" type="button">Submit</button>
         </div>
+        <p class="sc-line" role="status" hidden></p>
         <div class="sc-end" hidden>
           <button class="btn ghost sc-end-open" type="button">End round</button>
           <div class="sc-end-ask" hidden>
@@ -274,7 +274,11 @@ export function mount(root, ctx) {
     const box = $('.sc-result');
     box.hidden = inRound || !result;
     if (!inRound && result) {
-      $('.sc-result-text').textContent = resultText(result, you);
+      // One line per sentence, so a line never breaks mid-phrase; a win shows the piece in gold.
+      const won = result.outcome === 'solved';
+      $('.sc-result-text').innerHTML = resultText(result, you)
+        .map((line, i) => h`<span class="sc-rl">${line}${won && i === 0 ? h` <span class="sc-gain">+1<span class="sr-only"> piece</span></span>` : ''}</span>`.s)
+        .join(' ');
       // The code, under redaction bars that slide away one at a time, left to right, when it's new.
       const shown = showGuess ? guess.cards : result.solution;
       const key = `${result.number}|${showGuess ? 'g' : 'a'}`;
@@ -304,8 +308,8 @@ export function mount(root, ctx) {
         const tag = p.status === 'out' ? 'Out' : p.status === 'spectating' ? 'Next round' : !p.connected ? 'Offline' : '';
         return h`<li class="${p.connected ? '' : 'off'} ${you && p.id === you.id ? 'me' : ''}">
           <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
-          <span class="who-name" title="${p.name}">${p.name}${you && p.id === you.id ? h` <span class="muted">(you)</span>` : ''}</span>
-          ${tag ? h`<span class="badge ${p.status === 'out' ? 'out' : ''}">${tag}</span>` : ''}
+          <span class="who-name" title="${p.name}">${p.name}${you && p.id === you.id ? h` <span class="sc-you">(you)</span>` : ''}</span>
+          ${tag ? h`<span class="badge">${tag}</span>` : ''}
           <span class="score sc-score" title="${pieces(p.score)}">${p.score}</span></li>`.s;
       })
       .join('');
@@ -321,17 +325,17 @@ export function mount(root, ctx) {
     const mine = (id) => you && id === you.id;
     switch (r.outcome) {
       case 'solved':
-        return mine(r.winnerId) ? 'You cracked the code. +1 piece.' : `${r.winnerName} cracked the code. +1 piece.`;
+        return [mine(r.winnerId) ? 'You cracked the code.' : `${r.winnerName} cracked the code.`];
       case 'all-wrong':
-        return 'Everyone guessed wrong. No piece this round.';
+        return ['Everyone guessed wrong.', 'No piece this round.'];
       case 'timeout':
-        return "Time's up. Nobody cracked the code.";
+        return ["Time's up.", 'Nobody cracked the code.'];
       case 'ended':
-        return r.endedByName ? `${you && r.endedByName === you.name ? 'You' : r.endedByName} ended the round. No winner.` : 'Round ended. No winner.';
+        return [r.endedByName ? `${you && r.endedByName === you.name ? 'You' : r.endedByName} ended the round.` : 'Round ended.', 'No winner.'];
       case 'abandoned':
-        return 'The round ended because everyone left.';
+        return ['The round ended because everyone left.'];
       default:
-        return 'Round over.';
+        return ['Round over.'];
     }
   }
 

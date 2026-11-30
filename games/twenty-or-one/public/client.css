@@ -6,6 +6,10 @@
  * are written in the chalk hand and underlined. Colours and fonts come from the site theme
  * (theme.css) and this game's identity (identity.css); no colour is defined here. */
 
+/* the board's width decides how much fits beside what (the rules drawer docks beside it) */
+.g-twenty-or-one {
+  container: to / inline-size;
+}
 .g-twenty-or-one .to {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 272px;
@@ -19,6 +23,7 @@
     min-height: 520px;
   }
 }
+/* the table sits in the middle of the slate, between the status bar and your side of it */
 .g-twenty-or-one .to-table {
   grid-column: 1 / -1;
   grid-row: 1;
@@ -26,7 +31,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: safe center;
+  gap: 8px;
 }
 .g-twenty-or-one .to-desk {
   grid-column: 1;
@@ -212,6 +218,7 @@
 .g-twenty-or-one .to-op.out {
   position: relative;
   isolation: isolate;
+  margin: 0 2px;
   color: var(--grey-400);
 }
 /* the eraser's swipe: a smudge of chalk dust under the ghost of the mark */
@@ -246,15 +253,17 @@
   --rt-w: calc(var(--rt-h) * 0.72);
   --rt-f: calc(var(--rt-h) * 0.4);
   --rt-b: calc(var(--rt-h) * 0.23);
+  --row-pad: 4px;
   display: grid;
-  grid-template-columns: 22px minmax(150px, 220px) auto auto minmax(0, 1fr) 64px 48px;
+  grid-template-columns: 22px minmax(150px, 220px) auto auto minmax(0, 1fr) 72px 64px;
   column-gap: 16px;
-  border-top: 1px solid var(--grey-600);
   border-bottom: 1px solid var(--grey-600);
 }
 @media (min-width: 981px) {
   .g-twenty-or-one .to-ledger {
-    --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 322px) / var(--n, 8) - 9px), 68px);
+    --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 352px) / var(--n, 8) - 9px), 68px);
+    /* with few players the rows breathe a little */
+    --row-pad: clamp(4px, calc((100dvh - var(--hud-h, 61px) - 352px) / var(--n, 8) / 2 - 50px), 12px);
   }
   /* the chalk operators keep their size against the tiles */
   .g-twenty-or-one .to-ledger .to-ops {
@@ -267,10 +276,26 @@
   grid-template-columns: subgrid;
   align-items: center;
   min-height: 44px;
-  padding: 4px 12px;
+  padding: var(--row-pad) 12px;
 }
 .g-twenty-or-one .to-ledger > li.me:not(.acting) {
   background: var(--grey-800);
+}
+/* the column heads: the shared small-caps label, over a full-width rule */
+.g-twenty-or-one .to-ledger > li.to-head {
+  min-height: 0;
+  padding: 0 12px 8px;
+  align-items: end;
+}
+.g-twenty-or-one .to-head .label {
+  white-space: nowrap;
+}
+.g-twenty-or-one .to-head .r {
+  justify-self: end;
+}
+.g-twenty-or-one .to-h-cards,
+.g-twenty-or-one .to-h-hid {
+  grid-column: span 2;
 }
 .g-twenty-or-one .to-who {
   display: flex;
@@ -295,8 +320,8 @@
   color: var(--grey-300);
 }
 .g-twenty-or-one .to-sub {
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.1em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--grey-300);
   white-space: nowrap;
@@ -336,13 +361,9 @@
 }
 .g-twenty-or-one .to-in {
   justify-self: end;
-  font-size: 13px;
-  color: var(--grey-300);
+  font: 500 15px/1 var(--font-mono);
+  color: var(--grey-200);
   white-space: nowrap;
-}
-.g-twenty-or-one .to-in b {
-  font: 600 15px/1 var(--font-mono);
-  color: var(--white);
 }
 .g-twenty-or-one .to-ledger .score {
   justify-self: end;
@@ -382,7 +403,7 @@
   --hid-h: 36px;
   /* seat, name, hidden card, gauge, then each line's equation, result, number line and distance
      (lined up across every row), what was won, chips */
-  grid-template-columns: 22px minmax(110px, 200px) auto auto auto auto minmax(var(--nl-min, 160px), 1fr) auto 44px 48px;
+  grid-template-columns: 22px minmax(110px, max-content) auto auto auto auto minmax(var(--nl-min, 160px), 1fr) auto 56px 64px;
   column-gap: 14px;
 }
 .g-twenty-or-one .to-ledger.is-reveal[data-n='5'],
@@ -416,15 +437,33 @@
     --nl-dot: 12px;
     --nl-min: 120px;
   }
+  /* and with the whole board's width to itself (no drawer beside it), larger still */
+  @container to (min-width: 1001px) {
+    .g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
+    .g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
+    .g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+      --ln-h: 54px;
+      --tk-f: 21px;
+      --tko: 23px;
+      --res-f: 36px;
+      --hid-h: 60px;
+      --dist-f: 18px;
+      --nl-dot: 13px;
+    }
+  }
 }
 .g-twenty-or-one .to-ledger.is-reveal > li {
   min-height: 40px;
-  padding-top: 4px;
-  padding-bottom: 4px;
+  padding-top: var(--row-pad);
+  padding-bottom: var(--row-pad);
+}
+.g-twenty-or-one .to-ledger.is-reveal > li.to-head {
+  min-height: 0;
+  padding: 0 12px 8px;
 }
 .g-twenty-or-one .to-ledger.is-reveal > li.two {
-  padding-top: 3px;
-  padding-bottom: 3px;
+  padding-top: max(2px, calc(var(--row-pad) - 2px));
+  padding-bottom: max(2px, calc(var(--row-pad) - 2px));
 }
 .g-twenty-or-one .to-p.sd.folded .who-name {
   color: var(--grey-300);
@@ -752,10 +791,22 @@
   justify-content: center;
   gap: 12px;
   min-width: 0;
-  padding: 14px 18px;
+  padding: 14px 16px;
   border: 1px solid var(--grey-600);
   border-radius: var(--r-panel);
   background: var(--grey-900);
+}
+/* Desktop: while your hand is dealt and bet on, your side of the table keeps one height whether
+   or not your controls are out, so nothing above it moves when your turn comes. */
+@media (min-width: 981px) {
+  .g-twenty-or-one .to-desk.has-hand {
+    justify-content: flex-start;
+    min-height: 192px;
+  }
+}
+/* folded: your cards step back, as they do in your row */
+.g-twenty-or-one .to-desk.is-folded .to-track {
+  opacity: 0.4;
 }
 .g-twenty-or-one .to-desk-label {
   display: block;
@@ -802,7 +853,10 @@
 .g-twenty-or-one .to-x {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+}
+.g-twenty-or-one .to-x-btn {
+  min-width: 136px;
 }
 .g-twenty-or-one .to-x-card {
   display: inline-grid;
@@ -879,9 +933,9 @@
 .g-twenty-or-one .to-rail {
   position: absolute;
   left: 0;
-  top: 15px;
+  top: 17px;
   width: 10px;
-  height: 102px;
+  height: 110px;
 }
 .g-twenty-or-one .to-rail::before {
   content: '';
@@ -916,7 +970,6 @@
 }
 .g-twenty-or-one .to-decl-btn {
   justify-content: space-between;
-  min-height: 40px;
   padding: 0 12px;
 }
 .g-twenty-or-one .to-decl-t {
@@ -1140,7 +1193,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 10px 22px;
-  padding: 12px 16px;
+  padding: 14px 16px;
   border: 1px solid var(--grey-600);
   border-radius: var(--r-panel);
   background: var(--grey-900);
@@ -1158,8 +1211,9 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  margin: 0;
-  padding-top: 1px;
+  /* the first fact's label sits on the same line as "Pot" */
+  margin: -3px 0 0;
+  padding: 0;
 }
 .g-twenty-or-one .to-facts div {
   display: flex;
@@ -1172,8 +1226,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.14em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--grey-300);
   white-space: nowrap;
@@ -1187,7 +1241,7 @@
   position: relative;
   flex: 1 1 0;
   min-height: 60px;
-  padding: 10px 16px;
+  padding: 14px 16px;
   border: 1px solid var(--grey-600);
   border-radius: var(--r-panel);
   background: var(--grey-900);
@@ -1196,8 +1250,8 @@
   position: absolute;
   left: 16px;
   right: 10px;
-  top: 32px;
-  bottom: 6px;
+  top: 35px;
+  bottom: 8px;
   margin: 0;
   padding: 0 6px 0 0;
   list-style: none;
@@ -1207,8 +1261,16 @@
   color: var(--grey-200);
 }
 .g-twenty-or-one .to-log-list li {
-  padding: 3px 0;
+  padding: 2px 0;
   border-bottom: 1px solid var(--grey-800);
+}
+/* a long line wraps once at most */
+.g-twenty-or-one .to-log-list li:not([hidden]) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .g-twenty-or-one .to-log-list li.to-log-hand {
   color: var(--white);
@@ -1234,6 +1296,100 @@
   display: none;
 }
 
+/* ---- a narrower board: the rules drawer docked beside it ----------------------------------------- */
+
+@media (min-width: 981px) {
+  /* up to 1000px (1440 wide with the drawer open): the builder's pieces come down a size */
+  @container to (max-width: 1000px) {
+    .g-twenty-or-one .to-build {
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 16px;
+    }
+    .g-twenty-or-one .to-row {
+      gap: 16px;
+    }
+    .g-twenty-or-one .to-row-eq .to-t {
+      --tw: 44px;
+      --th: 62px;
+      --tf: 23px;
+      --bf: 7px;
+    }
+    .g-twenty-or-one .to-slot-o {
+      --ow: 26px;
+      width: 32px;
+      margin-bottom: 9px;
+    }
+    .g-twenty-or-one .to-row-res .to-res-w {
+      font-size: 26px;
+    }
+    .g-twenty-or-one .to-lock-row {
+      gap: 8px;
+    }
+    .g-twenty-or-one .to-lock {
+      padding: 0 12px;
+    }
+  }
+  /* up to 900px (1280 wide with the drawer open): the pot narrows beside your side of the table,
+     the log steps aside, and the showdown's working is written smaller */
+  @container to (max-width: 900px) {
+    .g-twenty-or-one .to {
+      grid-template-columns: minmax(0, 1fr) 164px;
+      column-gap: 12px;
+    }
+    .g-twenty-or-one .to-pot {
+      flex: 1;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+    }
+    .g-twenty-or-one .to-facts {
+      margin-top: 0;
+    }
+    .g-twenty-or-one .to-log {
+      display: none;
+    }
+    .g-twenty-or-one .to-cc,
+    .g-twenty-or-one .to-raise,
+    .g-twenty-or-one .to-x-btn {
+      min-width: 0;
+    }
+    .g-twenty-or-one .to-amt-in {
+      width: 56px;
+    }
+    .g-twenty-or-one .to-range {
+      display: none;
+    }
+    /* the table: smaller tiles and tighter columns, so a row's last action keeps its place */
+    .g-twenty-or-one .to-ledger {
+      --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 352px) / var(--n, 8) - 9px), 52px);
+      column-gap: 12px;
+      grid-template-columns: 22px minmax(110px, 150px) auto auto minmax(86px, 1fr) 56px 52px;
+    }
+    .g-twenty-or-one .to-ledger.is-reveal {
+      column-gap: 10px;
+      grid-template-columns: 22px minmax(96px, 128px) auto auto auto auto minmax(64px, 1fr) auto 48px 52px;
+    }
+    /* the number line keeps only its target end, so the line itself has room */
+    .g-twenty-or-one .to-nl {
+      gap: 4px;
+    }
+    .g-twenty-or-one .to-nl.t-high .to-nl-end.lo,
+    .g-twenty-or-one .to-nl.t-low .to-nl-end.hi {
+      display: none;
+    }
+    .g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
+    .g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
+    .g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+      --ln-h: 40px;
+      --tk-f: 16px;
+      --tko: 18px;
+      --res-f: 26px;
+      --hid-h: 46px;
+      --dist-f: 14px;
+      --nl-dot: 10px;
+    }
+  }
+}
+
 /* ---- narrower screens --------------------------------------------------------------------------- */
 
 @media (max-width: 980px) {
@@ -1251,6 +1407,15 @@
   .g-twenty-or-one .to-ledger,
   .g-twenty-or-one .to-ledger.is-reveal {
     display: block;
+  }
+  /* rows stack here, so the column heads go and the stake keeps its word */
+  .g-twenty-or-one .to-ledger > li.to-head {
+    display: none;
+  }
+  .g-twenty-or-one .to-in:not(:empty)::before {
+    content: 'In ';
+    font: 400 13px var(--font-body);
+    color: var(--grey-300);
   }
   .g-twenty-or-one .to-ledger > li {
     display: grid;

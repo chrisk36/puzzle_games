@@ -339,7 +339,7 @@ export function mount(root, ctx) {
       const id = r[r.outcome];
       return h`${who(id)} ${isMe(id) ? 'win' : 'wins'} ${SIDES[r.outcome]} and the whole pot ${pay(id)}`;
     }
-    return h`No winner. The pot of <span class="num">${r.pot}</span> carries over`;
+    return h`No winner. The pot of <span class="num">${r.pot}</span> carries over.`;
   }
   const outLines = (r) => (r.out || []).map((id) => h`<span class="to-out-line">${who(id)} ${isMe(id) ? 'are' : 'is'} out of chips.</span>`);
 
@@ -361,7 +361,7 @@ export function mount(root, ctx) {
     return s && !s.connected ? badge(s.away ? 'Away' : 'Reconnecting') : '';
   }
   function whoCell(p, sub = '') {
-    return h`<span class="to-who"><span class="to-name"><span class="who-name">${p.name}</span>${isMe(p.id) ? h`<span class="to-you">you</span>` : ''}${
+    return h`<span class="to-who"><span class="to-name"><span class="who-name">${p.name}</span>${isMe(p.id) ? h`<span class="to-you">(you)</span>` : ''}${
       p.first && p.inHand && !p.out ? h`<span class="to-first" title="First to act this hand">1st</span>` : ''
     }</span>${sub ? h`<span class="to-sub">${sub}</span>` : ''}</span>`;
   }
@@ -384,7 +384,7 @@ export function mount(root, ctx) {
       <span class="to-cards">${p.inHand ? numberTiles(p, 'row', { mine: isMe(p.id) }) : ''}</span>
       <span class="to-ops">${p.inHand ? chalkRow(p) : ''}</span>
       <span class="to-act">${act}${presence(p)}</span>
-      <span class="to-in">${p.inHand && !p.out ? h`In <b class="num">${p.committed}</b>` : ''}</span>
+      <span class="to-in num">${p.inHand && !p.out ? h`<span class="sr-only">In the pot </span>${p.committed}` : ''}</span>
       <span class="score">${p.chips}</span>`.s;
     const cls = ['to-p', acting ? 'acting' : '', isMe(p.id) ? 'me' : '', p.folded ? 'folded' : '', p.out ? 'out' : '', won ? 'winner' : ''];
     return { key: `t:${p.id}`, cls: cls.filter(Boolean).join(' '), html, label: p.name };
@@ -424,6 +424,16 @@ export function mount(root, ctx) {
     return { key: `r${r.hand}:${p.id}`, cls: cls.filter(Boolean).join(' '), html, i, label: p.name };
   }
 
+  /** The ledger's column heads, lined up over the rows (the rows carry their own labels for
+   *  screen readers, so the heads are hidden from them). */
+  function headRow(reveal) {
+    const col = (text, cls = '') => h`<span class="label ${cls}">${text}</span>`;
+    const html = reveal
+      ? h`<span></span>${col('Player')}${col('Hidden', 'to-h-hid')}${col('Equation', 'to-h-eq')}${col('Result')}<span></span>${col('Distance', 'r')}${col('Won', 'r')}${col('Chips', 'r')}`.s
+      : h`<span></span>${col('Player')}${col('Cards', 'to-h-cards')}<span></span>${col('In pot', 'r')}${col('Chips', 'r')}`.s;
+    return { key: reveal ? 'h:reveal' : 'h:table', cls: 'to-head', html };
+  }
+
   function renderLedger() {
     const g = ui.g;
     const r = revealed();
@@ -441,10 +451,8 @@ export function mount(root, ctx) {
       anim = r === g.result && performance.now() - ui.revealAt < REVEAL_MS;
     }
     ui.revealAnim = anim;
-    patchRows(
-      el.ledger,
-      g.players.map((p, i) => (r ? revealRow(p, i, r, anim) : tableRow(p, i))),
-    );
+    patchRows(el.ledger, [headRow(!!r), ...g.players.map((p, i) => (r ? revealRow(p, i, r, anim) : tableRow(p, i)))]);
+    el.ledger.firstElementChild.setAttribute('aria-hidden', 'true');
     // While the next hand is dealt and bet on, the last hand's result stays in a line above the
     // ledger, and its full reveal can be brought back.
     const last = g.last && !g.result && peekable(g) ? g.last : null;
@@ -493,7 +501,8 @@ export function mount(root, ctx) {
     } else patch(el.hand, '');
 
     const xc = !r && you.xChoice;
-    const betting = !r && g.phase.startsWith('betting') && p && p.inHand && !p.folded && !p.out;
+    // The bet controls come out on your turn only; the status bar says whose turn it is.
+    const betting = !r && g.phase.startsWith('betting') && p && p.inHand && !p.folded && !p.out && g.hud.actor === ctx.you;
     el.x.hidden = !xc;
     el.bet.hidden = !betting;
     el.eq.hidden = !inBuilder;
@@ -514,6 +523,8 @@ export function mount(root, ctx) {
     el.desk.classList.toggle('my-turn', !!g.hud.yourTurn);
     el.desk.classList.toggle('is-sum', !!r);
     el.desk.classList.toggle('is-peek', peeking);
+    el.desk.classList.toggle('has-hand', showHand);
+    el.desk.classList.toggle('is-folded', showHand && !!p.folded);
   }
 
   function renderX(p) {
@@ -521,8 +532,8 @@ export function mount(root, ctx) {
     patch(
       el.x,
       h`<span class="to-x-card">${chalk('x', { pending: true })}</span>
-      <button class="btn lg" type="button" data-k="x+" data-x="+" ${disabledAttrs(!has('+') && 'Your + is already gone.')}>Discard +</button>
-      <button class="btn lg" type="button" data-k="x-" data-x="-" ${disabledAttrs(!has('-') && 'Your − is already gone.')}>Discard ${raw('&minus;')}</button>
+      <button class="btn to-x-btn" type="button" data-k="x+" data-x="+" ${disabledAttrs(!has('+') && 'Your + is already gone.')}>Discard +</button>
+      <button class="btn to-x-btn" type="button" data-k="x-" data-x="-" ${disabledAttrs(!has('-') && 'Your − is already gone.')}>Discard ${raw('&minus;')}</button>
       ${raw(ctx.hint('round-flow', 'special-cards', 'Special cards').s)}`.s,
     );
   }
@@ -770,13 +781,13 @@ export function mount(root, ctx) {
     patch(el.log, h`${items}`.s);
     fitLog();
   }
-  /** The log shows the newest lines that fit whole; older ones wait out of sight. */
+  /** The log shows the newest lines that fit whole (the newest always); older ones wait out of sight. */
   function fitLog() {
     const room = el.log.clientHeight;
     let full = false;
     for (const li of el.log.children) {
       li.hidden = false;
-      if (full || li.offsetTop + li.offsetHeight > room) {
+      if (full || (li !== el.log.firstElementChild && li.offsetTop + li.offsetHeight > room)) {
         li.hidden = true;
         full = true;
       }

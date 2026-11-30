@@ -64,8 +64,8 @@ export function mount(root, ctx) {
       <div class="la-hand" role="group" aria-label="Your hand, 1 to 8"></div>
       </div>
     </section>
-    <section class="la-side" aria-label="Players">
-      <div class="la-lhead" aria-hidden="true">
+    <section class="panel la-side" aria-label="Players">
+      <div class="la-lhead label" aria-hidden="true">
         <span class="la-c-seat"></span><span class="la-c-who">Player</span><span class="la-c-dot"></span>
         <span class="la-c-slips">Placed</span><span class="la-c-box">Box</span><span class="la-c-held">Hand</span>
         <span class="la-c-tok">Tokens</span><span class="la-c-score">Score</span>
@@ -229,6 +229,29 @@ export function mount(root, ctx) {
   }
   root.addEventListener('click', onClick);
 
+  // The names under the count: when any of them is too long for its column, every column shows the
+  // players' seat numbers instead (the ledger's numbers), so no name is cut short. Checked whenever
+  // the count changes or the table changes width (the rulebook drawer docking beside it).
+  const lineEl = $('.la-line');
+  function fitNames() {
+    if (!lineEl.offsetWidth) return;
+    lineEl.classList.remove('by-seat');
+    lineEl.classList.add('la-measure');
+    const over = [...lineEl.querySelectorAll('.la-names li')].some((el) => el.scrollWidth > el.clientWidth);
+    lineEl.classList.remove('la-measure');
+    lineEl.classList.toggle('by-seat', over);
+  }
+  let lineW = 0;
+  const lineWatch =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (lineEl.offsetWidth === lineW) return;
+          lineW = lineEl.offsetWidth;
+          fitNames();
+        })
+      : null;
+  lineWatch?.observe(lineEl);
+
   // The board fills the screen under the status bar. The room page records the bar's height on each
   // update; follow it between updates too (it wraps when the rulebook drawer narrows the page).
   const hudEl = document.getElementById('hud');
@@ -344,6 +367,7 @@ export function mount(root, ctx) {
     }
     setHtml('verdict', $('.la-verdict'), verdict);
 
+    const seatNo = new Map(s.players.map((p, i) => [p.id, i + 1]));
     const cols = NUMS.map((n) => {
       const x = tally.get(n);
       if (!x) return h`<li class="la-col" aria-label="${n}: not played"><span class="la-spot"><span class="la-print">${n}</span></span></li>`;
@@ -359,10 +383,12 @@ export function mount(root, ctx) {
         <span class="la-spot">${under}<span class="la-tile"><b>${n}</b>${raw(x.cancelled ? markHtml('strike', m.strike.get(n), t) : '')}${raw(
           win ? markHtml('stamp', m.stamp, t) : '',
         )}</span></span>
-        <ol class="la-names${nameGo}" style="${nameStyle}">${x.ids.map((id) => h`<li class="${id === ctx.you ? 'me' : ''}" title="${ctx.name(id)}">${nameOf(id)}</li>`)}</ol>
+        <ol class="la-names${nameGo}" style="${nameStyle}">${x.ids.map(
+          (id) => h`<li class="${id === ctx.you ? 'me' : ''}" title="${ctx.name(id)}"><span class="la-nm">${nameOf(id)}</span><span class="la-sn">${pad2(seatNo.get(id))}</span></li>`,
+        )}</ol>
       </li>`;
     });
-    setHtml('line', $('.la-line'), h`${cols}`.s);
+    if (setHtml('line', lineEl, h`${cols}`.s)) fitNames();
   }
 
   function renderTrack(s, m, t) {
@@ -480,6 +506,7 @@ export function mount(root, ctx) {
       root.removeEventListener('click', onClick);
       clearTimeout(ui.stampAt);
       hudWatch?.disconnect();
+      lineWatch?.disconnect();
       root.style.removeProperty('--la-top');
       root.innerHTML = '';
     },

@@ -4,10 +4,12 @@
  *
  * A fixed board that fills the table under the status bar, with no scrolling: the round clock
  * across the top, the button low and centred inside its rings, the last round to its left and the
- * tokens to its right. */
+ * players' tokens to its right. A narrower table (the rulebook drawer docked beside it) keeps the
+ * button full size: the clock and the button share the left column, the last round and the tokens
+ * stack on the right. */
 
-/* The board measures its own width, so the button gives way when the page narrows (the rules drawer
- * docked beside it) and the side columns keep room for full names. */
+/* The board measures its own width, to choose three columns or two (the rules drawer docked beside
+ * it) and keep the button full size either way. */
 .g-hold-out {
   container-type: inline-size;
 }
@@ -42,6 +44,7 @@
 
 .g-hold-out .ho-clock {
   grid-area: clock;
+  justify-self: stretch;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -78,20 +81,29 @@
   font-weight: 500;
   font-size: calc(var(--clock) * 0.42);
   letter-spacing: 0.14em;
+  margin-right: -0.14em;
   text-transform: uppercase;
   line-height: 1.2;
 }
+/* The label sits centred under the clock; its "?" hangs to the right, outside the centring. */
 .g-hold-out .ho-sub {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
   min-height: 26px;
-  max-width: 100%;
+  max-width: calc(100% - 64px);
+}
+.g-hold-out .ho-sub .hint {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 12px);
+  margin-top: -10px;
 }
 .g-hold-out .ho-sub-text {
-  font: 600 12px/1.3 var(--font-body);
-  letter-spacing: 0.18em;
+  min-width: 0;
+  font: 600 11px/1.3 var(--font-body); /* the site's label style */
+  letter-spacing: 0.16em;
+  margin-right: -0.16em; /* no tracking after the last letter, so the word centres true */
   text-transform: uppercase;
   color: var(--grey-300);
   white-space: nowrap;
@@ -106,6 +118,7 @@
 .g-hold-out .ho[data-phase='result'] .ho-sub-text {
   font: 600 24px/1.05 var(--font-display);
   letter-spacing: 0.14em;
+  margin-right: -0.14em;
   color: var(--white);
 }
 
@@ -246,6 +259,10 @@
 
 /* ---- the last round and the tokens ------------------------------------------------------------ */
 
+/* On the wide board the last round and the tokens are grid cells either side of the button. */
+.g-hold-out .ho-info {
+  display: contents;
+}
 .g-hold-out .ho-last {
   grid-area: last;
   align-self: center;
@@ -276,18 +293,28 @@
   color: var(--grey-300);
 }
 
+/* The players: the site's ledger in a panel, as in every room; rows run edge to edge. */
 .g-hold-out .ho-side {
   grid-area: side;
   align-self: center;
   min-width: 0;
+  padding: 14px 0 0;
+  overflow: hidden;
 }
-.g-hold-out .ho-side-head {
-  padding: 0 10px 10px;
-  border-bottom: 1px solid var(--grey-600);
+.g-hold-out .ho-side > h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 0 14px;
+}
+.g-hold-out .ho-ledger {
+  border-top: 1px solid var(--grey-600);
 }
 .g-hold-out .ho-ledger > li {
   gap: 10px;
   min-height: 40px;
+  padding: 0 14px;
 }
 .g-hold-out .ho-ledger .who-name {
   font-size: 15px;
@@ -297,15 +324,17 @@
   color: var(--white);
   font-weight: 600;
 }
-/* The tally column is as wide as the longest tally (19px per group of five), the same on every row. */
+.g-hold-out .ho-you {
+  font-weight: 400;
+  color: var(--grey-300);
+}
+/* The tally sits right-aligned against the count, so a name gives way only to its own row's marks. */
 .g-hold-out .ho-marks {
   flex: none;
-  width: var(--marks, 0px);
-  margin-left: 4px;
   display: flex;
   align-items: center;
 }
-.g-hold-out .ho-ledger[data-marks='0'] .ho-marks {
+.g-hold-out .ho-marks:empty {
   display: none;
 }
 /* Tokens: plain white tally marks in fives. */
@@ -347,10 +376,54 @@
 }
 .g-hold-out .ho[data-beat='stop'] :is(.ho-sub, .ho-pad, .ho-last, .ho-side),
 .g-hold-out .ho[data-beat='cut'] :is(.ho-sub, .ho-pad, .ho-last, .ho-side),
-.g-hold-out .ho[data-beat='name'] :is(.ho-pad, .ho-last, .ho-side) {
+.g-hold-out .ho[data-beat='name'] :is(.ho-sub .hint, .ho-pad, .ho-last, .ho-side) {
   visibility: hidden;
   opacity: 0;
   transition: none;
+}
+
+/* ---- a narrower table: the clock over the button on the left, the rest stacked on the right ---- */
+
+/* Below 1036px of table the three columns would shrink the button; two keep it full size. */
+@media (min-width: 861px) {
+  @container (max-width: 1035px) {
+    .g-hold-out .ho {
+      --side-min: 260px;
+      --S: clamp(
+        240px,
+        min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - var(--side-min) - 28px)),
+        480px
+      );
+      grid-template-columns: var(--S) minmax(var(--side-min), 320px);
+      grid-template-areas:
+        'clock .'
+        'pad info';
+      justify-content: center;
+    }
+    .g-hold-out .ho-info {
+      grid-area: info;
+      align-self: center;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .g-hold-out .ho-last {
+      align-self: stretch;
+      align-items: flex-start;
+      padding: 0 14px;
+      text-align: left;
+    }
+    .g-hold-out .ho-last:empty {
+      display: none;
+    }
+    .g-hold-out .ho-side {
+      align-self: stretch;
+    }
+    .g-hold-out .ho-ledger > li {
+      min-height: 36px;
+    }
+  }
 }
 
 /* ---- narrow screens: one column, scrolling allowed -------------------------------------------- */

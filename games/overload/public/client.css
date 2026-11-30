@@ -28,7 +28,7 @@
 
 .g-overload .h13 {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 372px;
+  grid-template-columns: minmax(0, 1fr) 384px;
   gap: 20px;
   height: calc(100dvh - var(--hud-h, 61px) - 45px);
   min-height: 560px;
@@ -42,7 +42,7 @@
   min-height: 0;
 }
 .g-overload .panel {
-  padding: 12px 14px;
+  padding: 14px 16px;
   min-width: 0;
 }
 .g-overload .panel > h2 {
@@ -139,7 +139,9 @@
   --L: 60px; /* beam arm: pivot to pan */
   --pw: 104px; /* the pile's pan */
   --sw: 40px; /* the standard's pan */
-  --cx: calc(50% + 14px); /* the pivot, so the whole balance sits centred */
+  --stdw: 22px; /* the standard's rod */
+  --cx: calc(50% + 16px); /* the pivot, so the whole balance sits centred */
+  /* (client.js sets all of these from the room each column has) */
   --u: 26px; /* one unit of weight (set from the room there is) */
   --lim: 13;
   flex: 1;
@@ -338,8 +340,8 @@
 .g-overload .h13-std {
   position: absolute;
   bottom: 16px;
-  left: calc(50% - 11px);
-  width: 22px;
+  left: calc(50% - var(--stdw, 22px) / 2);
+  width: var(--stdw, 22px);
   height: calc(var(--lim) * var(--u));
   background: var(--iron-face);
   box-shadow: inset 2px 0 0 var(--iron-edge);
@@ -519,6 +521,7 @@
   color: var(--grey-300);
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .g-overload .h13-hot .h13-risk,
 .g-overload .h13-broken .h13-risk {
@@ -546,10 +549,63 @@
   height: 12px;
   background: var(--c);
 }
+.g-overload .h13-drop.h13-short .h13-dc {
+  display: none;
+}
 .g-overload .h13-drop:hover,
 .g-overload .h13-drop:focus-visible {
   border-color: var(--white);
   box-shadow: inset 0 0 0 1px var(--white);
+}
+
+/* A reading too long for its column takes two lines, its halves one under the other. */
+.g-overload .h13-risk.h13-two {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 17px;
+}
+.g-overload .h13-two .h13-r1,
+.g-overload .h13-two .h13-r2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-overload .h13-two .h13-sep {
+  display: none;
+}
+
+/* The narrowest columns (the rulebook open beside the board at 1280): a smaller balance (client.js
+   sizes it), a header without its swatch, blocks without names, a compact drop button. */
+.g-overload .h13-slim .h13-sname {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.g-overload .h13-slim .h13-sname .h13-tok {
+  display: none;
+}
+.g-overload .h13-slim .h13-total b {
+  font-size: 28px;
+}
+.g-overload .h13-slim .h13-of {
+  font-size: 12px;
+}
+.g-overload .h13-slim .h13-risk {
+  font-size: 12px;
+}
+.g-overload .h13-slim .h13-blk {
+  padding: 0 4px;
+}
+.g-overload .h13-slim .h13-blk span {
+  display: none;
+}
+.g-overload .h13-slim .h13-drop {
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.g-overload .h13-slim .h13-drop .num {
+  font-size: 12px;
 }
 
 /* ---- log ---------------------------------------------------------------------------------------- */
@@ -601,14 +657,13 @@
 .g-overload .h13-lrow,
 .g-overload .h13-ledger > li {
   display: grid;
-  grid-template-columns: 20px 10px minmax(0, 1fr) 98px 32px 46px;
+  grid-template-columns: 20px 10px minmax(0, 1fr) 90px 38px 48px;
   column-gap: 8px;
   align-items: center;
 }
 .g-overload .h13-lhead {
   padding: 0 8px 6px;
   border-bottom: 1px solid var(--grey-600);
-  font-size: 10px;
   white-space: nowrap;
 }
 .g-overload .h13-r {
@@ -624,7 +679,7 @@
 .g-overload .h13-ledger .who-name {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
   font-size: 14px;
 }
 .g-overload .h13-nm {
@@ -639,16 +694,25 @@
 }
 .g-overload .h13-you {
   flex: none;
-  font: 600 10px/1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 13px;
   color: var(--grey-300);
+}
+/* mono digits sit a pixel high against the names beside them */
+.g-overload .h13-ledger .seatno {
+  position: relative;
+  top: 1px;
 }
 .g-overload .h13-ledger .h13-off .h13-nm {
   color: var(--grey-300);
 }
-.g-overload .h13-ledger > li.h13-done > * {
-  opacity: 0.5;
+.g-overload .h13-ledger > li.h13-done .h13-nm,
+.g-overload .h13-ledger > li.h13-done .score,
+.g-overload .h13-ledger > li.h13-done .h13-pass {
+  color: var(--grey-300);
+}
+.g-overload .h13-ledger > li.h13-done .h13-play,
+.g-overload .h13-ledger > li.h13-done .h13-pri {
+  opacity: 0.45;
 }
 .g-overload .h13-pri {
   display: flex;
@@ -673,7 +737,7 @@
   font-weight: 600;
 }
 .g-overload .h13-pass {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--grey-100);
 }
 .g-overload .h13-pass.h13-used {
@@ -787,6 +851,9 @@
   color: var(--white);
   font-weight: 600;
 }
+.g-overload .h13-line.h13-ok {
+  color: var(--ok);
+}
 .g-overload .h13-act .btn.block,
 .g-overload .h13-hurry {
   margin-top: 12px;
@@ -805,9 +872,9 @@
 }
 .g-overload .h13-hand {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px 8px;
+  gap: 10px 16px;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--grey-600);
