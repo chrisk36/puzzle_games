@@ -7,7 +7,11 @@
   // ---- storage (wrapped: private mode / blocked storage must not break the game) -------------
 
   const TOKEN_KEY = 'secretCode.playerToken';
-  const NAME_KEY = 'secretCode.username';
+  // The username is hub-wide (hub/static/kit.js); this game only reads it and saves changes back.
+  const Kit = window.HubKit || { getName: () => '', setName: () => '' };
+  const BASE = document.querySelector('meta[name="base-path"]').content; // this game's path on the hub
+  // One shared room for now. With room codes, this would come from the URL (e.g. location.hash).
+  const ROOM = 'main';
 
   function sget(area, key) {
     try {
@@ -68,6 +72,7 @@
     roundKey: null,
     submitting: false,
     joinError: '',
+    joinNotice: '', // e.g. the server restarted and forgot you
     playError: '',
     lobbyError: '',
     renameMsg: '',
@@ -83,7 +88,7 @@
     $('connecting-msg').textContent = 'Could not load the game. Please refresh the page.';
     return;
   }
-  const socket = io({ reconnectionDelayMax: 4000 });
+  const socket = io({ path: `${BASE}/socket.io`, auth: { room: ROOM }, reconnectionDelayMax: 4000 });
 
   const wakeTimer = setTimeout(() => {
     if (!ui.everConnected) {
@@ -140,7 +145,7 @@
         ui.ownsToken = true;
         ui.watching = false;
         saveToken(ui.token);
-        sset('localStorage', NAME_KEY, res.you.name);
+        Kit.setName(res.you.name);
       } else if (res.code === 'in-use') {
         ui.inUseName = res.name || '';
       } else if (ui.token) {
@@ -149,6 +154,7 @@
         if (sget('sessionStorage', TOKEN_KEY) === ui.token) sset('sessionStorage', TOKEN_KEY, null);
         ui.token = null;
         ui.ownsToken = false;
+        ui.joinNotice = 'Your old seat is gone (the server restarted or you were away for a while). Join again to play.';
       }
       render();
     });
@@ -178,7 +184,15 @@
   });
 
   // Join
-  $('join-name').value = sget('localStorage', NAME_KEY) || '';
+  $('join-name').value = Kit.getName();
+  // The hub name changed in another tab: update the prefill unless you've started typing here.
+  window.addEventListener('hub:name', (e) => {
+    if (!$('join-name').value || $('join-name').value === $('join-name').defaultValue) {
+      $('join-name').value = e.detail || '';
+      $('join-name').defaultValue = e.detail || '';
+    }
+  });
+  $('join-name').defaultValue = $('join-name').value;
   $('join-name').addEventListener('input', () => {
     if (ui.joinError) {
       ui.joinError = '';
@@ -204,8 +218,9 @@
         ui.watching = false;
         ui.inUseName = null;
         saveToken(res.token);
-        sset('localStorage', NAME_KEY, res.you.name);
+        Kit.setName(res.you.name); // the name you play under becomes your hub name
         ui.joinError = '';
+        ui.joinNotice = '';
       }
       render();
     });
@@ -306,7 +321,7 @@
     send('rename', { name }, (err, res) => {
       ui.renameMsg = err || '';
       if (!err) {
-        sset('localStorage', NAME_KEY, res.name);
+        Kit.setName(res.name);
         $('join-name').value = res.name;
       }
       render();
@@ -434,6 +449,8 @@
     show('join-full', full);
     $('join-btn').disabled = full || !ui.connected;
     $('join-error').textContent = ui.joinError;
+    $('join-notice').textContent = ui.joinNotice;
+    show('join-notice', !!ui.joinNotice);
   }
 
   function renderGame(s) {

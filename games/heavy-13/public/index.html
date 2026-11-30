@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HEAVY 13</title>
+<meta name="base-path" content="%BASE_PATH%">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<script src="/static/kit.js"></script>
 <style>
 :root{--bg:#160f18;--panel:#241923;--edge:#5a3b4c;--bone:#efe5d2;--dim:#ad9b93;--blood:#e01b2b;
   --red:#e63946;--blue:#4d82f0;--green:#41bb63}
@@ -126,12 +128,23 @@ details li{margin:4px 0}
 #help ul{margin:0;padding-left:22px}#help li{margin:4px 0}
 button.q{font-size:12px;padding:7px 10px}
 .homeq{position:absolute;top:12px;right:12px}
+.credit{max-width:920px;margin:0 auto;padding:0 12px 28px;color:var(--dim);font-size:17px;line-height:1.25;text-align:center}
+.credit a{color:var(--bone)}
+#net{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:20;background:#000;color:var(--bone);border:3px solid var(--blood);
+  padding:6px 12px;font-family:"Press Start 2P",ui-monospace,monospace;font-size:9px;line-height:1.5;text-transform:uppercase;box-shadow:4px 4px 0 #000;max-width:92vw;text-align:center}
+#net[hidden]{display:none}
+.invite{font-size:10px;color:var(--bone);margin:0 0 8px;line-height:1.6}
+.linkish{background:none;box-shadow:none;color:var(--dim);text-decoration:underline;text-transform:none;font-family:VT323,ui-monospace,monospace;font-size:20px;padding:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media (max-width:520px){body{font-size:20px}.pile{min-height:120px;padding:0}.w{font-size:17px;padding:1px 3px}button{padding:10px 8px;font-size:9px}}
 </style>
 </head>
 <body>
+<hub-back></hub-back>
 <div id="app"></div>
+<footer class="credit">Heavy 13 is a fan-made recreation of a game from The Devil's Plan Season 3, a Netflix original series produced by TEO.
+  Unofficial and non-commercial. Not affiliated with or endorsed by Netflix or TEO. <a href="/about">Credits</a></footer>
+<div id="net" role="status" hidden>Connection lost · reconnecting…</div>
 <div id="toast" role="alert"></div>
 <div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle" data-act="closehelp">
   <div class="panel"><div class="row spread"><h2 id="helpTitle" style="margin:0">HOW TO PLAY</h2><button class="sm" data-act="closehelp" aria-label="Close rules">X</button></div><div id="helpBody"></div></div>
@@ -141,9 +154,12 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COLORS = ['red', 'blue', 'green'];
 const TOKENS = ['red', 'blue', 'green', 'rainbow'];
+const BASE = document.querySelector('meta[name="base-path"]').content; // this game's path on the hub
+const Kit = window.HubKit || { getName: () => '', setName: () => '', wakeWhile: (p) => p };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 
 let S = null, es = null, sess = null, selTok = null, selCard = null, lastRound = -1, homeMsg = '', skew = 0;
+let draft = null, busy = '', connecting = false; // join screen: typed values, "Joining…", waiting for the room
 try { sess = JSON.parse(store.get('heavy13')); } catch {}
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 3000); }
@@ -153,13 +169,20 @@ async function post(url, body) {
   if (!r.ok) throw new Error(j.error || 'Something went wrong');
   return j;
 }
-function send(type, extra) { post('/api/action', { code: sess.code, pid: sess.pid, type, ...extra }).catch((e) => toast(e.message)); }
-function leave(msg) { if (es) es.close(); es = null; S = null; sess = null; store.set('heavy13', null); homeMsg = msg || ''; render(); }
+function send(type, extra) { post(BASE + '/api/action', { code: sess.code, pid: sess.pid, type, ...extra }).catch((e) => toast(e.message)); }
+function leave(msg) { if (es) es.close(); es = null; S = null; sess = null; connecting = false; store.set('heavy13', null); homeMsg = msg || ''; net(false); render(); }
+function net(lost) { $('#net').hidden = !lost; }
 function connect() {
   if (es) es.close();
-  es = new EventSource(`/api/events?code=${sess.code}&pid=${sess.pid}`);
-  es.onmessage = (e) => { S = JSON.parse(e.data); skew = S.now - Date.now(); render(); };
-  es.onerror = () => { if (es && es.readyState === 2) leave('That room no longer exists.'); };
+  connecting = !S;
+  let first;
+  const firstMsg = new Promise((r) => (first = r));
+  es = new EventSource(`${BASE}/api/events?code=${encodeURIComponent(sess.code)}&pid=${encodeURIComponent(sess.pid)}`);
+  es.onmessage = (e) => { first(); connecting = false; net(false); S = JSON.parse(e.data); skew = S.now - Date.now(); render(); };
+  // Closed for good = the server doesn't know this room (it ended, or the server restarted).
+  // Otherwise the browser keeps retrying; say so while it does.
+  es.onerror = () => { if (es && es.readyState === 2) { first(); leave('That room no longer exists. It may have ended, or the server restarted.'); } else if (S) net(true); };
+  if (connecting) { render(); Kit.wakeWhile(firstMsg); }
 }
 
 const P = (id) => S.players.find((p) => p.id === id) || { name: '?' };
@@ -167,16 +190,37 @@ const chip = (t) => `<span class="chip ${t}" title="${t}"></span>`;
 const card = (n) => `<span class="card">${n}</span>`;
 const sum = (pile) => pile.reduce((s, w) => s + w.v, 0);
 
+const hashCode = () => location.hash.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
+
 function home() {
-  const hash = location.hash.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
-  return `<button class="q homeq" data-act="help" aria-label="How to play">?</button><h1 class="title">HEAVY<span>13</span></h1><p class="tag">three scales. thirteen breaks them.</p>
+  const hash = hashCode();
+  const head = `<button class="q homeq" data-act="help" aria-label="How to play">?</button><h1 class="title">HEAVY<span>13</span></h1><p class="tag">three scales. thirteen breaks them.</p>`;
+  if (connecting && sess) {
+    return `${head}<div class="panel center"><p class="px invite">ROOM ${esc(sess.code)}</p><p class="dim">Finding your seat…</p></div>${rules()}`;
+  }
+  const name = draft ? draft.name : Kit.getName();
+  const code = draft ? draft.code : hash;
+  const err = homeMsg ? `<p class="bad" id="homeErr" role="alert">${esc(homeMsg)}</p>` : '';
+  const dis = busy ? 'disabled' : '';
+  // Invite link (…/heavy-13#ABCD): straight to that room, just ask for a name.
+  if (hash.length === 4 && (!draft || draft.invite)) {
+    return `${head}<div class="panel center">
+      <p class="px invite">YOU'RE INVITED TO ROOM <span class="bad">${esc(hash)}</span></p>
+      ${err}
+      <input id="name" maxlength="16" placeholder="Your name" value="${esc(name)}" aria-label="Your name" aria-describedby="homeErr"><br>
+      <input id="code" type="hidden" value="${esc(hash)}">
+      <button class="go" data-act="join" ${dis}>${busy || 'Join room'}</button><br>
+      <button class="linkish" data-act="nohash" ${dis}>or start your own room</button>
+    </div>${rules()}`;
+  }
+  return `${head}
   <div class="panel center">
-    ${homeMsg ? `<p class="bad">${esc(homeMsg)}</p>` : ''}
-    <input id="name" maxlength="12" placeholder="Your name" value="${esc(store.get('heavy13name') || '')}" aria-label="Your name"><br>
-    <button class="go" data-act="create">Create room</button>
+    ${err}
+    <input id="name" maxlength="16" placeholder="Your name" value="${esc(name)}" aria-label="Your name" aria-describedby="homeErr"><br>
+    <button class="go" data-act="create" ${dis}>${busy === 'Creating…' ? busy : 'Create room'}</button>
     <p class="dim">— or join one —</p>
-    <input id="code" maxlength="4" placeholder="Code" value="${hash}" aria-label="Room code"><br>
-    <button data-act="join">Join room</button>
+    <input id="code" maxlength="4" placeholder="Code" value="${esc(code)}" aria-label="Room code"><br>
+    <button data-act="join" ${dis}>${busy === 'Joining…' ? busy : 'Join room'}</button>
   </div>${rules()}`;
 }
 
@@ -390,17 +434,23 @@ function render() {
 }
 
 async function enter(kind) {
+  if (busy) return;
   const name = $('#name').value.trim(), code = $('#code').value.trim().toUpperCase();
-  if (!name) return toast('Enter a name');
-  if (kind === 'join' && code.length !== 4) return toast('Enter the 4-letter code');
-  store.set('heavy13name', name);
+  draft = { name: $('#name').value, code: $('#code').value, invite: $('#code').type === 'hidden' };
+  const fault = (m, id) => { homeMsg = m; render(); const el = $(id || '#name'); if (el) el.focus(); };
+  const bad = Kit.problem ? Kit.problem(name) : (name ? '' : 'Please enter a username.');
+  if (bad) return fault(bad);
+  if (kind === 'join' && code.length !== 4) return fault('Enter the 4-letter room code.', '#code');
+  homeMsg = ''; busy = kind === 'join' ? 'Joining…' : 'Creating…'; render();
   try {
-    const r = await post('/api/' + kind, { name, code });
+    const r = await Kit.wakeWhile(post(BASE + '/api/' + kind, { name, code }));
+    Kit.setName(name); // the name you play under becomes your hub name
+    busy = ''; draft = null;
     sess = { code: r.code, pid: r.pid };
     store.set('heavy13', JSON.stringify(sess));
-    history.replaceState(null, '', '#' + r.code);
+    history.replaceState(null, '', location.pathname + '#' + r.code);
     connect();
-  } catch (e) { toast(e.message); }
+  } catch (e) { busy = ''; fault(e.message); }
 }
 
 document.addEventListener('click', (e) => {
@@ -410,15 +460,18 @@ document.addEventListener('click', (e) => {
   if (a === 'help') return openHelp();
   if (a === 'closehelp') { if (b.id !== 'help' || e.target === b) closeHelp(); return; }
   if (a === 'create' || a === 'join') enter(a);
+  else if (a === 'nohash') { history.replaceState(null, '', location.pathname); draft = null; homeMsg = ''; render(); }
   else if (a === 'leave') { history.replaceState(null, '', location.pathname); leave(); }
-  else if (a === 'copy') { const link = location.origin + '/#' + S.code; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copied'), () => toast(link)); }
+  else if (a === 'copy') { const link = location.origin + BASE + '#' + S.code; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Link copied'), () => toast(link)); }
   else if (a === 'tok') { selTok = v; render(); }
   else if (a === 'card') { selCard = +v; render(); }
   else if (a === 'lock') send('play', { token: selTok, card: selCard });
   else send(a, { v });
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHelp(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !S && e.target.id) enter(e.target.id === 'code' ? 'join' : 'create'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !S && (e.target.id === 'name' || e.target.id === 'code')) enter(e.target.id === 'code' || $('#code').type === 'hidden' ? 'join' : 'create'); });
+// The hub name changed in another tab: refresh the prefilled name (unless you're typing one).
+window.addEventListener('hub:name', () => { if (!S && !draft) render(); });
 
 function tick() {
   if (!S || !S.deadline) return;
@@ -431,7 +484,13 @@ function tick() {
 setInterval(tick, 250);
 
 render();
-if (sess && sess.code && sess.pid) connect();
+{
+  // A saved seat in this room: take it back. An invite to another room: go there, by name if
+  // we already know it (otherwise the invite screen asks for one).
+  const invite = hashCode();
+  if (sess && sess.code && sess.pid && (invite.length !== 4 || invite === sess.code)) connect();
+  else if (invite.length === 4 && Kit.getName()) enter('join');
+}
 </script>
 </body>
 </html>

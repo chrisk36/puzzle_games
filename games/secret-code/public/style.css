@@ -157,8 +157,9 @@ input[type='text']:focus {
 /* ---- Screens ------------------------------------------------------------- */
 
 .screen {
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* Leave room for the hub's "← Hub" bar (38px) above the screen. */
+  min-height: calc(100vh - 38px);
+  min-height: calc(100dvh - 38px);
   padding: 16px;
 }
 .screen.center {
@@ -181,6 +182,25 @@ input[type='text']:focus {
 }
 .join-form label {
   font-weight: 600;
+}
+
+.notice {
+  max-width: 320px;
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.credit {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 8px 16px 24px;
+  text-align: center;
+  line-height: 1.4;
+}
+.credit a {
+  color: var(--text);
 }
 
 .net-banner {
@@ -661,6 +681,9 @@ input[type='text']:focus {
     border-top: 1px solid var(--line);
   }
   body.has-actionbar .screen {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  body.has-actionbar .credit {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }
