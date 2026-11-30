@@ -1,4 +1,4 @@
-/* Heavy 13 identity, drawn from the game: three scales that break at 13, measured weight by weight.
+/* Overload identity, drawn from the game: three scales that break at 13, measured weight by weight.
  * Brass scales and blackened iron; ruler graduations (the measure); a stamped slab face for the
  * title and the weights. The scale colours (red, blue, green) are game data: players must tell
  * them apart. */
@@ -7,8 +7,15 @@
 [data-game='overload'] {
   --house-tint: #b8862b; /* aged brass */
   --brass-edge: #e2bb66; /* the soft metallic highlight on a brass edge */
+  --brass-shade: #7d5b1d; /* the shaded lower edge of a brass piece */
   --brass-deep: #3a2a0f;
-  --iron: #121110; /* blackened iron */
+  --iron: #121110; /* blackened iron: ink stamped on brass */
+  --iron-face: #2a2723; /* blackened iron: beams, posts, the 13 standard */
+  --iron-edge: #575047; /* the worn highlight on an iron edge */
+  --iron-dark: #1b1916; /* a broken pan, gone dark */
+  --glint: rgba(255, 255, 255, 0.32); /* the lit edge of a coloured token */
+  /* graduations along a balance beam: a long tick every 50px, a mid tick at 25, short every 10 */
+  --beam-ticks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='8'%3E%3Cpath d='M.5 0v8M10.5 4v4M20.5 4v4M25.5 2v6M30.5 4v4M40.5 4v4' stroke='black'/%3E%3C/svg%3E");
   --piece-face: var(--house-tint);
   --piece-edge: var(--brass-edge);
   --piece-ink: var(--iron);
@@ -55,6 +62,7 @@
   right: -4px;
   top: -22px;
   font: 700 17px/1 var(--display-font);
+  font-variant-numeric: lining-nums;
   color: var(--red-text);
 }
 .cv-h13-scale {
@@ -70,32 +78,34 @@
 .cv-h13-pile i {
   display: grid;
   place-items: center;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px var(--cover-bg), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  background: var(--house-tint);
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--brass-shade);
   font: 700 12px/1 var(--display-font);
+  font-variant-numeric: lining-nums;
   font-style: normal;
   color: var(--iron);
 }
-.cv-h13-pile .red {
-  background: var(--scale-red);
-}
-.cv-h13-pile .blue {
-  background: var(--scale-blue);
-}
-.cv-h13-pile .green {
-  background: var(--scale-green);
-}
+/* the weights are brass, as on the table; each scale's colour runs along its pan */
 .cv-h13-pan {
   width: 62px;
-  height: 5px;
-  border-radius: 1px;
+  height: 6px;
   background: var(--house-tint);
-  box-shadow: inset 0 1px 0 var(--brass-edge);
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--brass-shade);
+}
+.cv-h13-scale:has(.red) .cv-h13-pan {
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--scale-red);
+}
+.cv-h13-scale:has(.blue) .cv-h13-pan {
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--scale-blue);
+}
+.cv-h13-scale:has(.green) .cv-h13-pan {
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--scale-green);
 }
 .cv-h13-post {
-  width: 5px;
+  width: 6px;
   height: 18px;
-  background: var(--brass-deep);
+  background: var(--iron-face);
+  box-shadow: inset 2px 0 0 var(--iron-edge);
 }
 .cv-h13-bench {
   position: absolute;

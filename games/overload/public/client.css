@@ -1,108 +1,77 @@
-/* Overload play screen. Built on the site tokens (theme.css, ui.css) and this game's identity
- * (identity.css: the scale colours, the piece material, the display face). The red, blue and green
- * of the scales are game data; everything else comes from the shared palette. Flat colours only.
+/* Overload play screen: the assay bench. Three brass balances, each weighing its pile against a
+ * graduated iron 13 standard; brass pixel weights stamped in the slab face; the players in turn
+ * order; your play and your hand. Colours come from the site theme and this game's identity
+ * (identity.css). The red, blue and green of the scales are game data.
  * Every class starts with h13- (the site has global classes such as .live). */
 
 .g-overload {
-  --h13-c-red: var(--scale-red, var(--red-text, var(--bad)));
-  --h13-c-blue: var(--scale-blue, var(--blue));
-  --h13-c-green: var(--scale-green, var(--good));
-  --h13-face: var(--piece-face, var(--text));
-  --h13-edge: var(--piece-edge, var(--line));
-  --h13-ink: var(--piece-ink, var(--ink));
-  --h13-hot: var(--red-text, var(--bad));
-  --h13-mark: var(--house-tint, var(--amber));
-  --h13-num: var(--mono, var(--head));
-  --h13-big: var(--display-font, var(--head));
-  --h13-chip: var(--r-chip, 4px);
+  --h13-settle: cubic-bezier(0.32, 0, 0.12, 1); /* a slow tilt that comes to rest without overshoot */
 }
 .g-overload .h13-red {
-  --c: var(--h13-c-red);
+  --c: var(--scale-red);
 }
 .g-overload .h13-blue {
-  --c: var(--h13-c-blue);
+  --c: var(--scale-blue);
 }
 .g-overload .h13-green {
-  --c: var(--h13-c-green);
+  --c: var(--scale-green);
 }
-.g-overload .h13-hot {
-  color: var(--h13-hot);
+.g-overload .num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .g-overload .h13-ok {
-  color: var(--good);
+  color: var(--ok);
 }
 
-/* ---- layout: the board on the left, you on the right ---------------------------------------- */
+/* ---- the board: scales and log on the left, players and your move on the right; one screen ---- */
 
 .g-overload .h13 {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 372px;
   gap: 20px;
-  align-items: start;
+  height: calc(100dvh - var(--hud-h, 61px) - 45px);
+  min-height: 560px;
 }
-.g-overload .h13-main,
+.g-overload .h13-board,
 .g-overload .h13-side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
+  min-height: 0;
 }
 .g-overload .panel {
-  padding: 16px 18px;
+  padding: 12px 14px;
   min-width: 0;
 }
 .g-overload .panel > h2 {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
-/* What just happened: the latest log line (at most two lines; the log has it all). */
-.g-overload .h13-last {
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--muted);
-  border-radius: var(--r-sm);
-  background: var(--raised);
-  font-weight: 600;
-  line-height: 1.4;
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-}
-.g-overload .h13-last-t {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-.g-overload .h13-last.h13-brk {
-  border-left-color: var(--h13-hot);
-  color: var(--h13-hot);
-}
-
-/* ---- tokens and weights --------------------------------------------------------------------- */
+/* ---- tokens and weights: pixel pieces --------------------------------------------------------- */
 
 .g-overload .h13-tok {
   display: inline-block;
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  width: 14px;
+  height: 14px;
   overflow: hidden;
-  vertical-align: -3px;
-  box-shadow: 0 0 0 1px var(--ink);
+  vertical-align: -2px;
+  box-shadow: inset 2px 2px 0 var(--glint);
+  clip-path: polygon(30% 0, 70% 0, 70% 10%, 90% 10%, 90% 30%, 100% 30%, 100% 70%, 90% 70%, 90% 90%, 70% 90%, 70% 100%, 30% 100%, 30% 90%, 10% 90%, 10% 70%, 0 70%, 0 30%, 10% 30%, 10% 10%, 30% 10%);
 }
 .g-overload .h13-t-red {
-  background: var(--h13-c-red);
+  background: var(--scale-red);
 }
 .g-overload .h13-t-blue {
-  background: var(--h13-c-blue);
+  background: var(--scale-blue);
 }
 .g-overload .h13-t-green {
-  background: var(--h13-c-green);
+  background: var(--scale-green);
 }
 .g-overload .h13-tok svg {
   display: block;
@@ -110,764 +79,886 @@
   height: 100%;
 }
 .g-overload .h13-s-r {
-  fill: var(--h13-c-red);
+  fill: var(--scale-red);
 }
 .g-overload .h13-s-g {
-  fill: var(--h13-c-green);
+  fill: var(--scale-green);
 }
 .g-overload .h13-s-b {
-  fill: var(--h13-c-blue);
-}
-.g-overload .h13-tok.h13-sm {
-  width: 12px;
-  height: 12px;
-  vertical-align: -1px;
+  fill: var(--scale-blue);
 }
 .g-overload .h13-tok.h13-lg {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
+  box-shadow: inset 3px 3px 0 var(--glint);
 }
+/* A brass weight: bevelled edges, the number stamped in the slab face. */
 .g-overload .h13-wt {
   display: inline-grid;
   place-items: center;
   flex: none;
-  min-width: 22px;
-  height: 24px;
-  padding: 0 5px;
-  border-radius: var(--h13-chip);
-  background: var(--h13-face);
-  color: var(--h13-ink);
-  border: 1px solid var(--h13-edge);
-  font: 700 14px/1 var(--h13-num);
-  font-variant-numeric: tabular-nums;
+  width: 18px;
+  height: 20px;
+  background: var(--house-tint);
+  color: var(--iron);
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--brass-shade);
+  font: 700 13px/1 var(--display-font);
 }
 .g-overload .h13-wt.h13-lg {
-  min-width: 34px;
-  height: 42px;
+  width: 30px;
+  height: 36px;
   font-size: 22px;
+  box-shadow: inset 0 3px 0 var(--brass-edge), inset 0 -3px 0 var(--brass-shade);
 }
 .g-overload .h13-wt.h13-used {
   background: transparent;
-  color: var(--muted);
-  border: 1px dashed var(--line);
+  color: var(--grey-300);
+  box-shadow: inset 0 0 0 1px var(--grey-500);
 }
 .g-overload .h13-play {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  flex: none;
+}
+.g-overload .h13-play .h13-tok {
+  width: 12px;
+  height: 12px;
 }
 .g-overload .h13-mark {
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-  fill: var(--h13-mark);
-  vertical-align: -2px;
-}
-.g-overload .h13-mark svg {
-  width: 100%;
-  height: 100%;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: var(--house-tint);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
-/* ---- the scales -------------------------------------------------------------------------------- */
+/* ---- the scales ------------------------------------------------------------------------------ */
 
 .g-overload .h13-scales {
+  --L: 60px; /* beam arm: pivot to pan */
+  --pw: 104px; /* the pile's pan */
+  --sw: 40px; /* the standard's pan */
+  --cx: calc(50% + 14px); /* the pivot, so the whole balance sits centred */
+  --u: 26px; /* one unit of weight (set from the room there is) */
+  --lim: 13;
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
 }
 .g-overload .h13-scale {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
   min-width: 0;
-  padding: 14px 14px 12px;
-  border-radius: var(--r);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--c);
+  min-height: 0;
+  padding: 0 8px;
 }
-.g-overload .h13-scale.h13-live {
-  border-color: var(--text);
-  border-top-color: var(--c);
-  box-shadow: inset 0 0 0 1px var(--text);
-}
-.g-overload .h13-scale.h13-flash {
-  border-color: var(--h13-hot);
-  border-top-color: var(--c);
-  box-shadow: inset 0 0 0 1px var(--h13-hot);
-  animation: h13-flash 0.6s ease-out 2;
-}
-@keyframes h13-flash {
-  50% {
-    box-shadow: inset 0 0 0 3px var(--h13-hot);
-  }
-}
-.g-overload .h13-scale-head {
+.g-overload .h13-sh {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  padding-bottom: 10px;
 }
-.g-overload .h13-scale-name {
-  font: 600 15px/1.1 var(--head);
-  letter-spacing: 0.1em;
+/* the reading sits on a graduated rule */
+.g-overload .h13-sh::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: var(--house-tint);
+  opacity: 0.6;
+  -webkit-mask: var(--motif-url) left bottom / var(--motif-size) repeat-x;
+  mask: var(--motif-url) left bottom / var(--motif-size) repeat-x;
+}
+.g-overload .h13-sname {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 13px/1 var(--font-body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--c);
 }
 .g-overload .h13-total {
-  font: 600 16px/1 var(--h13-num);
-  color: var(--muted);
   white-space: nowrap;
 }
 .g-overload .h13-total b {
-  font: 700 30px/1 var(--h13-big);
-  color: var(--white, var(--text));
+  font: 700 36px/1 var(--display-font);
+  color: var(--white);
 }
-.g-overload .h13-meter {
-  display: grid;
-  grid-template-columns: repeat(13, minmax(0, 1fr));
-  gap: 2px;
-  margin: 10px 0 6px;
+.g-overload .h13-of {
+  margin-left: 2px;
+  font: 500 14px/1 var(--font-mono);
+  color: var(--grey-300);
 }
-.g-overload .h13-meter i {
-  height: 8px;
-  border-radius: 1px;
-  background: var(--raised-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.g-overload .h13-meter i.h13-on {
-  background: var(--c);
-  box-shadow: none;
-}
-.g-overload .h13-risk {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--muted);
-  min-height: 1.4em;
-}
-.g-overload .h13-risk.h13-hot {
-  color: var(--h13-hot);
-  font-weight: 600;
-}
-/* One line, always there: your drop's preview, or who just broke this scale. */
-.g-overload .h13-note {
-  margin: 4px 0 0;
-  height: 18px;
-  font: 600 13px/18px var(--body);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.g-overload .h13-note-pv {
-  display: none;
-}
-.g-overload .h13-pv .h13-note-pv {
-  display: inline;
-}
-.g-overload .h13-pv .h13-note-flash {
-  display: none;
-}
-.g-overload .h13-pile {
+/* the balance: an iron post on the bench, a beam that tilts, a brass pan standing on each end */
+.g-overload .h13-bal {
+  position: relative;
   flex: 1;
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-start;
-  gap: 3px;
-  min-height: 176px;
-  margin-top: 8px;
-  padding: 0 8px;
+  min-height: 0;
+  margin-top: 4px;
 }
-.g-overload .h13-blk {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--h13-chip);
-  background: var(--c);
-  color: var(--h13-ink);
-  white-space: nowrap;
-  overflow: hidden;
-}
-.g-overload .h13-blk b {
-  font: 700 15px/1 var(--h13-num);
-}
-.g-overload .h13-blk span {
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.g-overload .h13-v1 {
-  height: 27px;
-}
-.g-overload .h13-v2 {
-  height: 30px;
-}
-.g-overload .h13-v3 {
-  height: 33px;
-}
-.g-overload .h13-v4 {
-  height: 36px;
-}
-.g-overload .h13-v5 {
-  height: 39px;
-}
-.g-overload .h13-v6 {
-  height: 42px;
-}
-.g-overload .h13-blk.h13-ghost {
-  visibility: hidden;
-  background: transparent;
-  color: var(--text);
-  border: 2px dashed var(--c);
-}
-.g-overload .h13-stand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.g-overload .h13-pan {
-  align-self: stretch;
-  height: 5px;
-  border-radius: 2px;
-  background: var(--muted);
-}
-.g-overload .h13-post {
-  width: 6px;
-  height: 14px;
-  background: var(--line);
+/* the bench: a graduated rule the three balances stand on */
+.g-overload .h13-bal::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  bottom: 0;
+  height: 7px;
+  background: var(--house-tint);
+  opacity: 0.45;
+  -webkit-mask: var(--motif-url) left bottom / var(--motif-size) repeat-x;
+  mask: var(--motif-url) left bottom / var(--motif-size) repeat-x;
 }
 .g-overload .h13-base {
-  width: 55%;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
+  position: absolute;
+  bottom: 1px;
+  left: calc(var(--cx) - 14px);
+  width: 28px;
+  height: 11px;
+  background: var(--iron-face);
+  box-shadow: inset 0 2px 0 var(--iron-edge);
 }
-.g-overload .h13-count {
-  margin: 8px 0 0;
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted);
+.g-overload .h13-base::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  bottom: 0;
+  height: 5px;
+  background: var(--iron-face);
+  box-shadow: inset 0 2px 0 var(--iron-edge);
+}
+.g-overload .h13-post {
+  position: absolute;
+  bottom: 12px;
+  left: calc(var(--cx) - 4px);
+  width: 8px;
+  height: calc(var(--pivotY, 36px) - 12px);
+  background: var(--iron-face);
+  box-shadow: inset 2px 0 0 var(--iron-edge);
+}
+.g-overload .h13-beam {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--cx) - var(--L) - 10px);
+  width: calc(2 * var(--L) + 20px);
+  bottom: calc(var(--pivotY, 36px) - 4px);
+  height: 8px;
+  background: var(--iron-face);
+  box-shadow: inset 0 2px 0 var(--iron-edge);
+  transform-origin: 50% 50%;
+  transition: transform 1.4s var(--h13-settle) 0.15s;
+}
+.g-overload .h13-pivot {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--cx) - 7px);
+  bottom: calc(var(--pivotY, 36px) - 7px);
+  width: 14px;
+  height: 14px;
+  background: var(--house-tint);
+  box-shadow: inset 3px 3px 0 var(--brass-edge), inset -2px -2px 0 var(--brass-shade);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.g-overload .h13-arm {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--pivotY, 36px) + 4px);
+  height: var(--stack, 340px);
+  transition: transform 1.4s var(--h13-settle) 0.15s;
+}
+.g-overload .h13-arm-l {
+  left: calc(var(--cx) - var(--L) - var(--pw) / 2);
+  width: var(--pw);
+}
+.g-overload .h13-arm-r {
+  left: calc(var(--cx) + var(--L) - var(--sw) / 2);
+  width: var(--sw);
+}
+.g-overload .h13-stem {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 8px;
+  background: var(--iron-face);
+  box-shadow: inset 2px 0 0 var(--iron-edge);
+}
+.g-overload .h13-pan {
+  position: absolute;
+  bottom: 8px;
+  left: -4px;
+  right: -4px;
+  height: 8px;
+  background: var(--house-tint);
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--brass-shade);
+  clip-path: polygon(0 0, 100% 0, 100% 4px, calc(100% - 4px) 4px, calc(100% - 4px) 100%, 4px 100%, 4px 4px, 0 4px);
+  transition: background-color var(--t-slow) var(--ease), box-shadow var(--t-slow) var(--ease);
+}
+/* the pile's pan carries its scale's colour along its front */
+.g-overload .h13-arm-l .h13-pan::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 3px;
+  background: var(--c);
+}
+.g-overload .h13-pile {
+  position: absolute;
+  z-index: 2;
+  left: 2px;
+  right: 2px;
+  bottom: 16px;
+  top: 0;
+  display: flex;
+  flex-direction: column-reverse;
+}
+/* the 13 line over the pile: bright brass, like the standard's 13, while a single weight can reach it */
+.g-overload .h13-l13 {
+  position: absolute;
+  z-index: 1; /* behind the pile: a weight standing over the line covers it */
+  left: -8px;
+  right: -8px;
+  bottom: calc(16px + var(--lim) * var(--u) + var(--z, 0) * 6px);
+  border-top: 1px dashed var(--grey-400);
+}
+.g-overload .h13-hot .h13-l13 {
+  border-top-color: var(--brass-edge);
+}
+/* the standard: an iron rod graduated in units, capped with its 13 */
+.g-overload .h13-std {
+  position: absolute;
+  bottom: 16px;
+  left: calc(50% - 11px);
+  width: 22px;
+  height: calc(var(--lim) * var(--u));
+  background: var(--iron-face);
+  box-shadow: inset 2px 0 0 var(--iron-edge);
+}
+.g-overload .h13-std i {
+  position: absolute;
+  left: 0;
+  width: 7px;
+  height: 1px;
+  bottom: calc(var(--k) * var(--u) - 1px);
+  background: var(--house-tint);
+}
+.g-overload .h13-std i.h13-tk5 {
+  width: 12px;
+}
+.g-overload .h13-std b {
+  position: absolute;
+  top: 0;
+  left: -5px;
+  right: -5px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--house-tint);
+  color: var(--iron);
+  box-shadow: inset 0 2px 0 var(--brass-edge), inset 0 -2px 0 var(--brass-shade);
+  font: 700 12px/1 var(--display-font);
 }
 
-/* Preview of your drop: the ghost weight, the meter, and what a break would clear. Nothing here
-   changes a size. */
+/* weights on a pile: brass blocks, one unit of weight per --u, stepped pixel corners */
+.g-overload .h13-blk {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  height: calc(var(--v) * var(--u));
+  padding: 0 8px;
+  background: var(--house-tint);
+  color: var(--iron);
+  box-shadow: inset 0 3px 0 var(--brass-edge), inset 3px 0 0 var(--brass-edge), inset 0 -3px 0 var(--brass-shade), inset -3px 0 0 var(--brass-shade);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+  transition: background-color var(--t-slow) var(--ease), color var(--t-slow) var(--ease), box-shadow var(--t-slow) var(--ease), opacity var(--t) var(--ease);
+}
+.g-overload .h13-blk b {
+  flex: none;
+  font: 700 clamp(10px, calc(var(--u) * 0.72), 20px) / 1 var(--display-font);
+}
+.g-overload .h13-blk span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 11px/1 var(--font-body);
+  color: var(--brass-deep);
+}
+.g-overload .h13-tight .h13-blk span {
+  display: none;
+}
+/* each weight is graduated along its edge, one tick per unit, like the standard beside it */
+.g-overload .h13-blk i {
+  position: absolute;
+  left: 3px;
+  width: 5px;
+  height: 1px;
+  bottom: calc(var(--k) * var(--u));
+  background: var(--brass-shade);
+}
+/* a 0 is a thin iron plate: it counts as a weight but adds nothing to the measure */
+.g-overload .h13-blk.h13-z {
+  height: 6px;
+  margin: 0 -2px;
+  padding: 0;
+  background: var(--iron-face);
+  box-shadow: inset 0 2px 0 var(--iron-edge);
+  clip-path: none;
+}
+.g-overload .h13-blk.h13-in {
+  animation: h13-land var(--t-slow) var(--ease) both;
+}
+@keyframes h13-land {
+  from {
+    transform: translateY(calc(var(--u) * -1));
+    opacity: 0;
+  }
+}
+/* your weight, waiting over the pile while you point at a scale */
+.g-overload .h13-blk.h13-ghost {
+  visibility: hidden;
+  background: var(--table-bg);
+  color: var(--white);
+  box-shadow: inset 0 0 0 2px var(--grey-200);
+  clip-path: none;
+}
+.g-overload .h13-blk.h13-ghost span {
+  color: var(--grey-200);
+}
 .g-overload .h13-pv .h13-blk.h13-ghost {
   visibility: visible;
 }
-.g-overload .h13-pv .h13-meter i.h13-gp {
-  background: var(--c);
-  opacity: 0.45;
-  box-shadow: none;
-}
-.g-overload .h13-pv.h13-brk .h13-meter {
-  outline: 2px solid var(--h13-hot);
-  outline-offset: 3px;
+.g-overload .h13-pv.h13-brk .h13-blk.h13-ghost {
+  box-shadow: inset 0 0 0 2px var(--red-text);
 }
 .g-overload .h13-pv.h13-brk .h13-blk:not(.h13-ghost) {
   opacity: 0.35;
-  text-decoration: line-through;
-}
-.g-overload .h13-pv.h13-brk .h13-blk.h13-ghost {
-  border-color: var(--h13-hot);
 }
 
-/* ---- turn order ------------------------------------------------------------------------------- */
+/* The break: the beam drops with one hard cut once the weight lands, and the pan goes dark. */
+.g-overload .h13-broken .h13-beam,
+.g-overload .h13-broken .h13-arm {
+  transition: transform 0s linear var(--t-slow);
+}
+.g-overload .h13-broken .h13-pan {
+  background: var(--iron-dark);
+  box-shadow: inset 0 2px 0 var(--iron-face);
+  transition: background-color 0s linear var(--t-slow), box-shadow 0s linear var(--t-slow);
+}
+.g-overload .h13-broken .h13-arm-l .h13-pan::after {
+  background: var(--grey-600);
+}
+.g-overload .h13-broken .h13-blk {
+  background: var(--iron-dark);
+  color: var(--grey-300);
+  box-shadow: inset 0 2px 0 var(--grey-700), inset 0 -2px 0 var(--black);
+  transition: background-color 0s linear var(--t-slow), color 0s linear var(--t-slow), box-shadow 0s linear var(--t-slow);
+}
+.g-overload .h13-broken .h13-blk span {
+  color: var(--grey-300);
+}
+/* the weights are redrawn when the scale breaks: they stay lit until the breaking weight lands */
+.g-overload .h13-broken .h13-fresh .h13-blk:not(.h13-z) {
+  animation: h13-lit var(--t-slow) step-end;
+}
+.g-overload .h13-broken .h13-fresh .h13-blk.h13-in:not(.h13-z) {
+  animation: h13-land var(--t-slow) var(--ease) both, h13-lit var(--t-slow) step-end;
+}
+.g-overload .h13-broken .h13-fresh .h13-blk span {
+  animation: h13-lit-ink var(--t-slow) step-end;
+}
+@keyframes h13-lit {
+  from {
+    background-color: var(--house-tint);
+    color: var(--iron);
+    box-shadow: inset 0 3px 0 var(--brass-edge), inset 3px 0 0 var(--brass-edge), inset 0 -3px 0 var(--brass-shade), inset -3px 0 0 var(--brass-shade);
+  }
+}
+@keyframes h13-lit-ink {
+  from {
+    color: var(--brass-deep);
+  }
+}
+.g-overload .h13-broken .h13-l13 {
+  visibility: hidden;
+}
+.g-overload .h13-broken .h13-total b {
+  color: var(--grey-300);
+}
+.g-overload .h13-init .h13-beam,
+.g-overload .h13-init .h13-arm {
+  transition: none;
+}
 
-.g-overload .h13-qrow {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 6px 12px;
-  align-items: start;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+/* the foot of each scale: its reading, or on your turn the drop; the same box either way */
+.g-overload .h13-foot {
+  flex: none;
+  height: 44px;
+  margin-top: 8px;
 }
-.g-overload .h13-qrow:first-child {
-  border-top: 0;
-  padding-top: 0;
+.g-overload .h13-risk {
+  height: 100%;
+  margin: 0;
+  font-size: 13px;
+  line-height: 44px;
+  text-align: center;
+  color: var(--grey-300);
+  white-space: nowrap;
+  overflow: hidden;
 }
-.g-overload .h13-qk {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  font: 600 12px/1.2 var(--body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
+.g-overload .h13-hot .h13-risk,
+.g-overload .h13-broken .h13-risk {
+  color: var(--grey-100);
+  font-weight: 600;
 }
-.g-overload .h13-qs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.g-overload .h13-risk .num {
+  margin: 0 1px;
+  font-size: 12px;
+}
+.g-overload .h13-drop {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 12px;
+}
+.g-overload .h13-drop .num {
+  margin-left: auto;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.g-overload .h13-sw {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--c);
+}
+.g-overload .h13-drop:hover,
+.g-overload .h13-drop:focus-visible {
+  border-color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--white);
+}
+
+/* ---- log ---------------------------------------------------------------------------------------- */
+
+.g-overload .h13-log {
+  flex: none;
+}
+.g-overload .h13-log > h2 {
+  margin-bottom: 4px;
+}
+.g-overload .h13-log-list {
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
-  min-width: 0;
+  height: 88px;
+  overflow: hidden;
 }
-.g-overload .h13-q {
-  display: inline-flex;
+.g-overload .h13-log-list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
   align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 34px;
-  padding: 0 10px 0 6px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--raised-2);
-  font-size: 14px;
-  white-space: nowrap;
+  height: 22px;
+  font-size: 13px;
+  color: var(--grey-300);
 }
-.g-overload .h13-q .h13-nm {
+.g-overload .h13-lg-r {
+  font-size: 11px;
+  color: var(--grey-300);
+}
+.g-overload .h13-lg-t {
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 0;
-}
-.g-overload .h13-pos {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  font: 600 12px/1 var(--h13-num);
-  color: var(--muted);
-}
-.g-overload .h13-pos svg {
-  width: 13px;
-  height: 13px;
-  fill: currentColor;
-}
-.g-overload .h13-q.h13-me {
-  border-color: var(--muted);
-}
-.g-overload .h13-q.h13-now {
-  border-color: var(--amber);
-  box-shadow: inset 0 0 0 1px var(--amber);
-}
-.g-overload .h13-q.h13-now .h13-pos {
-  color: var(--text);
-}
-.g-overload .h13-q.h13-done {
-  opacity: 0.55;
-}
-.g-overload .h13-q.h13-done .h13-pos {
-  color: var(--good);
-}
-
-/* ---- the table -------------------------------------------------------------------------------- */
-
-.g-overload .h13-seats {
-  table-layout: fixed;
-}
-.g-overload .h13-seats th,
-.g-overload .h13-seats td {
-  padding: 8px 10px;
-}
-.g-overload .h13-seats td {
-  height: 46px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.g-overload .h13-seats .h13-c-pri {
-  width: 34px;
-  padding-right: 0;
-  text-align: center;
+.g-overload .h13-log-list li.h13-lg-new {
+  color: var(--grey-100);
 }
-.g-overload .h13-seats .h13-c-st {
-  width: 42%;
-}
-.g-overload .h13-seats .h13-c-pass {
-  width: 70px;
-}
-.g-overload .h13-seats .h13-c-sc {
-  width: 72px;
-}
-.g-overload .h13-seats td.h13-c-sc {
-  font: 700 18px/1 var(--h13-num);
-}
-.g-overload .h13-seats td.h13-neg {
-  color: var(--h13-hot);
-}
-.g-overload .h13-seats .h13-c-nm .h13-nm {
+.g-overload .h13-log-list li.h13-lg-brk .h13-lg-t {
+  color: var(--white);
   font-weight: 600;
 }
-.g-overload .h13-seats tr.h13-cur td {
-  background: var(--raised-2);
+
+/* ---- players: the ledger ----------------------------------------------------------------------- */
+
+.g-overload .h13-players {
+  flex: none;
 }
-.g-overload .h13-seats tr.h13-cur td:first-child {
-  box-shadow: inset 3px 0 0 var(--amber);
+.g-overload .h13-lrow,
+.g-overload .h13-ledger > li {
+  display: grid;
+  grid-template-columns: 20px 10px minmax(0, 1fr) 98px 32px 46px;
+  column-gap: 8px;
+  align-items: center;
 }
-.g-overload .h13-seats tr.h13-off td.h13-c-nm {
-  color: var(--muted);
+.g-overload .h13-lhead {
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--grey-600);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.g-overload .h13-r {
+  text-align: right;
+}
+.g-overload .h13-ledger > li {
+  min-height: var(--row, 36px);
+  padding: 0 8px;
+}
+.g-overload .h13-ledger .score {
+  font-size: 16px;
+}
+.g-overload .h13-ledger .who-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+}
+.g-overload .h13-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-overload .h13-ledger .h13-me .h13-nm {
+  color: var(--white);
+  font-weight: 600;
+}
+.g-overload .h13-you {
+  flex: none;
+  font: 600 10px/1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+}
+.g-overload .h13-ledger .h13-off .h13-nm {
+  color: var(--grey-300);
+}
+.g-overload .h13-ledger > li.h13-done > * {
+  opacity: 0.5;
+}
+.g-overload .h13-pri {
+  display: flex;
+  align-items: center;
 }
 .g-overload .h13-st {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
 }
 .g-overload .h13-stt {
-  font-size: 14px;
-  color: var(--muted);
+  font-size: 13px;
+  color: var(--grey-300);
 }
 .g-overload .h13-stt.h13-ok {
-  color: var(--good);
+  color: var(--ok);
 }
-.g-overload .h13-stt.h13-now {
-  color: var(--text);
+.g-overload .h13-stt.h13-crushed {
+  color: var(--white);
   font-weight: 600;
 }
-.g-overload .h13-stt.h13-hot {
-  color: var(--h13-hot);
-  font-weight: 600;
+.g-overload .h13-pass {
+  font-size: 12px;
+  color: var(--grey-100);
+}
+.g-overload .h13-pass.h13-used {
+  color: var(--grey-300);
 }
 
-/* ---- your move -------------------------------------------------------------------------------- */
+/* ---- your move --------------------------------------------------------------------------------- */
 
-.g-overload .h13-act.emph {
-  border-top-color: var(--amber);
-  box-shadow: inset 0 2px 0 var(--amber);
-}
-.g-overload .h13-act .label {
-  margin: 4px 0 8px;
+.g-overload .h13-act {
+  flex: none;
 }
 .g-overload .h13-toks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 .g-overload .h13-tokbtn {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
+  min-height: 44px;
   min-width: 0;
   padding: 0 12px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--raised-2);
-  color: var(--text);
-  font: 600 15px/1 var(--body);
+  border-radius: var(--r-btn);
+  border: 1px solid var(--grey-600);
+  background: var(--grey-800);
+  color: var(--grey-100);
+  font: 600 14px/1 var(--font-body);
   cursor: pointer;
   text-align: left;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
 .g-overload .h13-tokbtn .h13-tok {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .g-overload .h13-tokbtn .h13-nm {
   flex: 1;
-  min-width: 0;
 }
 .g-overload .h13-ct {
-  font: 600 14px/1 var(--h13-num);
-  color: var(--muted);
+  font-size: 13px;
+  color: var(--grey-300);
 }
 .g-overload .h13-tokbtn:hover:not([aria-disabled='true']) {
-  border-color: var(--muted);
+  border-color: var(--grey-500);
+  background: var(--grey-700);
 }
 .g-overload .h13-tokbtn.h13-sel {
-  border-color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--text);
+  border-color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--white);
+  background: var(--grey-700);
 }
 .g-overload .h13-tokbtn[aria-disabled='true'] {
-  opacity: 0.4;
+  background: transparent;
+  border-style: dashed;
+  color: var(--grey-300);
   cursor: not-allowed;
+}
+.g-overload .h13-tokbtn[aria-disabled='true'] .h13-tok {
+  opacity: 0.3;
 }
 .g-overload .h13-wts {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px; /* 7 buttons of at least 44px in the 380px column */
-  margin-bottom: 16px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 .g-overload .h13-wtbtn {
-  min-height: 54px;
+  min-height: 50px;
   min-width: 0;
   padding: 0;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--h13-edge);
-  background: var(--h13-face);
-  color: var(--h13-ink);
-  font: 700 22px/1 var(--h13-num);
+  border: 0;
+  border-radius: 0;
+  background: var(--house-tint);
+  color: var(--iron);
+  box-shadow: inset 0 3px 0 var(--brass-edge), inset 0 -3px 0 var(--brass-shade);
+  font: 700 23px/1 var(--display-font);
   cursor: pointer;
+  transition: transform var(--t-fast) var(--ease);
 }
 .g-overload .h13-wtbtn:hover:not([aria-disabled='true']) {
-  border-color: var(--text);
+  transform: translateY(-2px);
 }
 .g-overload .h13-wtbtn.h13-sel {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+  transform: translateY(-2px);
 }
 .g-overload .h13-wtbtn.h13-used {
   background: transparent;
-  border: 1px dashed var(--line);
-  color: var(--muted);
+  color: var(--grey-300);
+  box-shadow: inset 0 0 0 1px var(--grey-500);
   cursor: not-allowed;
 }
 .g-overload .h13-mine {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
 }
 .g-overload .h13-mine-t {
-  font: 600 16px/1.2 var(--body);
+  font: 600 15px/1.2 var(--font-body);
+  color: var(--white);
 }
 .g-overload .h13-line {
-  margin: 0 0 12px;
-  color: var(--muted);
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--grey-200);
 }
-.g-overload .h13-line.h13-next,
-.g-overload .h13-line.h13-ok,
-.g-overload .h13-line.h13-hot {
+.g-overload .h13-line.h13-strong {
+  color: var(--white);
   font-weight: 600;
 }
-.g-overload .h13-line.h13-next {
-  color: var(--text);
-}
-.g-overload .h13-final {
-  margin: 0 0 6px;
-  font: 700 44px/1 var(--h13-big);
-}
-.g-overload .h13-final.h13-neg {
-  color: var(--h13-hot);
+.g-overload .h13-act .btn.block,
+.g-overload .h13-hurry {
+  margin-top: 12px;
 }
 .g-overload .h13-hurry {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-}
-.g-overload .h13-hurry-n {
-  font: 600 14px/1 var(--h13-num);
-  color: var(--muted);
-}
-.g-overload .h13-moves {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.g-overload .h13-move {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  min-height: 54px;
-  padding: 0 16px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--raised-2);
-  color: var(--text);
-  font: 600 15px/1.1 var(--body);
-  text-align: left;
-  cursor: pointer;
 }
-.g-overload .h13-sw {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--c);
+.g-overload .h13-hurry .btn {
+  min-width: 124px;
 }
-.g-overload .h13-what::first-letter {
-  text-transform: uppercase;
+.g-overload .h13-hurry-n {
+  font-size: 14px;
+  color: var(--grey-200);
 }
-.g-overload .h13-val {
-  font: 700 16px/1 var(--h13-num);
-}
-.g-overload .h13-move:hover,
-.g-overload .h13-move:focus-visible {
-  border-color: var(--c);
-  box-shadow: inset 0 0 0 1px var(--c);
-}
-.g-overload .h13-move.h13-brk {
-  border-color: var(--h13-hot);
-  color: var(--h13-hot);
-}
-.g-overload .h13-move.h13-brk:hover,
-.g-overload .h13-move.h13-brk:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--h13-hot);
-}
-
-/* ---- your hand -------------------------------------------------------------------------------- */
-
-.g-overload .h13-hrow {
-  display: flex;
+.g-overload .h13-hand {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  min-height: 36px;
-}
-.g-overload .h13-hrow .label {
-  width: 72px;
-  flex: none;
+  gap: 10px 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--grey-600);
 }
 .g-overload .h13-hset {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 5px 10px;
+  gap: 14px;
 }
-.g-overload .h13-hset .h13-wt {
-  margin-right: -5px;
+.g-overload .h13-hset.h13-hw {
+  gap: 6px;
+}
+.g-overload .h13-hw .h13-wt {
+  width: 24px;
+  height: 26px;
+  font-size: 15px;
 }
 .g-overload .h13-hk {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font: 600 14px/1 var(--h13-num);
+  gap: 5px;
+  font-size: 13px;
+  color: var(--grey-100);
+}
+.g-overload .h13-hk .h13-tok {
+  width: 16px;
+  height: 16px;
 }
 .g-overload .h13-hk.h13-gone {
-  opacity: 0.35;
+  color: var(--grey-300);
+}
+.g-overload .h13-hk.h13-gone .h13-tok {
+  opacity: 0.3;
+}
+.g-overload .h13-final {
+  position: relative;
+  margin: 4px 0 0;
+  padding-bottom: 12px;
+  font: 700 60px/1 var(--display-font);
+  color: var(--white);
+}
+.g-overload .h13-final::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: var(--house-tint);
+  opacity: 0.6;
+  -webkit-mask: var(--motif-url) left bottom / var(--motif-size) repeat-x;
+  mask: var(--motif-url) left bottom / var(--motif-size) repeat-x;
 }
 
-/* ---- log -------------------------------------------------------------------------------------- */
-
-.g-overload .h13-log-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 340px;
-  overflow-y: auto;
-  font-size: 14px;
-}
-.g-overload .h13-log-list li {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-}
-.g-overload .h13-log-list li:last-child {
-  border-bottom: 0;
-}
-.g-overload .h13-log-list li.h13-brk {
-  color: var(--h13-hot);
-  font-weight: 600;
-}
-.g-overload .h13-log-list li.h13-lg-key {
-  font-weight: 600;
-}
-.g-overload .h13-log-list li.h13-lg-round {
-  font: 600 11px/1.3 var(--body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding-top: 10px;
+/* (after every font shorthand above) the slab face, for the weights and the big readings: lining figures, all one height */
+.g-overload .h13-wt,
+.g-overload .h13-wtbtn,
+.g-overload .h13-blk b,
+.g-overload .h13-std b,
+.g-overload .h13-total b,
+.g-overload .h13-final {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* ---- narrow screens: one column, the board first and your move right under it ------------------ */
+/* ---- narrower screens: one column that scrolls (desktop is the fixed board above) ---------------- */
 
 @media (max-width: 999px) {
   .g-overload .h13 {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
     gap: 14px;
+    height: auto;
+    min-height: 0;
   }
-  .g-overload .h13-main,
+  .g-overload .h13-board,
   .g-overload .h13-side {
     display: contents;
   }
-  .g-overload .h13-last {
+  .g-overload .h13-scales {
+    flex: none;
+    height: 500px;
     order: 1;
   }
-  .g-overload .h13-scales {
+  .g-overload .h13-act {
     order: 2;
   }
-  .g-overload .h13-act {
+  .g-overload .h13-players {
     order: 3;
   }
-  .g-overload .h13-order {
-    order: 4;
-  }
-  .g-overload .h13-hand {
-    order: 5;
-  }
-  .g-overload .h13-table {
-    order: 6;
-  }
   .g-overload .h13-log {
-    order: 7;
+    order: 4;
   }
 }
 @media (max-width: 640px) {
-  .g-overload .panel {
-    padding: 14px;
-  }
-  .g-overload .h13-last {
-    min-height: 66px;
-  }
   .g-overload .h13-scales {
-    gap: 6px;
+    --L: 30px;
+    --pw: 60px;
+    --sw: 22px;
+    --cx: calc(50% + 8px);
+    height: 460px;
   }
   .g-overload .h13-scale {
-    padding: 10px 8px 8px;
+    padding: 0 3px;
   }
-  .g-overload .h13-scale-name {
-    font-size: 13px;
-  }
-  .g-overload .h13-scale-head {
+  .g-overload .h13-sh {
     flex-direction: column;
-    align-items: flex-start;
     gap: 4px;
   }
   .g-overload .h13-total b {
-    font-size: 24px;
+    font-size: 26px;
   }
   .g-overload .h13-risk {
-    font-size: 12px;
-    min-height: 2.8em;
+    font-size: 11px;
+    line-height: 15px;
+    text-align: center;
+    white-space: normal;
   }
-  .g-overload .h13-note {
-    font-size: 12px;
+  .g-overload .h13-std {
+    left: calc(50% - 6px);
+    width: 12px;
   }
-  .g-overload .h13-pile {
-    min-height: 120px;
-    padding: 0;
+  .g-overload .h13-std b {
+    font-size: 10px;
   }
   .g-overload .h13-blk {
-    padding: 0 5px;
+    padding: 0 4px;
   }
   .g-overload .h13-blk span {
-    font-size: 11px;
-  }
-  .g-overload .h13-wts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .g-overload .h13-qrow {
-    grid-template-columns: 1fr;
-  }
-  .g-overload .h13-qk {
-    min-height: 0;
-  }
-  .g-overload .h13-seats th,
-  .g-overload .h13-seats td {
-    padding: 8px 5px;
-  }
-  .g-overload .h13-seats .h13-c-pri {
-    width: 22px;
-  }
-  .g-overload .h13-seats .h13-c-st {
-    width: 40%;
-  }
-  .g-overload .h13-seats .h13-c-pass {
-    width: 52px;
-  }
-  .g-overload .h13-seats td.h13-c-pass {
-    font-size: 14px;
-  }
-  .g-overload .h13-seats .h13-c-sc {
-    width: 50px;
-  }
-  /* Your row is already highlighted. */
-  .g-overload .h13-seats .h13-you {
     display: none;
   }
-  .g-overload .h13-st {
-    gap: 5px;
+  .g-overload .h13-drop {
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .g-overload .h13-drop .num {
+    font-size: 12px;
+  }
+  .g-overload .h13-dc {
+    display: none;
+  }
+  .g-overload .h13-lhead {
+    letter-spacing: 0.06em;
+  }
+  .g-overload .h13-lrow,
+  .g-overload .h13-ledger > li {
+    grid-template-columns: 18px 10px minmax(0, 1fr) 84px 30px 32px;
+    column-gap: 6px;
+  }
+  .g-overload .h13-you {
+    display: none;
   }
 }

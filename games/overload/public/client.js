@@ -1,5 +1,8 @@
-// Overload play screen. State only: the three scales, the turn order, the table, your hand, what
-// you can do now and what just happened. All rule text lives in ../rules.js.
+// Overload play screen. State only: the three scales, the players in turn order, your play and your
+// hand, and what just happened. All rule text lives in ../rules.js.
+// Each scale is a brass balance weighing its pile against a graduated 13 standard: the beam tilts
+// toward the standard while the pile is light and levels as it fills. When a drop breaks a scale,
+// the beam drops with a single hard cut and the pan goes dark, then the scale rights itself slowly.
 // Every class here starts with h13- (the site has global classes such as .live).
 
 const COLORS = ['red', 'blue', 'green'];
@@ -7,18 +10,18 @@ const TOKENS = ['red', 'blue', 'green', 'rainbow'];
 const WEIGHTS = [0, 1, 2, 3, 4, 5, 6];
 const NAME = { red: 'Red', blue: 'Blue', green: 'Green', rainbow: 'Rainbow' };
 const MINUS = '−';
-const NBSP = ' ';
+const NBSP = ' ';
+const TILT = 20; // degrees: an empty pan against the standard; a broken one drops as far the other way
+const ZERO_H = 6; // px: a 0 is a thin iron plate, so it adds no height to the measure
+const BREAK_HOLD = 1900; // ms the broken scale stays dark before it rights itself
 const signed = (n) => (n < 0 ? `${MINUS}${-n}` : String(n));
 const sum = (pile) => pile.reduce((t, w) => t + w.v, 0);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+const pad2 = (n) => String(n).padStart(2, '0');
 
 const RAINBOW_SVG =
   '<svg viewBox="0 0 3 3" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="h13-s-r" x="0" y="0" width="1.02" height="3"/><rect class="h13-s-g" x="1" y="0" width="1.02" height="3"/><rect class="h13-s-b" x="2" y="0" width="1" height="3"/></svg>';
-const DIAMOND_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 .6 11.4 6 6 11.4 .6 6Z"/></svg>';
-const CHECK_SVG =
-  '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const NOW_SVG = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 1.5v9l7.5-4.5z"/></svg>';
 
 export function mount(root, ctx) {
   const { h, raw } = ctx;
@@ -30,57 +33,50 @@ export function mount(root, ctx) {
     preview: null,
     busy: false,
     seenBreak: undefined,
-    flash: null,
-    flashTimer: null,
+    broken: {}, // scale -> { pile, by, n }: the moment a scale breaks, held dark for a beat
+    brkTimer: {},
+    landed: new Set(), // scales that just took a weight
+    flipRound: null, // the round whose plays have already turned face-up
+    geo: null,
   };
   const hint = (tab, section, label) => raw(ctx.hint(tab, section, label).s);
   const reason = (why) => (why ? raw(h`aria-disabled="true" data-reason="${why}" title="${why}"`.s) : '');
   const tok = (t, cls = '') =>
     h`<span class="h13-tok h13-t-${t} ${cls}" role="img" aria-label="${NAME[t]} token" title="${NAME[t]} token">${t === 'rainbow' ? raw(RAINBOW_SVG) : ''}</span>`;
   const wt = (n, cls = '') => h`<span class="h13-wt ${cls}" role="img" aria-label="Weight ${n}" title="Weight ${n}">${n}</span>`;
-  const playChip = (play) => (play ? h`<span class="h13-play">${tok(play.token)}${wt(play.card)}</span>` : '');
+  const playChip = (play, cls = '') => (play ? h`<span class="h13-play ${cls}">${tok(play.token)}${wt(play.card)}</span>` : '');
   const mine = (play) =>
-    h`<div class="h13-mine">${tok(play.token, 'h13-lg')}${wt(play.card, 'h13-lg')}<span class="h13-mine-t">${NAME[play.token]} · ${play.card}</span></div>`;
-  const mark = () => raw(`<span class="h13-mark" role="img" aria-label="Priority marker" title="Priority marker">${DIAMOND_SVG}</span>`);
+    h`<div class="h13-mine">${tok(play.token, 'h13-lg')}${wt(play.card, 'h13-lg')}<span class="h13-mine-t">${NAME[play.token]} · <span class="num">${play.card}</span></span></div>`;
 
   root.innerHTML = h`<div class="h13">
-    <div class="h13-main">
-      <p class="h13-last" role="status" aria-live="polite" hidden><span class="h13-last-t"></span></p>
+    <div class="h13-board">
       <section class="h13-scales" aria-label="Scales"></section>
-      <section class="panel h13-order" aria-labelledby="h13-order-h" hidden>
-        <h2 id="h13-order-h">Turn order ${hint('turn-order', 'order-of-turns', 'Turn order')}</h2>
-        <div class="h13-order-body"></div>
-      </section>
-      <section class="panel h13-table" aria-labelledby="h13-table-h">
-        <h2 id="h13-table-h">The table ${hint('turn-order', 'the-priority-marker', 'Priority marker')}</h2>
-        <div class="h13-table-body"></div>
-      </section>
-    </div>
-    <aside class="h13-side">
-      <section class="panel h13-act" aria-label="Your move"></section>
-      <section class="panel h13-hand" aria-labelledby="h13-hand-h" hidden>
-        <h2 id="h13-hand-h">Your hand</h2>
-        <div class="h13-hand-body"></div>
-      </section>
       <section class="panel h13-log" aria-labelledby="h13-log-h">
         <h2 id="h13-log-h">Log</h2>
         <ol class="h13-log-list"></ol>
       </section>
+      <p class="sr-only" role="status" aria-live="polite"></p>
+    </div>
+    <aside class="h13-side">
+      <section class="panel h13-players" aria-labelledby="h13-pl-h">
+        <h2><span id="h13-pl-h"></span>${hint('turn-order', 'order-of-turns', 'Turn order')}</h2>
+        <div class="h13-lrow h13-lhead label" aria-hidden="true"><span>#</span><span></span><span>Player</span><span class="h13-lhead-st"></span><span>Pass</span><span class="h13-r">Score</span></div>
+        <ul class="ledger h13-ledger"></ul>
+      </section>
+      <section class="panel h13-act" aria-label="Your move"></section>
     </aside>
   </div>`.s;
 
   const $ = (sel) => root.querySelector(sel);
   const el = {
-    last: $('.h13-last'),
-    lastText: $('.h13-last-t'),
     scales: $('.h13-scales'),
-    order: $('.h13-order'),
-    orderBody: $('.h13-order-body'),
-    tableBody: $('.h13-table-body'),
-    act: $('.h13-act'),
-    hand: $('.h13-hand'),
-    handBody: $('.h13-hand-body'),
     log: $('.h13-log-list'),
+    live: $('.h13-board [role="status"]'),
+    plHead: $('#h13-pl-h'),
+    stHead: $('.h13-lhead-st'),
+    ledger: $('.h13-ledger'),
+    act: $('.h13-act'),
+    sc: {},
   };
 
   /** Replace a region only when its markup changed, keeping keyboard focus on the same control. */
@@ -93,11 +89,13 @@ export function mount(root, ctx) {
     node._html = html;
     if (k) node.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true });
   }
+  const text = (node, t) => {
+    if (node.textContent !== t) node.textContent = t;
+  };
 
   const player = (id) => ui.s.players.find((p) => p.id === id) || { id, name: ctx.name(id), play: null };
   const me = () => (ui.s.you ? ui.s.players.find((p) => p.id === ui.s.you) : null);
   const cardsUp = () => ['reveal', 'study', 'resolve'].includes(ui.s.phase);
-  const youTag = (id) => (id === ui.s.you ? h` <span class="muted h13-you">(you)</span>` : '');
 
   /** The real turn order once plays are face-up: placed, current, waiting, then passers. */
   function orderIds() {
@@ -105,49 +103,149 @@ export function mount(root, ctx) {
     return [...s.done, s.current, ...s.queue, ...[...s.passStack].reverse()].filter(Boolean);
   }
 
-  // ---- the scales ------------------------------------------------------------------------------
+  // ---- the scales: built once, so the beams can tilt from where they were --------------------------
 
-  function scaleHtml(c, you) {
+  function buildScales(limit) {
+    const ticks = Array.from({ length: limit }, (_, i) => i + 1)
+      .map((k) => `<i class="${k % 5 === 0 ? 'h13-tk5' : ''}" style="--k:${k}"></i>`)
+      .join('');
+    el.scales.innerHTML = COLORS.map(
+      (c) => h`<div class="h13-scale h13-${c} h13-init" data-c="${c}">
+        <div class="h13-sh">
+          <h3 class="h13-sname">${tok(c)}${NAME[c]}</h3>
+          <span class="h13-total"><b></b><span class="h13-of">/${limit}</span></span>
+        </div>
+        <div class="h13-bal" aria-hidden="true">
+          <span class="h13-base"></span><span class="h13-post"></span>
+          <span class="h13-beam"></span><span class="h13-pivot"></span>
+          <span class="h13-arm h13-arm-l"><span class="h13-stem"></span><span class="h13-pan"></span><span class="h13-pile"></span><span class="h13-l13"></span></span>
+          <span class="h13-arm h13-arm-r"><span class="h13-stem"></span><span class="h13-pan"></span><span class="h13-std">${raw(ticks)}<b>${limit}</b></span></span>
+        </div>
+        <div class="h13-foot"></div>
+      </div>`.s,
+    ).join('');
+    for (const c of COLORS) {
+      const n = el.scales.querySelector(`[data-c="${c}"]`);
+      el.sc[c] = {
+        node: n,
+        total: n.querySelector('.h13-total b'),
+        totalBox: n.querySelector('.h13-total'),
+        bal: n.querySelector('.h13-bal'),
+        beam: n.querySelector('.h13-beam'),
+        armL: n.querySelector('.h13-arm-l'),
+        armR: n.querySelector('.h13-arm-r'),
+        pile: n.querySelector('.h13-pile'),
+        foot: n.querySelector('.h13-foot'),
+        tf: '',
+      };
+    }
+    // Let the first state appear in place, then every later change moves.
+    requestAnimationFrame(() => requestAnimationFrame(() => COLORS.forEach((c) => el.sc[c].node.classList.remove('h13-init'))));
+  }
+
+  /** Size the balances to the room the board has: one unit of weight is --u pixels everywhere. */
+  function layout() {
+    const s = ui.s;
+    if (!s || !el.sc.red) return;
+    const bal = el.sc.red.bal;
+    const H = bal.clientHeight;
+    const L = parseFloat(getComputedStyle(el.scales).getPropertyValue('--L')) || 60;
+    const lift = Math.ceil(L * Math.sin((TILT * Math.PI) / 180));
+    const zeros = Math.max(...COLORS.map((c) => (ui.broken[c] ? ui.broken[c].pile : s.scales[c]).filter((w) => w.v === 0).length));
+    // The beam pivots low on a short post; each pan stands on a stem at a beam end and the pile rises
+    // from it. Room for: the post (the beam end may dip by the tilt), the stem and pan, 13 units and
+    // any 0 plates, headroom, and the pan rising by the tilt.
+    // The tallest pile ever drawn is a scale one short of breaking with the heaviest weight on top (the
+    // break, held for a beat, or your weight previewed over it), so the breaking weight always shows whole.
+    const room = s.limit - 1 + WEIGHTS[WEIGHTS.length - 1];
+    const pivotY = lift + 22;
+    const fixed = pivotY + 4 + 16 + 8 + lift + 4 + zeros * ZERO_H;
+    const u = Math.max(8, Math.min(34, Math.floor((H - fixed) / room)));
+    const stack = 16 + room * u + zeros * ZERO_H + 8;
+    const geo = `${u}|${stack}|${pivotY}|${L}`;
+    if (geo === ui.geo) return;
+    ui.geo = geo;
+    ui.L = L;
+    el.scales.style.setProperty('--u', `${u}px`);
+    el.scales.style.setProperty('--stack', `${stack}px`);
+    el.scales.style.setProperty('--pivotY', `${pivotY}px`);
+    el.scales.style.setProperty('--lim', String(s.limit));
+    el.scales.classList.toggle('h13-tight', u < 18);
+  }
+
+  function blockHtml(w, cls = '') {
+    const who = w.by === ui.s.you ? 'You' : player(w.by).name;
+    if (w.v === 0) return h`<span class="h13-blk h13-z ${cls}" title="Weight 0 · ${who}"></span>`;
+    const ticks = Array.from({ length: w.v - 1 }, (_, k) => `<i style="--k:${k + 1}"></i>`).join('');
+    return h`<span class="h13-blk ${cls}" style="--v:${w.v}" title="Weight ${w.v} · ${who}">${raw(ticks)}<b>${w.v}</b><span>${who}</span></span>`;
+  }
+
+  function renderScale(c, you) {
     const s = ui.s;
     const limit = s.limit;
-    const pile = s.scales[c];
-    const total = sum(pile);
+    const x = el.sc[c];
+    const real = s.scales[c];
+    const brk = ui.broken[c] || null;
+    const pile = brk ? brk.pile : real;
+    const total = sum(real);
+    const shown = brk ? sum(brk.pile) : total;
     const myTurn = s.phase === 'resolve' && s.current === s.you && you && you.play;
     const can = !!myTurn && (you.play.token === 'rainbow' || you.play.token === c);
-    const after = can ? total + you.play.card : total;
-    const breaks = after >= limit;
+    const after = total + (can ? you.play.card : 0);
+    const breaks = can && after >= limit;
     const need = limit - total;
-    // No-break spaces keep "a 5+" and "costs −3" whole when a narrow scale wraps the line.
-    const risk = need <= 6 ? `a${NBSP}${need}+ breaks it · costs${NBSP}${MINUS}${pile.length}` : `safe · ${need}${NBSP}more to break`;
-    const flash = ui.flash && ui.flash.scale === c ? ui.flash : null;
-    const pips = [];
-    for (let i = 0; i < limit; i++) pips.push(i < total ? 'h13-on' : i < after ? 'h13-gp' : '');
-    // While it's your turn, the preview parts are always in place (hidden), and the note line has a
-    // fixed height: showing a preview or a break never moves anything.
-    return h`<div class="h13-scale h13-${c} ${can ? 'h13-live' : ''} ${breaks ? 'h13-brk' : ''} ${flash ? 'h13-flash' : ''}" data-c="${c}">
-      <div class="h13-scale-head">
-        <h3 class="h13-scale-name">${NAME[c]}</h3>
-        <span class="h13-total num" aria-label="${NAME[c]}: ${total} of ${limit}"><b>${total}</b><span class="h13-of">/${limit}</span></span>
-      </div>
-      <div class="h13-meter" aria-hidden="true">${pips.map((k) => h`<i class="${k}"></i>`)}</div>
-      <p class="h13-risk ${need <= 6 ? 'h13-hot' : ''}">${risk}</p>
-      <p class="h13-note">${
-        can
-          ? h`<span class="h13-note-pv ${breaks ? 'h13-hot' : ''}" aria-hidden="true">${breaks ? `Breaks · ${MINUS}${pile.length}` : `→ ${after}/${limit}`}</span>`
-          : ''
-      }${flash ? h`<span class="h13-note-flash h13-hot">Broke: <span class="h13-nm">${player(flash.by).name}</span> ${MINUS}${flash.n}</span>` : ''}</p>
-      <div class="h13-pile">
-        ${pile.map((w) => h`<div class="h13-blk h13-v${w.v}"><b>${w.v}</b><span>${player(w.by).name}</span></div>`)}
-        ${can ? h`<div class="h13-blk h13-v${you.play.card} h13-ghost" aria-hidden="true"><b>${you.play.card}</b><span>You</span></div>` : ''}
-      </div>
-      <div class="h13-stand" aria-hidden="true"><span class="h13-pan"></span><span class="h13-post"></span><span class="h13-base"></span></div>
-      <p class="h13-count">${plural(pile.length, 'weight', 'weights')}</p>
-    </div>`;
+    const hot = need <= 6;
+
+    x.node.classList.toggle('h13-broken', !!brk);
+    x.node.classList.toggle('h13-hot', hot && !brk);
+    x.node.classList.toggle('h13-live', can);
+    x.node.classList.toggle('h13-brk', breaks);
+    x.node.style.setProperty('--z', pile.filter((w) => w.v === 0).length);
+
+    text(x.total, String(shown));
+    x.totalBox.setAttribute('aria-label', `${NAME[c]}: ${shown} of ${limit}, ${plural(pile.length, 'weight', 'weights')}`);
+    // The pile, bottom up; your weight waits on top while you choose where to drop it.
+    const land = ui.landed.has(c);
+    x.pile.classList.toggle('h13-fresh', !!brk && land);
+    put(
+      x.pile,
+      h`${pile.map((w, i) => blockHtml(w, land && i === pile.length - 1 ? 'h13-in' : ''))}${
+        can && !brk ? blockHtml({ v: you.play.card, by: s.you }, 'h13-ghost') : ''
+      }`,
+    );
+
+    // The beam: tilted toward the standard while the pile is light, level near 13, down when broken.
+    const a = brk ? -TILT : (TILT * Math.max(0, limit - total)) / limit;
+    const dy = (ui.L || 60) * Math.sin((a * Math.PI) / 180);
+    const tf = `${a.toFixed(2)}|${dy.toFixed(2)}`;
+    if (tf !== x.tf) {
+      x.tf = tf;
+      x.beam.style.transform = `rotate(${a.toFixed(2)}deg)`;
+      x.armL.style.transform = `translateY(${(-dy).toFixed(2)}px)`;
+      x.armR.style.transform = `translateY(${dy.toFixed(2)}px)`;
+    }
+
+    // The foot of each scale: its reading, in the words the rulebook uses; on your turn, the drop.
+    put(
+      x.foot,
+      can
+        ? breaks
+          ? h`<button type="button" class="btn h13-drop h13-drop-brk" data-act="place" data-v="${c}" data-k="place-${c}"><span class="h13-sw" aria-hidden="true"></span><span>Break<span class="h13-dc"> ${c}</span></span><span class="num">${MINUS}${real.length}</span></button>`
+          : h`<button type="button" class="btn h13-drop" data-act="place" data-v="${c}" data-k="place-${c}"><span class="h13-sw" aria-hidden="true"></span><span>Drop<span class="h13-dc"> on ${c}</span></span><span class="num">${after}/${limit}</span></button>`
+        : h`<p class="h13-risk">${
+            brk
+              ? h`<span class="h13-nm">${player(brk.by).name}</span>${NBSP}breaks it · <span class="num">${MINUS}${brk.n}</span>`
+              : hot
+                ? h`a${NBSP}<span class="num">${need}+</span> breaks it · costs${NBSP}<span class="num">${MINUS}${real.length}</span>`
+                : h`safe · <span class="num">${need}</span>${NBSP}more to break`
+          }</p>`,
+    );
   }
 
   function applyPreview() {
-    for (const sc of el.scales.querySelectorAll('.h13-scale')) {
-      sc.classList.toggle('h13-pv', sc.dataset.c === ui.preview && sc.classList.contains('h13-live'));
+    for (const c of COLORS) {
+      const n = el.sc[c]?.node;
+      if (n) n.classList.toggle('h13-pv', c === ui.preview && n.classList.contains('h13-live'));
     }
   }
   function setPreview(v) {
@@ -156,175 +254,154 @@ export function mount(root, ctx) {
     applyPreview();
   }
 
-  // ---- turn order -----------------------------------------------------------------------------
+  // ---- the players: a ledger in seat order while choosing, in turn order once plays are up -------
 
-  function orderHtml() {
+  function statusHtml(p, flip) {
     const s = ui.s;
-    const seq = orderIds();
-    const groups = [];
-    for (const id of seq.filter((x) => !player(x).passed)) {
-      const p = player(id);
-      if (!p.play) continue;
-      const key = p.play.token === 'rainbow' ? 'Rainbow' : `Weight ${p.play.card}`;
-      const last = groups[groups.length - 1];
-      if (last && last.key === key) last.ids.push(id);
-      else groups.push({ key, ids: [id], rainbow: p.play.token === 'rainbow' });
+    const st = (t, cls = '') => h`<span class="h13-stt ${cls}">${t}</span>`;
+    const off = p.connected ? '' : h`<span class="badge">Offline</span>`;
+    if (s.phase === 'choose') return off || (p.locked ? st('Locked in', 'h13-ok') : st('Choosing'));
+    if (s.phase === 'over') return s.losers.includes(p.id) ? st('Crushed', 'h13-crushed') : st('Safe', 'h13-ok');
+    if (!cardsUp()) return off;
+    let note = '';
+    if (s.phase === 'study' && s.hurry.includes(p.id)) note = st('Hurried');
+    if (s.phase === 'resolve') {
+      if (p.id === s.current) note = '';
+      else if (p.placed) note = st('Placed');
+      else if (p.passed) note = st('Passed');
     }
-    const passed = seq.filter((x) => player(x).passed);
-    if (passed.length) groups.push({ key: 'Passed', ids: passed, passed: true });
-    const one = (id) => {
-      const p = player(id);
-      const now = id === s.current;
-      const n = seq.indexOf(id) + 1;
-      const pos = now ? raw(NOW_SVG) : p.placed ? raw(CHECK_SVG) : n;
-      return h`<li class="h13-q ${now ? 'h13-now' : p.placed ? 'h13-done' : ''} ${id === s.you ? 'h13-me' : ''}">
-        <span class="h13-pos num" aria-label="${now ? 'Now' : p.placed ? 'Placed' : ordinal(n)}">${pos}</span>
-        <span class="h13-nm">${p.name}</span>${youTag(id)}${playChip(p.play)}</li>`;
-    };
-    return h`${groups.map(
-      (g) => h`<div class="h13-qrow ${g.passed ? 'h13-passers' : ''}">
-        <span class="h13-qk">${g.rainbow ? tok('rainbow', 'h13-sm') : ''}${g.key}</span>
-        <ol class="h13-qs">${g.ids.map(one)}</ol></div>`,
-    )}`;
+    return h`${playChip(p.play, flip ? 'flip' : '')}${off || note}`;
   }
 
-  // ---- the table --------------------------------------------------------------------------------
-
-  function statusHtml(p) {
+  function ledgerHtml() {
     const s = ui.s;
-    const parts = [];
-    const st = (text, cls = '') => h`<span class="h13-stt ${cls}">${text}</span>`;
-    if (s.phase === 'choose') parts.push(p.locked ? st('Locked in', 'h13-ok') : st('Choosing'));
-    else if (cardsUp()) {
-      parts.push(playChip(p.play));
-      if (s.phase === 'study' && s.hurry.includes(p.id)) parts.push(st('Hurried'));
-      if (s.phase === 'resolve') {
-        if (p.id === s.current) parts.push(st('Turn', 'h13-now'));
-        else if (p.placed) parts.push(st('Placed'));
-        else if (p.passed) parts.push(st('Passed'));
-      }
-    } else if (s.phase === 'over') {
-      parts.push(s.losers.includes(p.id) ? st('Crushed', 'h13-hot') : st('Safe', 'h13-ok'));
+    const seat = new Map(s.players.map((p, i) => [p.id, i + 1]));
+    let ids = s.players.map((p) => p.id);
+    if (cardsUp()) {
+      const seq = orderIds();
+      ids = [...seq, ...ids.filter((id) => !seq.includes(id))];
     }
-    if (!p.connected) parts.push(h`<span class="badge">Offline</span>`);
-    return parts;
-  }
-
-  function tableHtml() {
-    const s = ui.s;
-    return h`<table class="table h13-seats">
-      <thead><tr><th class="h13-c-pri" scope="col"><span class="sr-only">Priority</span></th><th scope="col">Player</th><th scope="col" class="h13-c-st">Status</th><th scope="col" class="h13-c-pass">Pass</th><th scope="col" class="h13-c-sc r">Score</th></tr></thead>
-      <tbody>${s.players.map(
-        (p) => h`<tr class="${p.id === s.current ? 'h13-cur' : ''} ${p.id === s.you ? 'me' : ''} ${p.connected ? '' : 'h13-off'}">
-          <td class="h13-c-pri">${p.id === s.priority ? mark() : ''}</td>
-          <td class="h13-c-nm"><span class="h13-nm">${p.name}</span>${youTag(p.id)}</td>
-          <td class="h13-c-st"><span class="h13-st">${statusHtml(p)}</span></td>
-          <td class="h13-c-pass">${p.passes ? h`<span>Left</span>` : h`<span class="muted">Used</span>`}</td>
-          <td class="h13-c-sc r ${p.score < 0 ? 'h13-neg' : ''}">${signed(p.score)}</td></tr>`,
-      )}</tbody></table>`;
+    const flip = s.phase === 'reveal' && ui.flipRound !== s.round;
+    return h`${ids.map((id) => {
+      const p = player(id);
+      const acting = s.phase === 'resolve' && id === s.current;
+      const done = s.phase === 'resolve' && p.placed && !acting;
+      return h`<li class="${acting ? 'acting' : ''} ${done ? 'h13-done' : ''} ${id === s.you ? 'h13-me' : ''} ${p.connected ? '' : 'h13-off'}">
+        <span class="seatno">${pad2(seat.get(id))}</span>
+        <span class="h13-pri">${id === s.priority ? raw('<span class="h13-mark" role="img" aria-label="Priority marker" title="Priority marker"></span>') : ''}</span>
+        <span class="who-name"><span class="h13-nm">${p.name}</span>${id === s.you ? h`<span class="h13-you">you</span>` : ''}</span>
+        <span class="h13-st">${statusHtml(p, flip)}</span>
+        <span class="h13-pass ${p.passes ? '' : 'h13-used'}">${p.passes ? 'Left' : 'Used'}</span>
+        <span class="score">${signed(p.score)}</span>
+      </li>`;
+    })}`;
   }
 
   // ---- your move ----------------------------------------------------------------------------------
+
+  function handHtml(you) {
+    return h`<div class="h13-hand" aria-label="Your hand">
+      <span class="label">Tokens</span>
+      <span class="h13-hset">${TOKENS.map(
+        (t) => h`<span class="h13-hk ${you.tokens[t] ? '' : 'h13-gone'}">${tok(t)}<span class="num">×${you.tokens[t] || 0}</span></span>`,
+      )}</span>
+      <span class="label">Weights</span>
+      <span class="h13-hset h13-hw">${WEIGHTS.map((n) => wt(n, you.cards.includes(n) ? '' : 'h13-used'))}</span>
+    </div>`;
+  }
 
   function chooseHtml(you) {
     const s = ui.s;
     if (you.locked && you.play) {
       const locked = s.players.filter((p) => p.locked).length;
       return h`<h2>Locked in</h2>${mine(you.play)}
-        <p class="h13-line">${locked} of ${s.players.length} locked in</p>
-        <button class="btn secondary block" type="button" data-act="unplay" data-k="unplay">Change</button>`;
+        <p class="h13-line"><span class="num">${locked}/${s.players.length}</span> locked in</p>
+        <button class="btn block" type="button" data-act="unplay" data-k="unplay">Change</button>
+        ${handHtml(you)}`;
     }
     const ready = ui.selTok && ui.selCard !== null;
     const lockWhy = ready ? '' : ui.selTok ? 'Pick a weight.' : ui.selCard !== null ? 'Pick a token.' : 'Pick a token and a weight.';
     return h`<h2>Your play ${hint('actions', 'lock-in', 'Lock in')}</h2>
-      <p class="label" id="h13-tok-l">Token</p>
-      <div class="h13-toks" role="group" aria-labelledby="h13-tok-l">${TOKENS.map((t) => {
+      <div class="h13-toks" role="group" aria-label="Token">${TOKENS.map((t) => {
         const left = you.tokens[t] || 0;
         const sel = ui.selTok === t;
         return h`<button type="button" class="h13-tokbtn ${sel ? 'h13-sel' : ''}" data-act="tok" data-v="${t}" data-k="tok-${t}" aria-pressed="${sel ? 'true' : 'false'}"
           ${reason(left ? '' : `No ${NAME[t].toLowerCase()} token left.`)}>${tok(t)}<span class="h13-nm">${NAME[t]}</span><span class="h13-ct num">×${left}</span></button>`;
       })}</div>
-      <p class="label" id="h13-wt-l">Weight</p>
-      <div class="h13-wts" role="group" aria-labelledby="h13-wt-l">${WEIGHTS.map((n) => {
+      <div class="h13-wts" role="group" aria-label="Weight">${WEIGHTS.map((n) => {
         const has = you.cards.includes(n);
         const sel = ui.selCard === n;
-        return h`<button type="button" class="h13-wtbtn num ${sel ? 'h13-sel' : ''} ${has ? '' : 'h13-used'}" data-act="card" data-v="${n}" data-k="wt-${n}" aria-pressed="${sel ? 'true' : 'false'}"
+        return h`<button type="button" class="h13-wtbtn ${sel ? 'h13-sel' : ''} ${has ? '' : 'h13-used'}" data-act="card" data-v="${n}" data-k="wt-${n}" aria-pressed="${sel ? 'true' : 'false'}"
           ${reason(has ? '' : `Weight ${n} is used.`)}>${n}</button>`;
       })}</div>
       <button type="button" class="btn primary lg block" data-act="lock" data-k="lock" ${reason(lockWhy)}>Lock in</button>`;
   }
 
-  function resolveHtml(you) {
-    const s = ui.s;
-    if (s.current === you.id) {
-      const opts = COLORS.filter((c) => you.play.token === 'rainbow' || c === you.play.token);
-      const moves = opts.map((c) => {
-        const pile = s.scales[c];
-        const after = sum(pile) + you.play.card;
-        return after >= s.limit
-          ? h`<button type="button" class="h13-move h13-brk h13-${c}" data-act="place" data-v="${c}" data-k="place-${c}"><span class="h13-sw" aria-hidden="true"></span><span class="h13-what">Break ${c}</span><span class="h13-val num">${MINUS}${pile.length}</span></button>`
-          : h`<button type="button" class="h13-move h13-${c}" data-act="place" data-v="${c}" data-k="place-${c}"><span class="h13-sw" aria-hidden="true"></span><span class="h13-what">Drop on ${c}</span><span class="h13-val num">${after}/${s.limit}</span></button>`;
-      });
-      let passWhy = '';
-      if (you.passed) passWhy = 'You passed already this round.';
-      else if (!you.passes) passWhy = s.round <= s.redealAfter ? `No pass left until round ${s.redealAfter + 1}.` : 'No pass left.';
-      return h`<h2>Your turn</h2>${mine(you.play)}
-        <div class="h13-moves">${moves}</div>
-        <button type="button" class="btn secondary block" data-act="pass" data-k="pass" ${reason(passWhy)}>Pass</button>`;
-    }
-    const ahead = [...s.queue, ...[...s.passStack].reverse()].indexOf(you.id);
-    const where = you.placed ? 'Placed' : ahead === 0 ? 'Up next' : ahead > 0 ? `${plural(ahead, 'player', 'players')} ahead of you` : '';
-    return h`<h2>Your play</h2>${mine(you.play)}
-      ${where ? h`<p class="h13-line ${ahead === 0 ? 'h13-next' : ''}">${where}</p>` : ''}`;
-  }
-
   function actHtml() {
     const s = ui.s;
     const you = me();
-    if (!you) return h`<h2>Watching</h2><p class="h13-line">${plural(s.players.length, 'player', 'players')}</p>`;
+    if (!you) return '';
     if (s.phase === 'choose') return chooseHtml(you);
     if (s.phase === 'over') {
       const crushed = s.losers.includes(you.id);
       return h`<h2>Final score</h2>
-        <p class="h13-final num ${you.score < 0 ? 'h13-neg' : ''}">${signed(you.score)}</p>
-        <p class="h13-line ${crushed ? 'h13-hot' : 'h13-ok'}">${crushed ? 'Crushed' : 'Safe'}</p>`;
+        <p class="h13-final">${signed(you.score)}</p>
+        <p class="h13-line h13-strong ${crushed ? '' : 'h13-ok'}">${crushed ? 'Crushed' : 'Safe'}</p>`;
     }
-    if (!you.play) return h`<h2>Your play</h2>`;
+    if (!you.play) return h`<h2>Your play</h2>${you.tokens ? handHtml(you) : ''}`;
+    const seq = orderIds();
+    let line = '';
+    let extra = '';
     if (s.phase === 'reveal' || s.phase === 'study') {
-      const hc = s.hurryCount || { hurried: s.hurry.length, of: s.players.length };
-      const hurried = s.hurry.includes(you.id);
-      const seq = orderIds();
-      return h`<h2>Your play</h2>${mine(you.play)}
-        <p class="h13-line">Goes ${ordinal(seq.indexOf(you.id) + 1)} of ${seq.length}</p>
-        ${s.phase === 'study'
-          ? h`<div class="h13-hurry">
-              <button type="button" class="btn ${hurried ? 'secondary' : 'primary'} block" data-act="hurry" data-k="hurry"
-                ${hurried ? raw('aria-disabled="true" data-reason="You hurried." title="You hurried."') : ''}>${hurried ? 'Hurried' : 'Hurry'}</button>
-              <span class="h13-hurry-n num">${hc.hurried}/${hc.of} hurrying</span>${hint('actions', 'hurry', 'Hurry')}
-            </div>`
-          : ''}`;
+      line = h`Goes <span class="num">${ordinal(seq.indexOf(you.id) + 1)}</span> of <span class="num">${seq.length}</span>`;
+      if (s.phase === 'study') {
+        const hc = s.hurryCount || { hurried: s.hurry.length, of: s.players.length };
+        const hurried = s.hurry.includes(you.id);
+        extra = h`<div class="h13-hurry">
+          <button type="button" class="btn ${hurried ? '' : 'primary'}" data-act="hurry" data-k="hurry"
+            ${hurried ? raw('aria-disabled="true" data-reason="You hurried." title="You hurried."') : ''}>${hurried ? 'Hurried' : 'Hurry'}</button>
+          <span class="h13-hurry-n"><span class="num">${hc.hurried}/${hc.of}</span> hurrying</span>${hint('actions', 'hurry', 'Hurry')}
+        </div>`;
+      }
+    } else if (s.current === you.id) {
+      let passWhy = '';
+      if (you.passed) passWhy = 'You passed already this round.';
+      else if (!you.passes) passWhy = s.round <= s.redealAfter ? `No pass left until round ${s.redealAfter + 1}.` : 'No pass left.';
+      line = you.play.token === 'rainbow' ? 'Your turn · any scale' : `Your turn · ${NAME[you.play.token].toLowerCase()} scale`;
+      extra = h`<button type="button" class="btn block" data-act="pass" data-k="pass" ${reason(passWhy)}>Pass</button>`;
+    } else {
+      const ahead = [...s.queue, ...[...s.passStack].reverse()].indexOf(you.id);
+      line = you.placed ? 'Placed' : ahead === 0 ? 'Up next' : ahead > 0 ? `${plural(ahead, 'player', 'players')} ahead of you` : '';
     }
-    return resolveHtml(you);
-  }
-
-  function handHtml(you) {
-    return h`<div class="h13-hrow"><span class="label">Tokens</span><span class="h13-hset">${TOKENS.map(
-      (t) => h`<span class="h13-hk ${you.tokens[t] ? '' : 'h13-gone'}">${tok(t)}<span class="num">×${you.tokens[t] || 0}</span></span>`,
-    )}</span></div>
-      <div class="h13-hrow"><span class="label">Weights</span><span class="h13-hset">${WEIGHTS.map((n) => wt(n, you.cards.includes(n) ? '' : 'h13-used'))}</span></div>
-      <div class="h13-hrow"><span class="label">Pass</span><span>${you.passes ? 'Left' : h`<span class="muted">Used</span>`}</span></div>`;
+    return h`<h2>Your play</h2>${mine(you.play)}
+      ${line ? h`<p class="h13-line ${s.current === you.id || line === 'Up next' ? 'h13-strong' : ''}">${line}</p>` : ''}
+      ${extra}${handHtml(you)}`;
   }
 
   // ---- what happened ------------------------------------------------------------------------------
 
-  const isRoundMark = (l) => l.k === 'round' && /^Round \d+$/.test(l.t);
+  const roundMark = (l) => l.k === 'round' && /^Round (\d+)$/.exec(l.t);
+
+  /** The latest lines, newest first, each with the round it happened in. */
+  function logItems(max) {
+    const s = ui.s;
+    const out = [];
+    let r = s.round;
+    for (let i = s.log.length - 1; i >= 0 && out.length < max; i--) {
+      const l = s.log[i];
+      const m = roundMark(l);
+      if (m) {
+        r = Number(m[1]) - 1;
+        continue;
+      }
+      out.push({ ...l, r: Math.max(1, r) });
+    }
+    return out;
+  }
 
   function logHtml() {
-    const items = ui.s.log.slice(-18).reverse();
-    return h`${items.map((l) =>
-      isRoundMark(l)
-        ? h`<li class="h13-lg-round">${l.t}</li>`
-        : h`<li class="${l.k === 'break' ? 'h13-brk' : l.k === 'round' ? 'h13-lg-key' : ''}">${l.t}</li>`,
+    return h`${logItems(4).map(
+      (l, i) => h`<li class="${l.k === 'break' ? 'h13-lg-brk' : ''} ${i === 0 ? 'h13-lg-new' : ''}" title="${l.t}"><span class="h13-lg-r num">R${pad2(l.r)}</span><span class="h13-lg-t">${l.t}</span></li>`,
     )}`;
   }
 
@@ -334,32 +411,24 @@ export function mount(root, ctx) {
     const s = ui.s;
     if (!s) return;
     const you = me();
-
-    const last = [...s.log].reverse().find((l) => !isRoundMark(l));
-    el.last.hidden = !last;
-    if (last) {
-      el.last.className = `h13-last ${last.k === 'break' ? 'h13-brk' : ''}`;
-      el.last.title = last.t;
-      if (el.lastText.textContent !== last.t) el.lastText.textContent = last.t;
-    }
-
-    put(el.scales, h`${COLORS.map((c) => scaleHtml(c, you))}`);
+    if (!el.sc.red) buildScales(s.limit);
+    layout();
+    for (const c of COLORS) renderScale(c, you);
     applyPreview();
 
-    const up = cardsUp();
-    el.order.hidden = !up;
-    if (up) put(el.orderBody, orderHtml());
+    text(el.plHead, cardsUp() ? 'Turn order' : 'Players');
+    text(el.stHead, s.phase === 'choose' ? 'Status' : s.phase === 'over' ? 'Outcome' : 'Play');
+    const n = s.players.length;
+    el.ledger.style.setProperty('--row', `${n <= 6 ? 36 : n <= 9 ? 32 : 27}px`);
+    put(el.ledger, ledgerHtml());
+    if (s.phase === 'reveal') ui.flipRound = s.round;
 
-    put(el.tableBody, tableHtml());
-
-    el.act.classList.toggle('emph', !!s.hud?.yourTurn);
+    // A watcher has no move to make (the status bar already says Watching).
+    el.act.hidden = !you;
     put(el.act, actHtml());
-
-    const showHand = !!you && !!you.tokens && s.phase !== 'choose';
-    el.hand.hidden = !showHand;
-    if (showHand) put(el.handBody, handHtml(you));
-
     put(el.log, logHtml());
+    const last = logItems(1)[0];
+    text(el.live, last ? last.t : '');
   }
 
   // ---- input --------------------------------------------------------------------------------------
@@ -407,6 +476,8 @@ export function mount(root, ctx) {
   root.addEventListener('mouseover', onOver);
   root.addEventListener('focusin', onOver);
   root.addEventListener('mouseleave', onLeave);
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => render()) : null;
+  ro?.observe(el.scales);
 
   return {
     update(game) {
@@ -416,25 +487,40 @@ export function mount(root, ctx) {
         ui.selTok = ui.selCard = null;
         ui.preview = null;
       }
-      // A scale that just broke is marked for a few seconds.
+      const prev = ui.s;
+      // Which scales just took a weight (it lands, then the beam moves).
+      ui.landed = new Set(prev ? COLORS.filter((c) => game.scales[c].length > prev.scales[c].length) : []);
+      // A held scale that has taken another weight since it broke shows its real pile at once.
+      for (const c of Object.keys(ui.broken)) {
+        if (game.scales[c].length !== ui.broken[c].after) {
+          clearTimeout(ui.brkTimer[c]);
+          delete ui.broken[c];
+        }
+      }
+      // A scale that just broke: hold the broken pile, beam down and pan dark, then let it right itself.
       const seq = game.lastBreak ? game.lastBreak.seq : null;
       if (ui.seenBreak === undefined) ui.seenBreak = seq;
       else if (seq !== ui.seenBreak) {
         ui.seenBreak = seq;
-        if (game.lastBreak) {
-          ui.flash = game.lastBreak;
-          clearTimeout(ui.flashTimer);
-          ui.flashTimer = setTimeout(() => {
-            ui.flash = null;
+        const b = game.lastBreak;
+        if (b && prev) {
+          const w = game.scales[b.scale][0];
+          ui.broken[b.scale] = { pile: [...prev.scales[b.scale], ...(w ? [w] : [])], by: b.by, n: b.n, after: game.scales[b.scale].length };
+          ui.landed.add(b.scale);
+          clearTimeout(ui.brkTimer[b.scale]);
+          ui.brkTimer[b.scale] = setTimeout(() => {
+            delete ui.broken[b.scale];
+            ui.landed.delete(b.scale);
             render();
-          }, 4000);
+          }, BREAK_HOLD);
         }
       }
       ui.s = game;
       render();
     },
     unmount() {
-      clearTimeout(ui.flashTimer);
+      Object.values(ui.brkTimer).forEach(clearTimeout);
+      ro?.disconnect();
       root.removeEventListener('click', onClick);
       root.removeEventListener('mouseover', onOver);
       root.removeEventListener('focusin', onOver);
