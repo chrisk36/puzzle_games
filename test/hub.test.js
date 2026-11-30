@@ -110,18 +110,25 @@ describe('site', () => {
   });
 });
 
-test('no owner or show branding in what the site serves', () => {
+test('no owner branding; the show is credited only on its fan versions', () => {
   const files = [
     'hub/index.html',
     ...fs.readdirSync(path.join(ROOT, 'hub/static')).map((f) => `hub/static/${f}`),
-    'games/registry.js',
     ...GAMES.flatMap((g) => ['rules.js', 'public/client.js', 'public/client.css'].map((f) => `games/${g.id}/${f}`)),
   ].filter((f) => fs.existsSync(path.join(ROOT, f)));
   for (const f of files) {
     const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    for (const bad of [/christian/i, /devil'?s plan/i, /\bTEO\b/, /netflix\.com/i]) {
+    for (const bad of [/christian/i, /devil'?s plan/i, /\bTEO\b/]) {
       assert.ok(!bad.test(text), `${f} mentions ${bad}`);
     }
+  }
+  const registry = fs.readFileSync(path.join(ROOT, 'games/registry.js'), 'utf8');
+  assert.ok(!/christian/i.test(registry));
+  // Credit lines only on the two fan versions; never on the original games.
+  const credited = GAMES.filter((g) => g.credit).map((g) => g.id);
+  assert.deepEqual(credited, ['heavy-13', 'secret-code']);
+  for (const line of registry.split('\n')) {
+    if (/devil'?s plan/i.test(line)) assert.match(line, /^\s*credit:/, `registry mentions the show outside a credit: ${line.trim()}`);
   }
 });
 

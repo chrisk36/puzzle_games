@@ -47,6 +47,12 @@
   --motif-url: none; /* one repeating detail drawn with 1px lines, used as a mask */
   --motif-size: auto;
   --motif-height: 0px;
+  --cover-bg: var(--black); /* the room behind the cover art */
+  --cover-pool: var(--grey-900); /* the pool of light under the pieces */
+  --table-art: none; /* framing drawn on the table (background-image layers) */
+  --table-art-size: auto;
+  --table-art-pos: 0 0;
+  --table-art-repeat: no-repeat;
 
   /* ---- type ---- */
   --font-display: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif; /* headings: condensed caps */

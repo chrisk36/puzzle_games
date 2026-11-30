@@ -7,7 +7,7 @@
 //   /games/<id>/rules    the full rulebook, tabbed, deep-linkable (#tab or #tab/section)
 //   /room/<CODE>         the room (room.js)
 
-import { SITE, GAMES, TYPES, gameById, playersLabel } from './registry.js';
+import { SITE, GAMES, TYPES, SHOW_URL, gameById, playersLabel } from './registry.js';
 import { h, raw, esc, toast, store } from './dom.js';
 import { cover } from './covers.js';
 import { loadRules, mountRulebook, parseTarget } from './rulebook.js';
@@ -172,9 +172,10 @@ function gameTags(g, extra = []) {
 const metaLine = (g) => [playersLabel(g), TYPES[g.type] || g.type, g.season ? `Season ${g.season}` : null].filter(Boolean).join(' · ');
 
 function box(g) {
-  return h`<a class="box" href="/games/${g.id}" data-link>
+  return h`<a class="box" href="/games/${g.id}" data-link data-game="${g.id}">
     ${cover(g)}
     <span class="box-body">
+      ${g.room ? h`<span class="box-room">${g.room}</span>` : ''}
       <span class="box-title">${g.title}</span>
       <span class="sr-only">${g.description}</span>
       <span class="box-meta"><span>${metaLine(g)}</span><span class="live" data-live="${g.id}"></span></span>
@@ -301,23 +302,21 @@ function wireNameField(input, errEl) {
 
 function home() {
   main.innerHTML = h`<div class="wrap home">
-    <section class="home-top">
-      <div class="home-lede">
+    <section class="desk" aria-label="Your name and room code">
+      <div class="desk-lede">
         <h1>Party games for friends.</h1>
-        <p>Everyone plays for themselves. Start a room, share the code, play in the browser.</p>
+        <p>Everyone plays for themselves. Pick a game below, or enter a room code.</p>
       </div>
-      <div class="home-forms">
-        <form class="name-card" data-form="name" novalidate>${nameField('home-name', 'home-name-err')}</form>
-        <form class="join-card" data-form="code" novalidate>
-          <label class="label" for="join-code">Join a room</label>
-          ${keypad('join-code', 'join-status')}
-          <button class="btn primary lg block" type="submit">Join room</button>
-          <p class="join-status" id="join-status" role="status">4-letter code</p>
-        </form>
-      </div>
+      <form class="name-card" data-form="name" novalidate>${nameField('home-name', 'home-name-err')}</form>
+      <form class="join-card" data-form="code" novalidate>
+        <label class="label" for="join-code">Join a room</label>
+        ${keypad('join-code', 'join-status')}
+        <button class="btn primary" type="submit">Join room</button>
+        <p class="join-status" id="join-status" role="status">4-letter code</p>
+      </form>
     </section>
     <section class="home-games" aria-labelledby="games-h">
-      <h2 id="games-h" class="section-h">Games</h2>
+      <h2 id="games-h" class="section-h">Games <span>${GAMES.length} rooms</span></h2>
       <div class="shelf">${GAMES.map(box)}</div>
     </section>
     <section class="home-rooms" aria-labelledby="rooms-h">
@@ -397,9 +396,11 @@ async function intro(g) {
       <div class="intro-art">${cover(g)}</div>
       <div class="intro-main">
         <span class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${tags.players || playersLabel(g)}</span>${tags.length ? h`<span class="tag">${tags.length}</span>` : ''}<span class="tag">${tags.type || TYPES[g.type] || g.type}</span></span>
+        ${g.room ? h`<span class="intro-room">${g.room}</span>` : ''}
         <h1>${g.title}</h1>
         <p class="goal">${it.goal}</p>
         <ol class="bullets">${it.bullets.map((b) => h`<li>${b}</li>`)}</ol>
+        ${g.credit ? h`<p class="credit-line">${g.credit} Unofficial and not affiliated with Netflix. <a href="${SHOW_URL}" target="_blank" rel="noopener">Watch the show</a>.</p>` : ''}
         ${Kit.getName() ? '' : h`<div class="intro-name">${nameField('intro-name', 'intro-name-err')}</div>`}
         <div class="intro-actions">
           <button class="btn primary lg" data-do="new" ${playable(g.id) ? '' : raw('aria-disabled="true" data-reason="This game isn\'t ready yet."')}>New game</button>

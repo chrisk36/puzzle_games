@@ -12,6 +12,7 @@
 import { gameById, playersLabel, TYPES } from './registry.js';
 import { h, raw, esc, fmtClock, toast, store } from './dom.js';
 import { openRules, closeRules, resetRules, parseTarget, loadRules, isRulesOpen } from './rulebook.js';
+import { cover } from './covers.js';
 
 const Kit = window.HubKit;
 const seatKey = (code) => `parlor.seat.${code}`;
@@ -314,8 +315,8 @@ export function mountRoom(main, code, { go }) {
     const empty = Math.max(0, Math.min(room.max, Math.max(room.min, n + 1)) - n);
     const host = room.seats.find((x) => x.id === room.hostId);
     keepFocus(() => (body.innerHTML = h`<div class="wrap lobby">
-      <div class="lobby-head">
-        <div><div class="eyebrow">Waiting room</div><h1>${g.title}</h1></div>
+      <div class="lobby-head" data-game="${g.id}">
+        <div class="lobby-title">${cover(g)}<div><div class="eyebrow">Waiting room${g.room ? ` · ${g.room}` : ''}</div><h1>${g.title}</h1></div></div>
         <div class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${playersLabel(g)}</span><span class="tag">${TYPES[g.type] || g.type}</span></div>
       </div>
       <div class="lobby-grid">
@@ -445,7 +446,7 @@ export function mountRoom(main, code, { go }) {
     if (!ui.game || ui.game.id !== g.id || ui.game.matchNo !== s.room.matchNo) {
       unmountGame();
       body.innerHTML = h`<div class="match"><div class="hud" id="hud" role="region" aria-label="Main Match status"><div class="turnbar" aria-hidden="true"></div><div class="hud-slot"></div></div>
-        <div class="match-body" data-game="${g.id}"><div class="g-${g.id} game-root wrap" id="game-root"></div></div></div>`.s;
+        <div class="match-body" data-game="${g.id}"><div class="room-plate wrap" aria-hidden="true"><b>${g.room || g.title}</b><i></i></div><div class="g-${g.id} game-root wrap" id="game-root"></div></div></div>`.s;
       const rootEl = body.querySelector('#game-root');
       const slot = { id: g.id, matchNo: s.room.matchNo, view: null, rootEl, loading: true };
       ui.game = slot;

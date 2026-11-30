@@ -1,13 +1,14 @@
 /* Heavy 13 identity: "The Assay Office". A weighing room where everything is measured and nothing
- * is trusted. Brass and blackened iron; ruler tick marks; a stamped slab face for the title and the
- * weights. Read by the shared cover, intro header and table area, and by this game's play screen.
- * The scale colours (red, blue, green) are game data: players must tell the scales apart. */
+ * is trusted. Brass and blackened iron; ruler graduations; a stamped slab face for the title and the
+ * weights. Read by the shared cover, intro header, room plate and table area, and by this game's
+ * play screen. The scale colours (red, blue, green) are game data: players must tell them apart. */
 @import url('https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&display=swap');
 
 [data-game='heavy-13'] {
   --house-tint: #b8862b; /* aged brass */
-  --iron: #121212; /* blackened iron */
-  --brass-edge: #e0b862; /* the soft metallic highlight on a brass edge */
+  --brass-edge: #e2bb66; /* the soft metallic highlight on a brass edge */
+  --brass-deep: #3a2a0f;
+  --iron: #121110; /* blackened iron */
   --piece-face: var(--house-tint);
   --piece-edge: var(--brass-edge);
   --piece-ink: var(--iron);
@@ -15,28 +16,41 @@
   --display-weight: 700;
   --display-case: uppercase;
   --display-tracking: 0.04em;
-  /* ruler ticks, like the scale on a balance beam */
-  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M.5 0v10M6.5 0v4M12.5 0v6.5M18.5 0v4' stroke='black'/%3E%3C/svg%3E");
-  --motif-size: 24px 10px;
-  --motif-height: 10px;
+  /* ruler graduations: a long tick every 5, a mid tick at 2.5, a short tick every unit */
+  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='14'%3E%3Cpath d='M0 13.5h50M.5 0v14M10.5 9v5M20.5 9v5M25.5 5v9M30.5 9v5M40.5 9v5' stroke='black'/%3E%3C/svg%3E");
+  --motif-size: 50px 14px;
+  --motif-height: 14px;
+  --cover-bg: #16110a;
+  --cover-pool: #261c0c;
+  --table-bg: #0b0a08;
+  /* the table is a balance bench: brass graduations run down both sides */
+  --table-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='50'%3E%3Cpath d='M0 .5h18M0 10.5h5M0 20.5h5M0 25.5h10M0 30.5h5M0 40.5h5' stroke='%23b8862b' stroke-opacity='.5'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='50'%3E%3Cpath d='M18 .5H0M18 10.5h-5M18 20.5h-5M18 25.5h-10M18 30.5h-5M18 40.5h-5' stroke='%23b8862b' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --table-art-size: 18px 50px;
+  --table-art-pos: left 0 top 0, right 0 top 0;
+  --table-art-repeat: repeat-y;
   /* game data: the three scales */
   --scale-red: #ff5468;
   --scale-blue: #5b8cff;
   --scale-green: #3ccf86;
 }
 
-/* cover: one brass balance on black, one pan lower than the other */
+/* cover: one brass balance on a graduated bench, one pan lower than the other */
 .cv-h13 svg {
-  width: 220px;
+  width: 260px;
   height: 150px;
   fill: none;
   stroke: var(--house-tint);
   stroke-width: 2;
   stroke-linecap: square;
 }
+.cv-h13 .rule {
+  stroke-width: 1;
+  opacity: 0.8;
+}
 .cv-h13 .post {
-  stroke: var(--grey-500);
-  stroke-width: 3;
+  stroke: var(--brass-deep);
+  stroke-width: 4;
 }
 .cv-h13 .beam circle {
   fill: var(--brass-edge);
@@ -58,4 +72,9 @@
   fill: var(--iron);
   stroke: var(--brass-edge);
   stroke-width: 1;
+}
+.cv-h13 .mark {
+  fill: var(--house-tint);
+  stroke: none;
+  font: 700 26px var(--display-font);
 }

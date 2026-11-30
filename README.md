@@ -12,7 +12,9 @@ competes for themselves. One Node process serves everything, on one free Render 
 | Hold Out | 3–8 | Bidding |
 | Lowest Alone | 3–8 | Bidding |
 
-Unofficial fan project. Not affiliated with Netflix.
+Unofficial fan project. Not affiliated with Netflix. Heavy 13 and Secret Code are fan versions of
+games from *The Devil's Plan*, Season 3; their pages credit the show and link to it. The other
+four games are originals.
 
 ## How it plays
 
@@ -110,6 +112,12 @@ sets only variables plus its cover drawing:
 | `--piece-face`, `--piece-edge`, `--piece-ink` | what the pieces are made of |
 | `--motif-url`, `--motif-size`, `--motif-height` | one repeating 1px-line detail (a mask image) |
 | `--display-font` (+ weight, case, tracking) | the game's title and its big numbers only |
+| `--cover-bg`, `--cover-pool` | the room behind its cover art, and the pool of light under the pieces |
+| `--table-art` (+ size, position, repeat) | framing drawn on its table: rulers, corner brackets, chalk smudges |
+
+Each room announces itself: the home page plaques, intros and waiting rooms set the game's title
+in its own face and house tint under its room name, and every play screen opens with a room plate
+(the room's name, then its motif at full strength).
 
 The status bar, buttons, inputs, ledger, timers, rulebook drawer and results table never change
 by game. Colours that are game data (Secret Code's five card colours, Heavy 13's three scales,

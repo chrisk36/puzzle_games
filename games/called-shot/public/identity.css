@@ -13,17 +13,28 @@
   --display-font: 'Share Tech Mono', ui-monospace, monospace;
   --display-weight: 400;
   --display-case: uppercase;
-  --display-tracking: 0.12em;
-  /* range-finder ticks */
-  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M.5 0v8M8.5 4v4' stroke='black'/%3E%3C/svg%3E");
-  --motif-size: 16px 8px;
-  --motif-height: 8px;
+  --display-tracking: 0.14em;
+  /* range-finder ticks: a long tick every 40, short ticks every 8, a cross at the centre */
+  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='13'%3E%3Cpath d='M0 6.5h80M.5 0v13M8.5 3.5v6M16.5 3.5v6M24.5 3.5v6M32.5 3.5v6M40.5 1v11M48.5 3.5v6M56.5 3.5v6M64.5 3.5v6M72.5 3.5v6' stroke='black'/%3E%3C/svg%3E");
+  --motif-size: 80px 13px;
+  --motif-height: 13px;
+  --cover-bg: #0b1115;
+  --cover-pool: #15212a;
+  --table-bg: #080c0f;
+  /* corner brackets frame the table, as in a scope */
+  --table-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M.5 30V.5H30' fill='none' stroke='%238fa3b0' stroke-opacity='.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M0 .5h29.5V30' fill='none' stroke='%238fa3b0' stroke-opacity='.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M.5 0v29.5H30' fill='none' stroke='%238fa3b0' stroke-opacity='.7'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M0 29.5h29.5V0' fill='none' stroke='%238fa3b0' stroke-opacity='.7'/%3E%3C/svg%3E");
+  --table-art-size: 30px 30px;
+  --table-art-pos: left 16px top 16px, right 16px top 16px, left 16px bottom 16px, right 16px bottom 16px;
+  --table-art-repeat: no-repeat;
 }
 
-/* cover: two steel plates face down inside a crosshair */
+/* cover: two steel plates face down inside a crosshair, range ticks on the cross */
 .cv-cs {
   position: relative;
-  width: 170px;
+  width: 180px;
   height: 160px;
   gap: 8px;
 }
@@ -37,11 +48,13 @@
 }
 .cv-cs-sight {
   position: absolute;
-  left: 5px;
-  top: 0;
-  width: 160px;
+  inset: 0;
+  width: 180px;
   height: 160px;
   fill: none;
   stroke: var(--house-tint);
   stroke-width: 1;
+}
+.cv-cs-sight .corner {
+  stroke-width: 1.5;
 }

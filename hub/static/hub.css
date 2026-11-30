@@ -118,57 +118,78 @@
   color: var(--white);
 }
 
-/* ---- home: one lit column, then the plaques ---------------------------------------------- */
+/* ---- home: the front desk, then the rooms ------------------------------------------------ */
+/* Everything you need to get in sits in one bar at the top, so the games start right below it. */
 
 .home {
   display: flex;
   flex-direction: column;
-  gap: 72px;
-  padding-top: 32px;
+  gap: 40px;
+  padding-top: 8px;
 }
-.home-top {
-  width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) auto;
+  align-items: end;
   gap: 28px;
-}
-.home-lede {
-  text-align: center;
-}
-.home-lede h1 {
-  font-size: clamp(34px, 4.4vw, 52px);
-  letter-spacing: 0.1em;
-}
-.home-lede p {
-  margin-top: 12px;
-  color: var(--grey-300);
-  font-size: 15px;
-}
-.home-forms {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 26px;
+  padding: 22px 26px;
   background: var(--grey-900);
   border: 1px solid var(--grey-600);
+  border-top: 1px solid var(--red);
   border-radius: var(--r-panel);
 }
-.name-card .err,
-.join-card .err {
-  margin-top: 2px;
+.desk-lede h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: 0.1em;
+}
+.desk-lede p {
+  margin-top: 8px;
+  color: var(--grey-300);
+  font-size: 14px;
+}
+.desk .err {
+  position: absolute;
+  margin-top: 6px;
+  z-index: 2;
+  background: var(--grey-900);
+}
+.desk .field {
+  position: relative;
 }
 .join-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 22px;
-  border-top: 1px solid var(--grey-600);
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  row-gap: 8px;
+  align-items: end;
+}
+.join-card > .label {
+  grid-column: 1 / -1;
 }
 .join-card .keypad {
-  width: 100%;
-  --cell: 77px;
+  --cell: 52px;
+  --gap: 8px;
+  height: 56px;
+}
+.join-card .keypad .code-input {
+  font-size: 30px;
+}
+.join-card .btn {
+  min-height: 56px;
+}
+.join-card .join-status {
+  grid-column: 1 / -1;
+  min-height: 1.4em;
+}
+.home-games .section-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.home-games .section-h span {
+  color: var(--grey-300);
+  letter-spacing: 0.08em;
 }
 .join-row {
   display: flex;
@@ -262,11 +283,21 @@
   padding: 20px 22px 22px;
   border-top: 1px solid var(--grey-600);
 }
-.box-title {
-  font: 600 26px/1 var(--font-display);
-  letter-spacing: 0.08em;
+.box-room {
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--white);
+  color: var(--grey-300);
+}
+/* The game's title in its own display face and house tint: the room announcing itself. */
+.box-title {
+  font-family: var(--display-font);
+  font-weight: var(--display-weight);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-case);
+  color: var(--house-tint);
 }
 .box-meta {
   display: flex;
@@ -321,21 +352,29 @@
 
 .art {
   position: relative;
-  height: 196px;
+  height: 188px;
   display: grid;
   place-items: center;
-  background: var(--black);
+  background: var(--cover-bg);
   overflow: hidden;
+  transition: filter var(--t-slow) var(--ease);
+}
+.box .art {
+  filter: brightness(0.86);
+}
+.box:hover .art,
+.box:focus-visible .art {
+  filter: none;
 }
 .art::before {
   content: '';
   position: absolute;
   left: 18%;
   right: 18%;
-  bottom: 16px;
+  top: calc(50% + 50px);
   height: 34px;
   border-radius: 50%;
-  background: var(--grey-900);
+  background: var(--cover-pool);
 }
 .cv {
   position: relative;
@@ -362,8 +401,15 @@
   align-items: start;
   margin-top: 16px;
 }
+.intro-art .art::before {
+  top: calc(50% + 78px);
+  height: 44px;
+}
+.intro-art .art .cv {
+  transform: scale(1.45);
+}
 .intro-art .art {
-  height: 360px;
+  height: 380px;
   border-radius: var(--r-panel);
   border: 1px solid var(--grey-600);
 }
@@ -376,7 +422,22 @@
   color: var(--grey-200);
   border-color: var(--grey-500);
 }
+.intro-room {
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+}
+.credit-line {
+  font-size: 13px;
+  color: var(--grey-300);
+  max-width: 56ch;
+}
+.credit-line a {
+  color: var(--grey-200);
+}
 .intro-main h1 {
+  color: var(--house-tint);
   font-family: var(--display-font, var(--font-display));
   font-weight: var(--display-weight, 600);
   font-size: clamp(40px, 5vw, 64px);
@@ -391,10 +452,9 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  width: min(100%, 280px);
+  width: min(100%, 420px);
   height: var(--motif-height, 1px);
   background: var(--house-tint);
-  opacity: 0.85;
   -webkit-mask: var(--motif-url, none) left center / var(--motif-size, auto) repeat-x;
   mask: var(--motif-url, none) left center / var(--motif-size, auto) repeat-x;
 }
@@ -756,6 +816,33 @@
   font-size: clamp(32px, 4vw, 48px);
   margin-top: 8px;
 }
+.lobby-head[data-game] h1 {
+  font-family: var(--display-font);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-case);
+  color: var(--house-tint);
+}
+.lobby-head .art {
+  width: 180px;
+  height: 104px;
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-panel);
+}
+.lobby-head .art .cv {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.55);
+}
+.lobby-head .art::before {
+  display: none;
+}
+.lobby-title {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
 .lobby-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -1022,25 +1109,41 @@
   gap: 6px;
   font-size: 13px;
 }
-/* The table: the darkest part of the page, so the pieces stand out. A game's identity may give
-   it its own surface (--table-bg) and draws its motif along the top edge in its house tint. */
+/* The table: the darkest part of the page, so the pieces stand out. Each game's identity gives it
+   its own surface (--table-bg) and framing art (--table-art: rulers, brackets, smudges). */
 .match-body {
   position: relative;
-  padding: 28px 0 32px;
-  background: var(--table-bg, var(--black));
+  padding: 0 0 36px;
+  background-color: var(--table-bg, var(--black));
+  background-image: var(--table-art, none);
+  background-size: var(--table-art-size, auto);
+  background-position: var(--table-art-pos, 0 0);
+  background-repeat: var(--table-art-repeat, no-repeat);
   border-bottom: 1px solid var(--grey-600);
 }
-.match-body::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+/* The room plate: the room's name in its own face, then its motif at full strength. */
+.room-plate {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 18px;
+  padding-bottom: 22px;
+}
+.room-plate b {
+  flex: none;
+  font-family: var(--display-font);
+  font-weight: var(--display-weight);
+  font-size: 15px;
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  color: var(--house-tint);
+}
+.room-plate i {
+  flex: 1;
   height: var(--motif-height, 0px);
   background: var(--house-tint);
-  opacity: 0.4;
-  -webkit-mask: var(--motif-url, none) left top / var(--motif-size, auto) repeat-x;
-  mask: var(--motif-url, none) left top / var(--motif-size, auto) repeat-x;
+  -webkit-mask: var(--motif-url, none) left center / var(--motif-size, auto) repeat-x;
+  mask: var(--motif-url, none) left center / var(--motif-size, auto) repeat-x;
 }
 body.in-match .site-head {
   display: none;
@@ -1087,19 +1190,24 @@ body.in-match .site-foot {
 
 @media (max-width: 760px) {
   .home {
-    gap: 48px;
-    padding-top: 8px;
+    gap: 32px;
+    padding-top: 0;
   }
-  .home-forms {
-    padding: 20px;
+  .desk {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 18px;
+  }
+  .join-card {
+    grid-template-columns: 1fr;
   }
   .join-card .keypad {
-    --cell: calc((100vw - 2 * var(--gutter) - 40px - 3 * var(--gap)) / 4);
-    --gap: 10px;
-    height: 72px;
+    --cell: calc((100vw - 2 * var(--gutter) - 38px - 3 * var(--gap)) / 4);
+    --gap: 8px;
+    width: 100%;
   }
-  .code-input {
-    font-size: 36px;
+  .lobby-head .art {
+    display: none;
   }
   .shelf {
     grid-template-columns: 1fr;
