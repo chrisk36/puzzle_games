@@ -206,7 +206,7 @@ export function mountRoom(main, code, { go }) {
     const s = ui.state;
     const hud = s?.game?.hud;
     if (!s || s.room.status !== 'playing' || !hud) return null;
-    return { label: hud.label, deadline: hud.deadline, now, yourTurn: !!hud.yourTurn, turn: turnText(hud) };
+    return { phase: hud.phase, label: hud.label, deadline: hud.deadline, now, yourTurn: !!hud.yourTurn, turn: turnText(hud) };
   }
 
   function rules(target) {

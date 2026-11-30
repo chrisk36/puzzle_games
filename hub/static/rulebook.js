@@ -92,7 +92,7 @@ function panelHtml(rules, tab, prefix) {
 /**
  * Render a tabbed rulebook into `root`. Returns { select(tab, section) }.
  * opts: gameId, tab, section, prefix (unique id prefix), onSelect(tab) (e.g. to update the URL),
- * phase (remembered with the tab in play).
+ * phase (remembered with the tab in play; a value or a function that returns the current phase).
  */
 export function mountRulebook(root, rules, { gameId, tab = 'overview', section = null, prefix = 'rb', onSelect, phase } = {}) {
   const tabs = rules.tabs;
@@ -109,6 +109,7 @@ export function mountRulebook(root, rules, { gameId, tab = 'overview', section =
   const panel = root.querySelector('.rb-panel');
   const buttons = [...root.querySelectorAll('.rb-tab')];
   let current = null;
+  const phaseNow = () => (typeof phase === 'function' ? phase() : phase);
 
   function select(id, sec = null, { focus = false, quiet = false } = {}) {
     const t = tabs.find((x) => x.id === id) || tabs[0];
@@ -126,7 +127,7 @@ export function mountRulebook(root, rules, { gameId, tab = 'overview', section =
       const btn = buttons.find((b) => b.dataset.tab === t.id);
       // Keep the chosen tab in view in a scrolling tab bar (phones).
       btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      if (gameId) remember(gameId, t.id, phase);
+      if (gameId) remember(gameId, t.id, phaseNow());
       if (!quiet) onSelect?.(t.id, null);
     }
     if (focus) buttons.find((b) => b.dataset.tab === t.id).focus();
@@ -171,6 +172,10 @@ export function mountRulebook(root, rules, { gameId, tab = 'overview', section =
 let drawer = null;
 let returnFocus = null;
 let hudFn = null;
+let openPhase = null;
+// The phase right now (it can change while the drawer is open), so a tab the player picks is
+// remembered against the phase they picked it in.
+const livePhase = () => hudFn?.()?.phase ?? openPhase;
 let hudTimer = null;
 
 function ensureDrawer() {
@@ -222,15 +227,16 @@ export async function openRules({ gameId, title, target = null, phase = null, hu
   const d = ensureDrawer();
   if (!isRulesOpen()) returnFocus = document.activeElement;
   d.querySelector('#drawer-title').textContent = `${title}`;
+  hudFn = hud;
+  openPhase = phase;
   const pick = target || tabForPhase(rules, gameId, phase);
   const body = d.querySelector('.drawer-body');
   if (!d._rb || d._game !== gameId) {
-    d._rb = mountRulebook(body, rules, { gameId, tab: pick.tab, section: pick.section, prefix: 'dr', phase });
+    d._rb = mountRulebook(body, rules, { gameId, tab: pick.tab, section: pick.section, prefix: 'dr', phase: livePhase });
     d._game = gameId;
   } else {
     d._rb.select(pick.tab, pick.section, { quiet: true });
   }
-  hudFn = hud;
   d.hidden = false;
   document.body.classList.add('rules-open');
   paintHud();
