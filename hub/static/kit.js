@@ -71,6 +71,13 @@
     }
     return '';
   }
+  /** Forget the name (the field was cleared). Stored as empty, not removed, so the old per-game
+   *  keys are never migrated back in. */
+  function clearName() {
+    if (store.get(NAME_KEY) === '') return;
+    store.set(NAME_KEY, '');
+    window.dispatchEvent(new CustomEvent('hub:name', { detail: '' }));
+  }
   // Another tab changed it.
   window.addEventListener('storage', (e) => {
     if (e.key === NAME_KEY) window.dispatchEvent(new CustomEvent('hub:name', { detail: getName() }));
@@ -123,5 +130,5 @@
     return promise;
   }
 
-  window.HubKit = { NAME_MAX, getName, setName, problem, clean, wakeWhile, showWake, hideWake };
+  window.HubKit = { NAME_MAX, getName, setName, clearName, problem, clean, wakeWhile, showWake, hideWake };
 })();

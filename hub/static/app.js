@@ -266,7 +266,7 @@ function needName(focusSel) {
   const field = document.querySelector(focusSel || '#home-name, #intro-name');
   if (field) {
     field.setAttribute('aria-invalid', 'true');
-    const err = document.getElementById(field.getAttribute('aria-describedby'));
+    const err = document.getElementById(field.getAttribute('aria-describedby').split(' ')[0]);
     if (err) err.textContent = 'Enter your name first.';
     field.focus();
   } else {
@@ -276,20 +276,27 @@ function needName(focusSel) {
 }
 
 function nameField(id, errId) {
+  const name = Kit.getName();
   return h`<div class="field"><label class="label" for="${id}">Your name</label>
-    <input class="input" id="${id}" maxlength="16" autocomplete="nickname" spellcheck="false" value="${Kit.getName()}"
-      placeholder="Up to 16 characters" aria-describedby="${errId}" />
+    <input class="input" id="${id}" maxlength="16" autocomplete="nickname" spellcheck="false" value="${name}"
+      placeholder="Up to 16 characters" aria-describedby="${errId} ${id}-hint" />
+    <p class="field-hint" id="${id}-hint" ${name ? 'hidden' : ''}>Enter a name to start or join a room.</p>
     <p class="err" id="${errId}" role="alert"></p></div>`;
 }
 /** Save the name as it's typed (when it's valid); show what's wrong when it isn't. */
 function wireNameField(input, errEl) {
+  const hint = document.getElementById(`${input.id}-hint`);
   input.addEventListener('input', () => {
     const v = input.value;
     if (!Kit.clean(v)) {
+      // Cleared: forget the name, and ask for one.
+      Kit.clearName();
       errEl.textContent = '';
       input.removeAttribute('aria-invalid');
+      if (hint) hint.hidden = false;
       return;
     }
+    if (hint) hint.hidden = true;
     const p = Kit.problem(v);
     errEl.textContent = p;
     input.setAttribute('aria-invalid', p ? 'true' : 'false');
