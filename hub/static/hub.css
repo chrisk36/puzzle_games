@@ -1107,7 +1107,9 @@
    its own surface (--table-bg) and framing art (--table-art: rulers, brackets, smudges). */
 .match-body {
   position: relative;
-  padding: 28px 0 36px;
+  /* The table fills the screen under the status bar: play happens without scrolling. */
+  min-height: calc(100dvh - var(--hud-h));
+  padding: 20px 0 24px;
   background-color: var(--table-bg, var(--black));
   background-image: var(--table-art, none);
   background-size: var(--table-art-size, auto);
