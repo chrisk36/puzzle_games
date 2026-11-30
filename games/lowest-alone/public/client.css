@@ -1,605 +1,923 @@
-/* Lowest Alone play screen. Built only on the site tokens and components (hub/static/theme.css,
- * ui.css): no colour values of its own. Everything is scoped under .g-lowest-alone. */
+/* Lowest Alone play screen: a fixed board. Left, the table: the round record, your LEFT and RIGHT
+ * trays (or the count once the choices turn up) and your hand of eight. Right, the players' ledger.
+ * Pieces are thick bone card stock with heavy numerals (identity.css); trays are recessed into the
+ * table; the holding box is a small tray with a bar across it. Cancelled numbers are struck with a
+ * ruled line, the winner is stamped with a ring. Colours and fonts come from theme.css and
+ * identity.css only. Everything is scoped under .g-lowest-alone. */
 
 .g-lowest-alone .la {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 500px;
+  gap: 32px;
+  /* the board fills the table area under the status bar (.match-body: 20px + 24px padding and
+     a 1px bottom border) */
+  height: calc(100dvh - var(--la-top) - 45px);
+  min-height: 560px;
+}
+.g-lowest-alone .la-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 16px;
-}
-.g-lowest-alone .num,
-.g-lowest-alone .c-num,
-.g-lowest-alone .la-n {
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- your hand and your action ------------------------------------------------------------ */
-
-.g-lowest-alone .la-you {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px 32px;
-  min-height: 200px;
-}
-.g-lowest-alone .la-hand-box {
   min-width: 0;
+  min-height: 0;
 }
-.g-lowest-alone .la-hand {
+/* the trays (or the count) and the hand they are filled from, kept together */
+.g-lowest-alone .la-body {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 30px;
+  min-height: 0;
 }
-.g-lowest-alone .la-card {
-  width: 64px;
-  height: 92px;
-  font: 700 30px/1 var(--mono, var(--head));
-  padding: 0 0 12px;
-  transition:
-    transform 0.12s ease,
-    opacity 0.12s ease;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+.g-lowest-alone .la-stage {
+  display: grid;
+  place-items: center;
+  height: 380px;
 }
-.g-lowest-alone .la-card:disabled {
-  cursor: default;
-}
-.g-lowest-alone .la-card:not(:disabled):not([aria-disabled='true']):hover {
-  transform: translateY(-2px);
-}
-.g-lowest-alone .la-card .pc-sub {
-  bottom: 8px;
-  font-size: 10px;
-}
-.g-lowest-alone .la-card.placed {
-  outline: 3px solid var(--amber);
-  outline-offset: 2px;
-  transform: translateY(-6px);
-}
-.g-lowest-alone .la-card.picked {
-  outline: 3px dashed var(--amber);
-  outline-offset: 2px;
-  transform: translateY(-6px);
-}
-.g-lowest-alone .la-card.is-box {
-  background: var(--raised-2);
-  border: 1px solid var(--blue);
-  color: var(--blue);
-  cursor: not-allowed;
-}
-.g-lowest-alone .la-card.is-used {
-  background: transparent;
-  border: 1px dashed var(--line);
-  color: var(--muted);
-  cursor: not-allowed;
-}
-.g-lowest-alone .la-card.is-used .la-n {
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
+.g-lowest-alone .la-stage > * {
+  grid-area: 1 / 1;
 }
 
-.g-lowest-alone .la-act {
+/* the status bar's height: the room page's --hud-h, kept current by the play screen when the bar
+   changes height between updates (e.g. it wraps when the rulebook drawer opens) */
+.g-lowest-alone {
+  --la-top: var(--hud-h, 0px);
+}
+
+/* ---- the material ---------------------------------------------------------------------------- */
+
+/* A card: thick bone stock, its cut edge showing underneath, a heavy black numeral. */
+.g-lowest-alone .la-tile,
+.g-lowest-alone .la-slip,
+.g-lowest-alone .la-under {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--piece-face);
+  border: 1px solid var(--piece-edge);
+  border-radius: var(--r-btn);
+  box-shadow: 0 3px 0 var(--stock-side);
+  color: var(--piece-ink);
+  user-select: none;
+}
+.g-lowest-alone .la-tile b,
+.g-lowest-alone .la-slip b {
+  font-family: var(--display-font);
+  font-weight: var(--display-weight);
+  line-height: 1;
+  letter-spacing: 0;
+}
+/* A tray: recessed into the table, its top wall in shadow, its lower lip catching the light. */
+.g-lowest-alone .la-tray,
+.g-lowest-alone .la-spot,
+.g-lowest-alone .la-card.placed .la-pos,
+.g-lowest-alone .la-card.is-box .la-pos,
+.g-lowest-alone .la-card.is-used .la-pos,
+.g-lowest-alone .la-slip.none,
+.g-lowest-alone .la-boxtray,
+.g-lowest-alone .la-held i,
+.g-lowest-alone .la-cyc li {
+  background: var(--tray);
+  border: 1px solid;
+  border-color: var(--tray-wall) var(--tray-side) var(--tray-lip) var(--tray-side);
+  box-shadow:
+    inset 0 3px 0 var(--tray-wall),
+    inset 0 -1px 0 var(--tray-side);
+}
+/* The holding box's bar: a flat bar laid across the top of the tray, holding the card under it.
+   It never crosses the number (a line through a number is the strike). */
+.g-lowest-alone .la-bar {
+  position: absolute;
+  z-index: 2;
+  left: -4px;
+  right: -4px;
+  top: 8px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--tray-bar);
+  border-top: 1px solid var(--tray-bar-hi);
+  border-bottom: 1px solid var(--tray-wall);
+}
+
+/* The strike: a ruled ink line through a cancelled card, drawn left to right. */
+.g-lowest-alone .la-strike {
+  position: absolute;
+  z-index: 3;
+  left: -9%;
+  right: -9%;
+  top: 50%;
+  height: 4px;
+  /* drawn from its left end and tilted up, so it starts below the middle to cross the centre */
+  margin-top: 8px;
+  border-radius: 1px;
+  background: var(--stock-ink);
+  transform: rotate(-18deg);
+  transform-origin: left center;
+}
+.g-lowest-alone .la-strike.go {
+  animation: la-strike var(--t-slow) var(--ease) var(--d, 0ms) both;
+}
+@keyframes la-strike {
+  from {
+    transform: rotate(-18deg) scaleX(0);
+  }
+}
+/* The stamp: a ring pressed down around the winning number. */
+.g-lowest-alone .la-stamp {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: 96%;
+  aspect-ratio: 1 / 1.08;
+  border: 4px solid var(--stamp);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+.g-lowest-alone .la-stamp.go {
+  animation: la-stamp var(--t) var(--ease) var(--d, 0ms) both;
+}
+@keyframes la-stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1.7);
+  }
+}
+
+/* ---- the round record --------------------------------------------------------------------- */
+
+.g-lowest-alone .la-record {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-height: 30px;
 }
-.g-lowest-alone .la-select {
-  display: flex;
-  align-items: flex-end;
-  gap: 18px;
-}
-.g-lowest-alone .la-slots {
-  display: flex;
-  gap: 12px;
-}
-.g-lowest-alone .la-slot-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.g-lowest-alone .la-slot {
-  font: 700 36px/1 var(--mono, var(--head));
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-.g-lowest-alone .la-slot:disabled {
-  cursor: default;
-}
-.g-lowest-alone .la-slot.ghost {
-  border-width: 2px;
-}
-.g-lowest-alone .la-slot.armed {
-  border: 2px dashed var(--amber);
-  background: color-mix(in srgb, var(--amber) 12%, transparent);
-}
-.g-lowest-alone .la-lock {
-  min-width: 132px;
-}
-.g-lowest-alone .la-lock.done,
-.g-lowest-alone .la-lock.done[aria-disabled='true'] {
-  transition: none;
-  opacity: 1;
-  background: transparent;
-  border-color: var(--good);
-  color: var(--good);
-  cursor: default;
-}
-
-/* Choose: your two revealed cards, one button each. */
-.g-lowest-alone .la-choose {
-  display: flex;
-  gap: 12px;
-}
-.g-lowest-alone .la-play {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 128px;
-  padding: 10px 16px 14px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--raised-2);
-  color: var(--text);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition:
-    border-color 0.12s ease,
-    opacity 0.12s ease;
-}
-.g-lowest-alone .la-play:not([aria-disabled='true']):hover {
-  border-color: var(--amber);
-}
-.g-lowest-alone .la-play .pc {
-  font-family: var(--mono, var(--head));
-}
-.g-lowest-alone .la-verb {
-  font: 600 15px/1.1 var(--body);
-}
-.g-lowest-alone .la-play.chosen {
-  border-color: var(--amber);
-  box-shadow: inset 0 0 0 1px var(--amber);
-  background: color-mix(in srgb, var(--amber) 14%, var(--raised-2));
-}
-.g-lowest-alone .la-play.chosen .pc {
-  outline: 3px solid var(--amber);
-  outline-offset: 2px;
-}
-.g-lowest-alone .la-play.other {
-  opacity: 0.6;
-}
-.g-lowest-alone .la-play[aria-disabled='true'] {
-  cursor: default;
-}
-
-/* Round result */
-.g-lowest-alone .la-sum {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 300px;
-  animation: la-in 0.25s ease both;
-}
-.g-lowest-alone .la-sum-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 700 28px/1.1 var(--head);
-  color: var(--text);
-}
-.g-lowest-alone .la-sum-head .hint {
-  flex: none;
-}
-.g-lowest-alone .la-sum-head b {
-  color: var(--amber);
-  font-family: var(--mono, var(--head));
-}
-.g-lowest-alone .la-sum-gain {
-  color: var(--muted);
-  font-weight: 600;
-}
-.g-lowest-alone .la-sum-me {
-  color: var(--muted);
-  font-size: 14px;
-}
-.g-lowest-alone .la-tally {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.g-lowest-alone .la-tally li {
-  position: relative;
-  display: flex;
-}
-.g-lowest-alone .la-tally .pc {
-  font-family: var(--mono, var(--head));
-}
-.g-lowest-alone .la-tally li.win .pc {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-amber);
-}
-/* How many players played a cancelled number: a small tab on the card's corner. */
-.g-lowest-alone .la-count {
-  position: absolute;
-  z-index: 1;
-  top: -7px;
-  right: -8px;
-  min-width: 22px;
-  padding: 3px 4px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--bad);
-  background: var(--raised);
-  font: 600 11px/1 var(--mono, var(--head));
-  color: var(--bad);
-  text-align: center;
-}
-
-/* A cancelled card: struck through. */
-.g-lowest-alone .pc.x::after,
-.g-lowest-alone .la-tally li.x .pc::after {
-  content: '';
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  top: 50%;
-  height: 3px;
-  margin-top: -1.5px;
-  border-radius: 2px;
-  background: var(--bad);
-  transform: rotate(-24deg);
-}
-.g-lowest-alone .la-tally li.x .pc {
-  opacity: 0.6;
-}
-
-/* ---- the table --------------------------------------------------------------------------- */
-
-.g-lowest-alone .la-board {
-  padding: 16px 20px 8px;
-}
-.g-lowest-alone .la-board-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
-  margin-bottom: 6px;
-}
-.g-lowest-alone .la-board-head > h2 {
-  margin: 0;
-}
-
-.g-lowest-alone .la-track {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-}
-.g-lowest-alone .la-cyc {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.g-lowest-alone .la-cyc-l {
-  font: 600 11px/1 var(--head);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  white-space: nowrap;
-}
+.g-lowest-alone .la-track,
 .g-lowest-alone .la-cyc ol {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 3px;
+}
+.g-lowest-alone .la-track {
+  gap: 14px;
+}
+.g-lowest-alone .la-cyc ol {
+  gap: 4px;
 }
 .g-lowest-alone .la-cyc li {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  font: 700 13px/1 var(--mono, var(--head));
-  color: var(--text);
+  width: 20px;
+  height: 27px;
+  border-radius: var(--r-chip);
 }
-.g-lowest-alone .la-cyc li.won {
-  background: var(--raised-2);
+/* a won round: the winning number, on a chip of the same stock */
+.g-lowest-alone .la-chip {
+  position: absolute;
+  inset: -1px;
+  display: grid;
+  place-items: center;
+  background: var(--piece-face);
+  border: 1px solid var(--piece-edge);
+  border-radius: var(--r-chip);
+  box-shadow: 0 2px 0 var(--stock-side);
+}
+.g-lowest-alone .la-chip b {
+  font: 400 16px/1 var(--display-font);
+  color: var(--piece-ink);
 }
 .g-lowest-alone .la-cyc li.mine {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-amber);
-}
-.g-lowest-alone .la-cyc li.none {
-  color: var(--muted);
-}
-.g-lowest-alone .la-cyc li.now {
-  outline: 2px solid var(--amber);
-  outline-offset: 1px;
-}
-
-.g-lowest-alone .la-row {
-  display: grid;
-  grid-template-columns: minmax(150px, 1.4fr) 92px 52px minmax(190px, 1.3fr) repeat(3, 60px);
-  align-items: center;
-  gap: 12px;
-  min-height: 72px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-}
-.g-lowest-alone .la-rows .la-row:last-child {
-  border-bottom: 0;
-}
-.g-lowest-alone .la-head {
-  min-height: 0;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  font: 600 12px/1.2 var(--head);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.g-lowest-alone .la-head .c-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.g-lowest-alone .la-head .hint {
-  text-transform: none;
-  letter-spacing: 0;
-}
-.g-lowest-alone .la-row.me {
-  background: color-mix(in srgb, var(--amber) 6%, transparent);
-}
-.g-lowest-alone .la-row.won {
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
-  box-shadow: inset 3px 0 0 var(--amber);
-}
-
-.g-lowest-alone .c-name {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.g-lowest-alone .la-who {
-  display: flex;
-  gap: 5px;
-  min-width: 0;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.g-lowest-alone .la-pname {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.g-lowest-alone .la-who .muted {
-  font-weight: 400;
-}
-.g-lowest-alone .la-st:empty {
-  display: none;
-}
-.g-lowest-alone .la-st {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-height: 20px;
-}
-.g-lowest-alone .la-tag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  font: 600 12px/1 var(--body);
-  color: var(--muted);
-  white-space: nowrap;
-}
-.g-lowest-alone .la-tag.good {
-  color: var(--good);
-  border-color: color-mix(in srgb, var(--good) 55%, transparent);
-}
-.g-lowest-alone .la-tag.bad {
-  color: var(--bad);
-  border-color: color-mix(in srgb, var(--bad) 55%, transparent);
-}
-.g-lowest-alone .la-tag.win {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-amber);
-}
-
-.g-lowest-alone .c-cards {
-  display: flex;
-  gap: 6px;
-}
-.g-lowest-alone .la-row .pc.sm {
-  font-family: var(--mono, var(--head));
-}
-.g-lowest-alone .la-row .pc.played {
-  outline: 2px solid var(--text);
+  outline: 1px solid var(--white);
   outline-offset: 2px;
 }
-.g-lowest-alone .la-row .pc.played.win {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--on-amber);
+/* a round with no winner: struck */
+.g-lowest-alone .la-x {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--grey-300);
+  transform: rotate(-52deg);
 }
-.g-lowest-alone .la-row .pc.played.x {
-  outline-color: var(--bad);
+/* the round's result, the winner's line and their new score land with the stamp */
+.g-lowest-alone .la-chip.go,
+.g-lowest-alone .la-x.go,
+.g-lowest-alone .la-lands.go,
+.g-lowest-alone .la-swap.go .la-now {
+  animation: fade-in var(--t) var(--ease) var(--d, 0ms) both;
 }
-.g-lowest-alone .la-row .pc.other {
-  opacity: 0.58;
+.g-lowest-alone .la-swap {
+  display: inline-grid;
+  justify-items: end;
 }
-.g-lowest-alone .la-row .pc.mine-pick {
-  outline: 2px dashed var(--amber);
-  outline-offset: 2px;
+.g-lowest-alone .la-swap > * {
+  grid-area: 1 / 1;
 }
-.g-lowest-alone .pc.la-boxcard {
-  background: var(--raised-2);
-  border-color: var(--blue);
-  color: var(--blue);
+.g-lowest-alone .la-was {
+  visibility: hidden;
 }
-
-.g-lowest-alone .la-strip {
-  display: flex;
-  gap: 3px;
+.g-lowest-alone .la-swap.go .la-was {
+  animation: la-was var(--t) var(--ease) var(--d, 0ms) both;
 }
-.g-lowest-alone .la-strip i {
-  flex: 1 1 0;
-  min-width: 14px;
-  max-width: 22px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  border: 1px solid transparent;
-  font: 600 12px/1 var(--mono, var(--head));
-  font-style: normal;
-  color: var(--muted);
-}
-.g-lowest-alone .la-strip i.used {
-  background: var(--muted);
-  border-color: var(--muted);
-  color: var(--ink);
-}
-.g-lowest-alone .la-strip i.box {
-  border-color: var(--blue);
-  color: var(--blue);
-}
-
-.g-lowest-alone .c-num {
-  text-align: right;
-  font: 700 18px/1 var(--mono, var(--head));
-  color: var(--text);
-}
-.g-lowest-alone .la-head .c-num {
-  font: inherit;
-  color: inherit;
-}
-.g-lowest-alone .la-rows .c-total {
-  font-size: 22px;
-}
-
-.g-lowest-alone .la-flip {
-  animation: la-flip 0.35s ease both;
-}
-@keyframes la-flip {
+@keyframes la-was {
   from {
-    transform: perspective(400px) rotateY(90deg);
+    visibility: visible;
+    opacity: 1;
   }
   to {
-    transform: none;
-  }
-}
-@keyframes la-in {
-  from {
+    visibility: hidden;
     opacity: 0;
-    transform: translateY(4px);
+  }
+}
+.g-lowest-alone .la-cyc li.now {
+  border-color: var(--grey-200);
+}
+
+/* ---- your trays --------------------------------------------------------------------------- */
+
+.g-lowest-alone .la-select,
+.g-lowest-alone .la-choose {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.g-lowest-alone .la-trays {
+  display: flex;
+  gap: 36px;
+}
+.g-lowest-alone .la-tray-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.g-lowest-alone .la-tray {
+  display: grid;
+  place-items: center;
+  width: 156px;
+  height: 212px;
+  padding: 0;
+  border-radius: var(--r-panel);
+  color: inherit;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.g-lowest-alone button.la-tray {
+  cursor: pointer;
+}
+.g-lowest-alone .la-tray:disabled {
+  cursor: default;
+}
+.g-lowest-alone button.la-tray:not(:disabled):hover {
+  border-color: var(--tray-wall) var(--grey-600) var(--grey-500) var(--grey-600);
+}
+.g-lowest-alone .la-tray.armed {
+  outline: 2px dashed var(--grey-100);
+  outline-offset: 4px;
+}
+.g-lowest-alone .la-tray .la-tile {
+  width: 128px;
+  height: 182px;
+  transition:
+    transform var(--t) var(--ease),
+    opacity var(--t) var(--ease);
+}
+.g-lowest-alone .la-tray .la-tile b {
+  font-size: 124px;
+}
+.g-lowest-alone .la-tray.open {
+  cursor: pointer;
+}
+.g-lowest-alone .la-tray.open:hover .la-tile {
+  transform: translateY(-4px);
+}
+.g-lowest-alone .la-tray.chosen .la-tile {
+  transform: translateY(-6px);
+  outline: 2px solid var(--white);
+  outline-offset: 4px;
+}
+.g-lowest-alone .la-tray.other .la-tile {
+  opacity: 0.3;
+}
+.g-lowest-alone .la-lock,
+.g-lowest-alone .la-play {
+  min-width: 156px;
+}
+
+/* ---- the count: every played card on the 1–8 line --------------------------------------- */
+
+.g-lowest-alone .la-count {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 26px;
+  width: 100%;
+}
+.g-lowest-alone .la-verdict {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+}
+.g-lowest-alone .la-verdict:empty {
+  visibility: hidden;
+}
+.g-lowest-alone .la-v {
+  text-align: center;
+}
+.g-lowest-alone .la-v-head .hint {
+  margin: -4px 0 0 12px;
+  vertical-align: middle;
+}
+.g-lowest-alone .la-v.go {
+  animation: fade-in var(--t-slow) var(--ease) var(--d, 0ms) both;
+}
+.g-lowest-alone .la-v-head {
+  font: 600 34px/1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.g-lowest-alone .la-v-sub {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--grey-200);
+}
+.g-lowest-alone .la-v-sub .num {
+  color: var(--white);
+}
+.g-lowest-alone .la-line {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.g-lowest-alone .la-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-top: 22px;
+}
+.g-lowest-alone .la-spot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 88px;
+  border-radius: var(--r-btn);
+}
+.g-lowest-alone .la-print {
+  font: 400 26px/1 var(--display-font);
+  color: var(--grey-300);
+}
+.g-lowest-alone .la-spot .la-tile {
+  z-index: 1;
+  width: 54px;
+  height: 78px;
+}
+.g-lowest-alone .la-spot .la-tile b {
+  font-size: 50px;
+}
+/* more than one card on a number: the ones underneath show their top edges */
+.g-lowest-alone .la-under {
+  position: absolute;
+  left: 3px;
+  top: 4px;
+  width: 54px;
+  height: 78px;
+  box-shadow: none;
+  transform: translateY(calc(var(--k) * -6px));
+}
+.g-lowest-alone .la-names {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--grey-200);
+}
+.g-lowest-alone .la-names li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-lowest-alone .la-names li.me {
+  color: var(--white);
+  font-weight: 600;
+}
+.g-lowest-alone .la-col.x .la-names li {
+  color: var(--grey-300);
+  font-weight: 400;
+}
+.g-lowest-alone .la-col.win .la-names li {
+  color: var(--white);
+  font-weight: 600;
+}
+.g-lowest-alone .la-names.go li {
+  animation: la-name var(--t) var(--ease) var(--d, 0ms) both;
+}
+@keyframes la-name {
+  from {
+    color: var(--grey-200);
+    font-weight: 400;
   }
 }
 
-/* ---- narrower screens ---------------------------------------------------------------------- */
+/* ---- your hand ------------------------------------------------------------------------------ */
 
-@media (max-width: 760px) {
-  .g-lowest-alone .la-you {
-    padding: 16px;
+.g-lowest-alone .la-hand {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.g-lowest-alone .la-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 58px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.g-lowest-alone .la-card:disabled,
+.g-lowest-alone .la-card[aria-disabled='true'] {
+  cursor: default;
+}
+.g-lowest-alone .la-pos {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 82px;
+  border-radius: var(--r-btn);
+}
+.g-lowest-alone .la-card .la-tile {
+  width: 100%;
+  height: 100%;
+  transition: transform var(--t-fast) var(--ease);
+}
+.g-lowest-alone .la-card .la-tile b {
+  font-size: 50px;
+}
+.g-lowest-alone .la-card .la-bar {
+  display: none;
+}
+.g-lowest-alone .la-cap {
+  min-height: 11px;
+  font: 600 10px/1.1 var(--font-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+}
+.g-lowest-alone .la-card.is-hand:not(:disabled):not(.placed):hover .la-tile {
+  transform: translateY(-3px);
+}
+/* waiting for a tray: lifted and marked */
+.g-lowest-alone .la-card.picked .la-tile {
+  transform: translateY(-8px);
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+/* moved to a tray: its place in the hand is empty */
+.g-lowest-alone .la-card.placed .la-tile {
+  visibility: hidden;
+}
+.g-lowest-alone .la-card.placed .la-cap {
+  color: var(--grey-100);
+}
+/* in the holding box: a smaller tray, the card held low under its bar */
+.g-lowest-alone .la-card.is-box .la-pos {
+  align-items: end;
+  padding-bottom: 6px;
+}
+.g-lowest-alone .la-card.is-box .la-tile {
+  width: 46px;
+  height: 62px;
+  box-shadow: 0 2px 0 var(--stock-side);
+}
+.g-lowest-alone .la-card.is-box .la-tile b {
+  font-size: 38px;
+}
+.g-lowest-alone .la-card.is-box .la-bar {
+  display: block;
+}
+/* discarded for the cycle: only its number is left, printed on the empty tray */
+.g-lowest-alone .la-card.is-used .la-tile {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.g-lowest-alone .la-card.is-used .la-tile b {
+  font-size: 26px;
+  color: var(--grey-300);
+}
+
+/* ---- the ledger ----------------------------------------------------------------------------- */
+
+.g-lowest-alone .la-side {
+  align-self: start;
+  min-width: 0;
+  padding: 14px 8px 4px;
+  background: var(--grey-900);
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-panel);
+}
+.g-lowest-alone .la-lhead,
+.g-lowest-alone .la-ledger > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+.g-lowest-alone .la-lhead {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--grey-600);
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+  white-space: nowrap;
+}
+.g-lowest-alone .la-ledger > li {
+  min-height: 50px;
+}
+.g-lowest-alone .la-c-seat,
+.g-lowest-alone .la-ledger .seatno {
+  flex: none;
+  width: 20px;
+}
+.g-lowest-alone .la-c-who,
+.g-lowest-alone .la-who {
+  flex: 1;
+  min-width: 0;
+}
+.g-lowest-alone .la-who {
+  display: grid;
+  gap: 3px;
+}
+.g-lowest-alone .la-ledger .who-name {
+  font-weight: 500;
+  color: var(--grey-100);
+}
+.g-lowest-alone .la-ledger li.me .who-name {
+  font-weight: 600;
+  color: var(--white);
+}
+.g-lowest-alone .la-ledger li.off .who-name {
+  color: var(--grey-300);
+}
+.g-lowest-alone .la-ledger > li.me {
+  background: var(--grey-800);
+}
+.g-lowest-alone .la-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--grey-300);
+}
+.g-lowest-alone .la-ledger li.won .la-sub {
+  color: var(--grey-100);
+}
+.g-lowest-alone .la-c-dot {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 8px;
+}
+.g-lowest-alone .la-c-slips {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  width: 56px;
+}
+.g-lowest-alone .la-c-box {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 34px;
+}
+.g-lowest-alone .la-c-held {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  width: 94px;
+}
+.g-lowest-alone .la-c-tok {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 52px;
+}
+.g-lowest-alone .la-c-score {
+  flex: none;
+  width: 46px;
+  text-align: right;
+}
+.g-lowest-alone .la-lhead .la-c-held {
+  display: block;
+}
+
+/* a player's two cards, in miniature */
+.g-lowest-alone .la-slip {
+  flex: none;
+  width: 25px;
+  height: 35px;
+  border-radius: var(--r-chip);
+  box-shadow: 0 2px 0 var(--stock-side);
+}
+.g-lowest-alone .la-slip b {
+  font-size: 21px;
+}
+.g-lowest-alone .la-slip.none {
+  box-shadow: inset 0 2px 0 var(--tray-wall);
+}
+/* locked in: face down */
+.g-lowest-alone .la-slip.back {
+  background: var(--stock-back);
+  border-color: var(--stock-back-line);
+  box-shadow:
+    inset 0 0 0 2px var(--stock-back),
+    inset 0 0 0 3px var(--stock-back-line),
+    0 2px 0 var(--stock-side);
+}
+.g-lowest-alone .la-slip.other {
+  opacity: 0.3;
+}
+.g-lowest-alone .la-slip.mine-pick {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+.g-lowest-alone .la-slip .la-strike {
+  height: 3px;
+  margin-top: 3.5px;
+  left: -12%;
+  right: -12%;
+}
+.g-lowest-alone .la-slip .la-stamp {
+  width: 26px;
+  border-width: 2px;
+}
+/* the holding box: a small tray with a bar across it */
+.g-lowest-alone .la-boxtray {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 33px;
+  height: 44px;
+  padding-bottom: 4px;
+  border-radius: var(--r-chip);
+}
+.g-lowest-alone .la-boxtray .la-slip {
+  height: 32px;
+}
+.g-lowest-alone .la-boxtray .la-bar {
+  left: -3px;
+  right: -3px;
+  top: 4px;
+  height: 5px;
+}
+/* what's still in their hand: the numbers they hold on chips of stock, the rest empty */
+.g-lowest-alone .la-held i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 17px;
+  border-radius: 1px;
+  font: 600 10px/1 var(--font-mono);
+  font-style: normal;
+  color: transparent;
+}
+.g-lowest-alone .la-held i.in {
+  background: var(--piece-face);
+  border-color: var(--piece-edge);
+  box-shadow: none;
+  color: var(--piece-ink);
+}
+.g-lowest-alone .la-ring {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--house-tint);
+  stroke-width: 1.5;
+}
+.g-lowest-alone .la-c-tok .num {
+  font: 600 15px/1 var(--font-mono);
+  color: var(--grey-100);
+}
+
+/* ---- a narrower table: the rulebook drawer docked beside it narrows the table, not the window, so
+   this is measured on the table itself. The board keeps its two columns: the ledger drops its Hand
+   strip, and below 880px the pieces shrink so all eight still fit on one line. ---------------- */
+
+.g-lowest-alone {
+  container: la / inline-size;
+}
+@media (min-width: 1100px) {
+  @container la (max-width: 1071px) {
+    .g-lowest-alone .la {
+      grid-template-columns: minmax(0, 1fr) 392px;
+      gap: 24px;
+    }
+    .g-lowest-alone .la-c-held,
+    .g-lowest-alone .la-lhead .la-c-held {
+      display: none;
+    }
+    .g-lowest-alone .la-spot {
+      width: 56px;
+      height: 84px;
+    }
+    .g-lowest-alone .la-spot .la-tile,
+    .g-lowest-alone .la-under {
+      width: 50px;
+      height: 74px;
+    }
+    .g-lowest-alone .la-under {
+      left: 2px;
+    }
+    .g-lowest-alone .la-spot .la-tile b {
+      font-size: 46px;
+    }
   }
-  .g-lowest-alone .la-hand-box,
-  .g-lowest-alone .la-act {
-    width: 100%;
+  @container la (max-width: 879px) {
+    .g-lowest-alone .la {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 20px;
+    }
+    .g-lowest-alone .la-lhead,
+    .g-lowest-alone .la-ledger > li {
+      gap: 6px;
+    }
+    .g-lowest-alone .la-record {
+      gap: 10px;
+    }
+    .g-lowest-alone .la-track {
+      gap: 9px;
+    }
+    .g-lowest-alone .la-cyc ol {
+      gap: 3px;
+    }
+    .g-lowest-alone .la-cyc li {
+      width: 15px;
+      height: 21px;
+    }
+    .g-lowest-alone .la-chip b {
+      font-size: 13px;
+    }
+    .g-lowest-alone .la-hand {
+      gap: 5px;
+    }
+    .g-lowest-alone .la-card,
+    .g-lowest-alone .la-pos {
+      width: 45px;
+    }
+    .g-lowest-alone .la-pos {
+      height: 64px;
+    }
+    .g-lowest-alone .la-card .la-tile b {
+      font-size: 40px;
+    }
+    .g-lowest-alone .la-card.is-box .la-tile {
+      width: 36px;
+      height: 48px;
+    }
+    .g-lowest-alone .la-card.is-box .la-tile b {
+      font-size: 30px;
+    }
+    .g-lowest-alone .la-cap {
+      letter-spacing: 0.08em;
+    }
+    .g-lowest-alone .la-line {
+      gap: 4px;
+    }
+    .g-lowest-alone .la-spot {
+      width: 46px;
+      height: 68px;
+    }
+    .g-lowest-alone .la-spot .la-tile,
+    .g-lowest-alone .la-under {
+      width: 40px;
+      height: 58px;
+    }
+    .g-lowest-alone .la-spot .la-tile b {
+      font-size: 38px;
+    }
+    .g-lowest-alone .la-print {
+      font-size: 22px;
+    }
+    .g-lowest-alone .la-names {
+      font-size: 12px;
+    }
+  }
+}
+
+/* ---- narrower screens: the board stacks (it is laid out as a fixed board for desktop widths;
+   phones are not laid out yet) ---------------------------------------------------------------- */
+
+@media (max-width: 1099px) {
+  .g-lowest-alone .la {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .g-lowest-alone .la-record {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .g-lowest-alone .la-track {
+    gap: 8px;
+  }
+  .g-lowest-alone .la-cyc ol {
+    gap: 3px;
+  }
+  .g-lowest-alone .la-cyc li {
+    width: 16px;
+    height: 24px;
+  }
+  .g-lowest-alone .la-stage {
+    height: auto;
+    min-height: 300px;
+  }
+  .g-lowest-alone .la-trays {
+    gap: 20px;
+  }
+  .g-lowest-alone .la-tray {
+    width: 120px;
+    height: 164px;
+  }
+  .g-lowest-alone .la-tray .la-tile {
+    width: 98px;
+    height: 140px;
+  }
+  .g-lowest-alone .la-tray .la-tile b {
+    font-size: 92px;
+  }
+  .g-lowest-alone .la-lock,
+  .g-lowest-alone .la-play {
+    min-width: 120px;
   }
   .g-lowest-alone .la-hand {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+    justify-items: center;
+    gap: 10px 8px;
   }
-  .g-lowest-alone .la-card {
-    width: auto;
-    height: 80px;
-  }
-  .g-lowest-alone .la-select {
+  .g-lowest-alone .la-spot {
     width: 100%;
-    justify-content: space-between;
+    max-width: 40px;
+    height: 58px;
   }
-  .g-lowest-alone .la-choose {
-    width: 100%;
+  .g-lowest-alone .la-spot .la-tile,
+  .g-lowest-alone .la-under {
+    width: 34px;
+    height: 50px;
   }
-  .g-lowest-alone .la-play {
-    flex: 1 1 0;
-    min-width: 0;
+  .g-lowest-alone .la-spot .la-tile b {
+    font-size: 30px;
   }
-  .g-lowest-alone .la-sum {
-    min-width: 0;
+  .g-lowest-alone .la-under {
+    left: 2px;
   }
-  .g-lowest-alone .la-sum-head {
-    font-size: 24px;
+  .g-lowest-alone .la-line {
+    gap: 4px;
   }
-
-  .g-lowest-alone .la-board {
-    padding: 14px 12px 6px;
-  }
-  .g-lowest-alone .la-head {
-    display: none;
-  }
-  .g-lowest-alone .la-row {
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      'name name name pts tok tot'
-      'cards box used used used used';
-    gap: 8px 8px;
-    padding: 10px 6px;
-  }
-  .g-lowest-alone .la-row .c-name {
-    grid-area: name;
-  }
-  .g-lowest-alone .la-row .c-cards {
-    grid-area: cards;
-  }
-  .g-lowest-alone .la-row .c-box {
-    grid-area: box;
-  }
-  .g-lowest-alone .la-row .c-used {
-    grid-area: used;
-    min-width: 0;
-  }
-  .g-lowest-alone .la-row .c-num:nth-child(5) {
-    grid-area: pts;
-  }
-  .g-lowest-alone .la-row .c-num:nth-child(6) {
-    grid-area: tok;
-  }
-  .g-lowest-alone .la-row .c-num:nth-child(7) {
-    grid-area: tot;
-  }
-  .g-lowest-alone .la-rows .c-num {
-    min-width: 34px;
-    font-size: 16px;
-  }
-  .g-lowest-alone .la-rows .c-total {
-    font-size: 18px;
-  }
-  .g-lowest-alone .la-rows .c-num::before {
-    content: attr(data-l);
-    display: block;
-    margin-bottom: 4px;
-    font: 600 10px/1 var(--body);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .g-lowest-alone .la-strip {
-    gap: 2px;
-  }
-  .g-lowest-alone .la-strip i {
-    height: 26px;
+  .g-lowest-alone .la-names {
     font-size: 11px;
+  }
+  .g-lowest-alone .la-v-head {
+    font-size: 26px;
+  }
+  .g-lowest-alone .la-c-held,
+  .g-lowest-alone .la-lhead .la-c-held,
+  .g-lowest-alone .la-c-tok {
+    display: none;
   }
 }

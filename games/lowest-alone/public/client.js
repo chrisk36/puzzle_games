@@ -1,11 +1,20 @@
-// Lowest Alone play screen. State only: your hand (1–8: in hand, in your box, discarded), your
-// LEFT and RIGHT slots, everyone's revealed cards, the round result and the public table. All
-// rule text lives in ../rules.js.
+// Lowest Alone play screen. State only: your hand (1–8: in hand, in your holding box, discarded),
+// your LEFT and RIGHT trays, the count (every played card on the 1–8 line, struck or stamped), the
+// round record and the players' ledger. All rule text lives in ../rules.js.
+//
+// The signature: when the choices turn up, a ruled line strikes through each cancelled number,
+// lowest first, one after another; then a ring is stamped onto the winning card. It runs once per
+// round, on the count and on the ledger together, and is instant under prefers-reduced-motion.
 
 const NUMS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SIDES = ['left', 'right'];
 const SIDE = { left: 'Left', right: 'Right' };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// Timings of the signature, in ms after the choices turn up.
+const SIG = { first: 550, gap: 380, stamp: 140, still: 4200 };
+const RING_ICON = '<svg class="la-ring" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5.25"/></svg>';
 
 export function mount(root, ctx) {
   const { h, raw } = ctx;
@@ -20,48 +29,48 @@ export function mount(root, ctx) {
     last: null, // the slot a card was just dropped into by a tap on the card
     sending: false,
     choosing: null,
-    flipped: null, // round whose reveal has already animated
+    flipped: null, // round whose slips have already turned over
+    seen: null, // { round, t0 }: when this round's result first showed here
     sig: {},
+    stampAt: null, // a re-render timed for the moment the stamp lands
   };
 
   root.innerHTML = h`<div class="la">
-    <section class="panel la-you" aria-label="Your cards">
-      <div class="la-hand-box">
-        <h2 class="panel-title la-h">Your hand</h2>
-        <div class="la-hand" role="group" aria-label="Your hand, 1 to 8"></div>
+    <section class="la-main" aria-label="Table">
+      <div class="la-record">
+        <span class="label">Rounds</span>
+        <ol class="la-track" aria-label="Rounds"></ol>
       </div>
-      <div class="la-act">
+      <div class="la-body">
+      <div class="la-stage">
         <div class="la-select" hidden>
-          <div class="la-slots">
-            <div class="la-slot-col"><span class="label">Left</span><button type="button" class="pc lg ghost la-slot" data-slot="left"></button></div>
-            <div class="la-slot-col"><span class="label">Right</span><button type="button" class="pc lg ghost la-slot" data-slot="right"></button></div>
+          <div class="la-trays">
+            <div class="la-tray-col"><span class="label">Left</span><button type="button" class="la-tray" data-slot="left"></button></div>
+            <div class="la-tray-col"><span class="label">Right</span><button type="button" class="la-tray" data-slot="right"></button></div>
           </div>
           <button type="button" class="btn primary lg la-lock">Lock in</button>
         </div>
         <div class="la-choose" role="group" aria-label="Choose your card" hidden>
-          <button type="button" class="la-play" data-side="left"></button>
-          <button type="button" class="la-play" data-side="right"></button>
+          <div class="la-trays">
+            <div class="la-tray-col"><span class="label">Left</span><div class="la-tray" data-side="left" aria-hidden="true"></div><button type="button" class="btn lg la-play" data-side="left"></button></div>
+            <div class="la-tray-col"><span class="label">Right</span><div class="la-tray" data-side="right" aria-hidden="true"></div><button type="button" class="btn lg la-play" data-side="right"></button></div>
+          </div>
         </div>
-        <div class="la-sum" role="status" hidden></div>
+        <div class="la-count" hidden>
+          <div class="la-verdict" role="status"></div>
+          <ol class="la-line" aria-label="Played numbers, 1 to 8"></ol>
+        </div>
+      </div>
+      <div class="la-hand" role="group" aria-label="Your hand, 1 to 8"></div>
       </div>
     </section>
-    <section class="panel la-board" aria-labelledby="la-board-h">
-      <div class="la-board-head">
-        <h2 class="panel-title" id="la-board-h">Table</h2>
-        <div class="la-track" aria-label="Rounds"></div>
+    <section class="la-side" aria-label="Players">
+      <div class="la-lhead" aria-hidden="true">
+        <span class="la-c-seat"></span><span class="la-c-who">Player</span><span class="la-c-dot"></span>
+        <span class="la-c-slips">Placed</span><span class="la-c-box">Box</span><span class="la-c-held">Hand</span>
+        <span class="la-c-tok">Tokens</span><span class="la-c-score">Score</span>
       </div>
-      <div class="la-grid" role="table" aria-label="Players">
-        <div class="la-row la-head" role="row">
-          <span role="columnheader" class="c-name">Player</span>
-          <span role="columnheader" class="c-cards">Placed</span>
-          <span role="columnheader" class="c-box">Box ${raw(ctx.hint('holding-box', null, 'Holding box').s)}</span>
-          <span role="columnheader" class="c-used">Discards</span>
-          <span role="columnheader" class="c-num">Points</span>
-          <span role="columnheader" class="c-num">Tokens</span>
-          <span role="columnheader" class="c-num">Total</span>
-        </div>
-        <div class="la-rows" role="rowgroup"></div>
-      </div>
+      <ul class="ledger la-ledger"></ul>
     </section>
   </div>`.s;
 
@@ -70,14 +79,15 @@ export function mount(root, ctx) {
   const cardEls = NUMS.map((n) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'pc la-card';
+    b.className = 'la-card';
     b.dataset.n = String(n);
-    b.innerHTML = `<span class="la-n">${n}</span><span class="pc-sub"></span>`;
+    b.innerHTML = `<span class="la-pos"><span class="la-tile"><b>${n}</b></span><i class="la-bar" aria-hidden="true"></i></span><span class="la-cap"></span>`;
     handEl.appendChild(b);
     return b;
   });
-  const slotEls = { left: $('[data-slot="left"]'), right: $('[data-slot="right"]') };
-  const playEls = { left: $('[data-side="left"]'), right: $('[data-side="right"]') };
+  const slotEls = { left: $('.la-select [data-slot="left"]'), right: $('.la-select [data-slot="right"]') };
+  const trayEls = { left: $('.la-choose .la-tray[data-side="left"]'), right: $('.la-choose .la-tray[data-side="right"]') };
+  const playEls = { left: $('.la-play[data-side="left"]'), right: $('.la-play[data-side="right"]') };
   const lockEl = $('.la-lock');
 
   // ---- helpers ---------------------------------------------------------------------------------
@@ -88,6 +98,7 @@ export function mount(root, ctx) {
   const canChoose = () => !!(ui.s && ui.s.phase === 'choose' && you() && you().sel && !you().choice && !ui.sending);
   const statusOf = (n) => (you().hand.includes(n) ? 'hand' : myRow()?.box === n ? 'box' : 'used');
   const nameOf = (id) => (id === ctx.you ? 'You' : ctx.name(id));
+  const bigTile = (n) => (n == null ? '' : h`<span class="la-tile"><b>${n}</b></span>`.s);
 
   function setDisabled(el, why) {
     if (why) {
@@ -107,12 +118,45 @@ export function mount(root, ctx) {
     return true;
   }
 
+  /**
+   * The signature's clock for this round's result: ms since it first showed here, or null once it
+   * has finished (then everything renders still). Re-renders mid-way keep its place: each delay is
+   * given relative to now, so a negative one picks the animation up where it was.
+   */
+  function sigClock(s) {
+    if (s.phase !== 'result' || !s.result) return null;
+    if (!ui.seen || ui.seen.round !== s.round) ui.seen = { round: s.round, t0: performance.now() };
+    const t = performance.now() - ui.seen.t0;
+    return t < SIG.still ? t : null;
+  }
+  /** When each mark lands: strikes on the cancelled numbers, lowest first; then the stamp. */
+  function marks(res) {
+    const order = [...res.cancelled].sort((a, b) => a - b);
+    const strike = new Map(order.map((n, i) => [n, SIG.first + i * SIG.gap]));
+    const stamp = SIG.first + order.length * SIG.gap + (order.length ? SIG.stamp : 0);
+    return { strike, stamp };
+  }
+  /** Markup for the strike or the stamp on a card, animated while the signature runs. */
+  function markHtml(kind, at, t) {
+    const live = t != null;
+    const style = live ? ` style="--d:${Math.round(at - t)}ms"` : '';
+    return `<i class="la-${kind}${live ? ' go' : ''}"${style} aria-hidden="true"></i>`;
+  }
+  /** Class and style for something that only appears once the stamp has landed. */
+  const lands = (m, t) => (t == null ? { cls: '', style: '' } : { cls: ' go', style: `--d:${Math.round(m.stamp - t)}ms` });
+  /** A number the win changes: the old value stays up until the stamp lands. */
+  function swapHtml(was, now, m, t) {
+    if (t == null || was === now) return h`${now}`;
+    const l = lands(m, t);
+    return h`<span class="la-swap${l.cls}" style="${l.style}"><span class="la-was" aria-hidden="true">${was}</span><span class="la-now">${now}</span></span>`;
+  }
+
   // ---- actions -----------------------------------------------------------------------------------
 
-  // Placing: tapping a card fills LEFT, then RIGHT. Tapping the other (empty) slot right after
-  // moves that card there ("card, then slot"); tapping an empty slot first readies it ("slot,
-  // then card"). With both slots full, a tapped card waits for the slot it should replace. A
-  // placed card or a filled slot, tapped again, comes back out.
+  // Placing: tapping a card fills LEFT, then RIGHT. Tapping the other (empty) tray right after
+  // moves that card there ("card, then tray"); tapping an empty tray first readies it ("tray,
+  // then card"). With both trays full, a tapped card waits for the tray it should replace. A
+  // placed card or a filled tray, tapped again, comes back out.
   function tapCard(n) {
     if (!canPlace() || statusOf(n) !== 'hand') return;
     const inSlot = ui.left === n ? 'left' : ui.right === n ? 'right' : null;
@@ -185,22 +229,34 @@ export function mount(root, ctx) {
   }
   root.addEventListener('click', onClick);
 
+  // The board fills the screen under the status bar. The room page records the bar's height on each
+  // update; follow it between updates too (it wraps when the rulebook drawer narrows the page).
+  const hudEl = document.getElementById('hud');
+  const hudWatch =
+    hudEl && typeof ResizeObserver === 'function' ? new ResizeObserver(() => root.style.setProperty('--la-top', `${hudEl.offsetHeight}px`)) : null;
+  hudWatch?.observe(hudEl);
+
   // ---- render ------------------------------------------------------------------------------------
 
   function render() {
     const s = ui.s;
     if (!s) return;
     const me = you();
-    const phase = s.phase;
-
-    $('.la-hand-box').hidden = !me;
-    $('.la-you').hidden = !me && phase !== 'result';
+    const t = sigClock(s);
+    const m = s.phase === 'result' && s.result ? marks(s.result) : null;
+    // The winner's ledger line takes a line of its own, so it is added only once the stamp has
+    // landed (held back but laid out, it would shift their row and give the result away).
+    clearTimeout(ui.stampAt);
+    if (t != null && t < m.stamp) ui.stampAt = setTimeout(render, m.stamp - t + 16);
+    // the stage: your trays while you place and choose; otherwise the count on the 1–8 line
+    const stage = me && (s.phase === 'select' || s.phase === 'choose') ? s.phase : 'count';
+    handEl.hidden = !me;
     if (me) renderHand(s, me);
-    renderSelect(s, me);
-    renderChoose(s, me);
-    renderSummary(s, me);
-    renderTrack(s);
-    renderRows(s);
+    renderSelect(s, me, stage === 'select');
+    renderChoose(s, me, stage === 'choose');
+    renderCount(s, stage === 'count', m, t);
+    renderTrack(s, m, t);
+    renderLedger(s, m, t);
   }
 
   function renderHand(s, me) {
@@ -212,10 +268,10 @@ export function mount(root, ctx) {
       const st = statusOf(n);
       const side = onTable ? (onTable.left === n ? 'left' : onTable.right === n ? 'right' : null) : null;
       const picked = placing && ui.picked === n;
-      el.className = `pc la-card is-${st}${side ? ' placed' : ''}${picked ? ' picked' : ''}`;
-      el.querySelector('.pc-sub').textContent = side ? SIDE[side] : st === 'box' ? 'Box' : st === 'used' ? 'Used' : '';
+      el.className = `la-card is-${st}${side ? ' placed' : ''}${picked ? ' picked' : ''}`;
+      el.querySelector('.la-cap').textContent = side ? SIDE[side] : st === 'box' ? 'Box' : st === 'used' ? 'Used' : '';
       el.setAttribute('aria-pressed', String(!!side || picked));
-      el.setAttribute('aria-label', `${n}${side ? `, ${SIDE[side].toLowerCase()} slot` : st === 'box' ? ', in your holding box' : st === 'used' ? ', discarded' : ''}`);
+      el.setAttribute('aria-label', `${n}${side ? `, ${SIDE[side].toLowerCase()} tray` : st === 'box' ? ', in your holding box' : st === 'used' ? ', discarded' : ''}`);
       if (st === 'box') setDisabled(el, 'In your holding box this round.');
       else if (st === 'used') setDisabled(el, 'Discarded until the next cycle.');
       else setDisabled(el, null);
@@ -223,77 +279,93 @@ export function mount(root, ctx) {
     }
   }
 
-  function renderSelect(s, me) {
+  function renderSelect(s, me, on) {
     const box = $('.la-select');
-    box.hidden = !(me && s.phase === 'select');
-    if (box.hidden) return;
+    box.hidden = !on;
+    if (!on) return;
     const locked = !!me.sel;
     const placing = canPlace();
     for (const side of SIDES) {
       const el = slotEls[side];
       const n = locked ? me.sel[side] : ui[side];
-      el.textContent = n == null ? '' : String(n);
-      el.className = `pc lg la-slot${n == null ? ' ghost' : ''}${placing && ui.armed === side ? ' armed' : ''}${locked ? ' locked' : ''}`;
+      setHtml(`tray-${side}`, el, bigTile(n));
+      el.className = `la-tray${n == null ? ' empty' : ''}${placing && ui.armed === side ? ' armed' : ''}${locked ? ' locked' : ''}`;
       el.disabled = !placing;
-      el.setAttribute('aria-label', `${SIDE[side]} slot: ${n == null ? 'empty' : n}`);
+      el.setAttribute('aria-label', `${SIDE[side]} tray: ${n == null ? 'empty' : n}`);
     }
     if (locked) {
       lockEl.textContent = 'Locked in';
-      lockEl.classList.add('done');
       lockEl.classList.remove('primary');
       setDisabled(lockEl, 'Waiting for the other players.');
     } else {
-      lockEl.classList.remove('done');
       lockEl.classList.add('primary');
-      lockEl.textContent = ui.sending ? 'Locking in…' : 'Lock in';
+      lockEl.textContent = ui.sending ? 'Locking in' : 'Lock in';
       const missing = (ui.left == null) + (ui.right == null);
       setDisabled(lockEl, ui.sending ? 'Sending.' : missing ? `Place ${plural(missing, 'more card', 'more cards')}.` : null);
     }
   }
 
-  function renderChoose(s, me) {
+  function renderChoose(s, me, on) {
     const box = $('.la-choose');
-    box.hidden = !(me && s.phase === 'choose' && me.sel);
-    if (box.hidden) return;
+    box.hidden = !on;
+    if (!on) return;
     const open = canChoose();
     for (const side of SIDES) {
-      const el = playEls[side];
       const n = me.sel[side];
       const chosen = me.choice === side || ui.choosing === side;
-      setHtml(`play-${side}`, el, h`<span class="label">${SIDE[side]}</span><span class="pc">${n}</span><span class="la-verb">${chosen ? 'Playing' : 'Play'} ${n}</span>`.s);
-      el.classList.toggle('chosen', chosen);
-      el.classList.toggle('other', !!me.choice && !chosen);
-      el.setAttribute('aria-pressed', String(chosen));
-      setDisabled(el, open ? null : me.choice ? 'Your choice is in.' : 'Sending.');
+      const other = !!(me.choice || ui.choosing) && !chosen;
+      setHtml(`ctray-${side}`, trayEls[side], bigTile(n));
+      trayEls[side].className = `la-tray${chosen ? ' chosen' : ''}${other ? ' other' : ''}${open ? ' open' : ''}`;
+      const btn = playEls[side];
+      btn.textContent = `${chosen ? 'Playing' : 'Play'} ${n}`;
+      btn.classList.toggle('chosen', chosen);
+      btn.setAttribute('aria-pressed', String(chosen));
+      setDisabled(btn, open ? null : me.choice ? 'Your choice is in.' : 'Sending.');
     }
   }
 
-  function renderSummary(s, me) {
-    const el = $('.la-sum');
-    const res = s.result;
-    el.hidden = !(s.phase === 'result' && res);
-    if (el.hidden) return setHtml('sum', el, '');
-    const mine = me && s.players.find((p) => p.id === me.id);
-    const head = res.winner ? h`${nameOf(res.winner)} ${res.winner === ctx.you ? 'win' : 'wins'} with <b class="num">${res.number}</b>` : h`No winner`;
-    const gain = res.winner ? `+${plural(res.number, 'point', 'points')} · +1 token` : 'Every number cancelled';
-    let line = '';
-    if (mine && mine.played != null && res.winner !== me.id) {
-      line = res.cancelled.includes(mine.played) ? `You played ${mine.played} · cancelled` : `You played ${mine.played}`;
+  function renderCount(s, on, m, t) {
+    const box = $('.la-count');
+    box.hidden = !on;
+    if (!on) return;
+    const res = m ? s.result : null;
+    const tally = new Map((res?.tally || []).map((x) => [x.number, x]));
+
+    let verdict = '';
+    if (res) {
+      const l = lands(m, t);
+      const head = res.winner ? `${nameOf(res.winner)} ${res.winner === ctx.you ? 'win' : 'wins'}.` : 'No winner.';
+      const sub = res.winner
+        ? h`<span class="num">+${res.number}</span> ${res.number === 1 ? 'point' : 'points'}, <span class="num">+1</span> token`
+        : h`Every number is cancelled.`;
+      verdict = h`<div class="la-v${l.cls}" style="${l.style}"><p class="la-v-head">${head}${raw(
+        ctx.hint('scoring', 'resolve', 'Resolve').s,
+      )}</p><p class="la-v-sub">${sub}</p></div>`.s;
     }
-    setHtml(
-      'sum',
-      el,
-      h`<p class="la-sum-head ${res.winner === ctx.you ? 'me' : ''}"><span>${head}</span>${raw(ctx.hint('scoring', 'resolve', 'Resolve').s)}</p>
-      <p class="la-sum-gain">${gain}</p>
-      <ol class="la-tally" aria-label="Played numbers">${res.tally.map(
-        (t) => h`<li class="${t.cancelled ? 'x' : t.number === res.number ? 'win' : ''}" aria-label="${t.number}: ${t.cancelled ? `played ${t.ids.length} times, cancelled` : t.number === res.number ? 'winner' : 'played once'}">
-          <span class="pc sm">${t.number}</span>${t.ids.length > 1 ? h`<span class="la-count">×${t.ids.length}</span>` : ''}</li>`,
-      )}</ol>
-      ${line ? h`<p class="la-sum-me">${line}</p>` : ''}`.s,
-    );
+    setHtml('verdict', $('.la-verdict'), verdict);
+
+    const cols = NUMS.map((n) => {
+      const x = tally.get(n);
+      if (!x) return h`<li class="la-col" aria-label="${n}: not played"><span class="la-spot"><span class="la-print">${n}</span></span></li>`;
+      const win = res.number === n;
+      const k = x.ids.length;
+      const label = `${n}: ${x.ids.map(nameOf).join(', ')}${x.cancelled ? `, cancelled` : win ? ', wins' : ''}`;
+      // the names under a number change with its mark: greyed when struck, lit when stamped
+      const markAt = x.cancelled ? m.strike.get(n) : win ? m.stamp : null;
+      const nameGo = t != null && markAt != null ? ' go' : '';
+      const nameStyle = nameGo ? `--d:${Math.round(markAt - t)}ms` : '';
+      const under = Array.from({ length: Math.min(k, 6) - 1 }, (_, i) => h`<i class="la-under" style="--k:${i + 1}"></i>`);
+      return h`<li class="la-col played${x.cancelled ? ' x' : ''}${win ? ' win' : ''}" aria-label="${label}">
+        <span class="la-spot">${under}<span class="la-tile"><b>${n}</b>${raw(x.cancelled ? markHtml('strike', m.strike.get(n), t) : '')}${raw(
+          win ? markHtml('stamp', m.stamp, t) : '',
+        )}</span></span>
+        <ol class="la-names${nameGo}" style="${nameStyle}">${x.ids.map((id) => h`<li class="${id === ctx.you ? 'me' : ''}" title="${ctx.name(id)}">${nameOf(id)}</li>`)}</ol>
+      </li>`;
+    });
+    setHtml('line', $('.la-line'), h`${cols}`.s);
   }
 
-  function renderTrack(s) {
+  function renderTrack(s, m, t) {
     const hist = new Map(s.history.map((x) => [x.round, x]));
     const cycles = Math.ceil(s.rounds / s.cycleLength);
     const html = Array.from({ length: cycles }, (_, c) => {
@@ -304,79 +376,90 @@ export function mount(root, ctx) {
         let cls = 'future';
         let title = `Round ${r}`;
         if (x && x.winner) {
-          cls = x.winner === ctx.you ? 'mine' : 'won';
+          cls = x.winner === ctx.you ? 'won mine' : 'won';
           title = `Round ${r}: ${nameOf(x.winner)} won with ${x.number}`;
         } else if (x) {
           cls = 'none';
           title = `Round ${r}: no winner`;
         } else if (now) title = `Round ${r}: now`;
-        return h`<li class="${cls}${now ? ' now' : ''}" title="${title}" aria-label="${title}">${x ? (x.winner ? x.number : '–') : ''}</li>`;
+        // this round's result lands with the stamp
+        const l = now && m ? lands(m, t) : { cls: '', style: '' };
+        const mark = x ? (x.winner ? h`<span class="la-chip${l.cls}" style="${l.style}"><b>${x.number}</b></span>` : h`<i class="la-x${l.cls}" style="${l.style}"></i>`) : '';
+        return h`<li class="${cls}${now ? ' now' : ''}" title="${title}" aria-label="${title}">${mark}</li>`;
       });
-      return h`<div class="la-cyc ${c + 1 === s.cycle ? 'cur' : ''}"><span class="la-cyc-l">Cycle ${c + 1}</span><ol>${cells}</ol></div>`;
+      return h`<li class="la-cyc${c + 1 === s.cycle ? ' cur' : ''}"><ol>${cells}</ol></li>`;
     });
     setHtml('track', $('.la-track'), h`${html}`.s);
   }
 
-  function renderRows(s) {
-    const key = s.round;
-    const flip = s.phase === 'choose' && ui.flipped !== key;
-    const html = s.players.map((p) => rowHtml(s, p, flip)).join('');
-    if (setHtml('rows', $('.la-rows'), html) && flip) ui.flipped = key;
+  function renderLedger(s, m, t) {
+    const flip = s.phase === 'choose' && ui.flipped !== s.round;
+    const res = s.phase === 'result' ? s.result : null;
+    const html = s.players.map((p, i) => rowHtml(s, p, i, flip, res, m, t)).join('');
+    if (setHtml('ledger', $('.la-ledger'), html) && flip) ui.flipped = s.round;
   }
 
-  function rowHtml(s, p, flip) {
+  function rowHtml(s, p, i, flip, res, m, t) {
     const seat = ctx.seat(p.id);
     const mine = p.id === ctx.you;
-    const res = s.phase === 'result' ? s.result : null;
     const won = !!res && res.winner === p.id;
+    const landed = won && (t == null || t >= m.stamp);
     const cancelled = !!res && p.played != null && res.cancelled.includes(p.played);
-
-    let status = '';
-    let tone = '';
-    if (s.phase === 'select') [status, tone] = p.done ? ['Locked in', 'good'] : ['Placing', ''];
-    else if (s.phase === 'choose') [status, tone] = p.done ? ['Chosen', 'good'] : ['Choosing', ''];
-    else if (res) [status, tone] = won ? [`Wins +${res.number}`, 'win'] : cancelled ? ['Cancelled', 'bad'] : ['', ''];
     const conn = seat?.left ? 'Left room' : seat && !seat.connected ? (seat.away ? 'Away' : 'Reconnecting') : '';
     const random = p.random.cards || p.random.choice;
+    const l = landed ? lands(m, t) : null;
+    const subs = [
+      landed && h`<span class="la-lands${l.cls}" style="${l.style}">Wins +${res.number}</span>`,
+      conn && h`<span>${conn}</span>`,
+      random && h`<span>Random</span>`,
+    ].filter(Boolean);
+    const sub = subs.flatMap((x, k) => (k ? [' · ', x] : [x]));
+    const done = (s.phase === 'select' || s.phase === 'choose') && p.done;
 
-    let cards;
+    let slips;
+    let slipsLabel;
     if (s.phase === 'select') {
-      cards = SIDES.map(() => h`<span class="pc sm ${p.done ? 'back' : 'ghost'}" aria-hidden="true"></span>`);
+      slips = SIDES.map(() => h`<span class="la-slip ${p.done ? 'back' : 'none'}"></span>`);
+      slipsLabel = p.done ? 'locked in' : 'not placed yet';
     } else if (p.cards) {
-      cards = SIDES.map((side) => {
+      slips = SIDES.map((side) => {
         const n = p.cards[side];
-        let cls = flip ? 'la-flip' : '';
+        let cls = flip ? 'flip' : '';
+        let marksHtml = '';
         if (res) {
-          if (p.choice === side) cls += ` played${won ? ' win' : ''}${cancelled ? ' x' : ''}`;
-          else cls += ' other';
+          if (p.choice === side) {
+            cls += ' played';
+            if (cancelled) marksHtml = markHtml('strike', m.strike.get(n), t);
+            else if (won) marksHtml = markHtml('stamp', m.stamp, t);
+          } else cls += ' other';
         } else if (mine && you()?.choice === side) cls += ' mine-pick';
-        return h`<span class="pc sm ${cls}">${n}</span>`;
+        return h`<span class="la-slip ${cls}"><b>${n}</b>${raw(marksHtml)}</span>`;
       });
-    } else cards = SIDES.map(() => h`<span class="pc sm ghost" aria-hidden="true"></span>`);
+      slipsLabel = `left ${p.cards.left}, right ${p.cards.right}${res ? `; played ${p.played}${cancelled ? ', cancelled' : won ? ', wins' : ''}` : ''}`;
+    } else {
+      slips = SIDES.map(() => h`<span class="la-slip none"></span>`);
+      slipsLabel = '';
+    }
 
-    const cardsLabel =
-      s.phase === 'select'
-        ? p.done
-          ? 'locked in'
-          : 'not placed yet'
-        : p.cards
-          ? `left ${p.cards.left}, right ${p.cards.right}${res ? `; played ${p.played}${cancelled ? ', cancelled' : won ? ', wins' : ''}` : ''}`
-          : '';
+    const held = NUMS.map((n) => h`<i class="${p.discards.includes(n) || p.box === n ? '' : 'in'}">${n}</i>`);
+    const heldLabel = NUMS.filter((n) => !p.discards.includes(n) && p.box !== n).join(', ');
 
-    return h`<div class="la-row ${mine ? 'me' : ''} ${won ? 'won' : ''} ${conn ? 'off' : ''}" role="row">
-      <span class="c-name" role="cell">
-        <span class="la-who"><span class="la-pname">${p.name}</span>${mine ? h`<span class="muted"> (you)</span>` : ''}</span>
-        <span class="la-st">${status ? h`<span class="la-tag ${tone}">${status}</span>` : ''}${random ? h`<span class="la-tag">Random</span>` : ''}${conn ? h`<span class="la-tag bad">${conn}</span>` : ''}</span>
-      </span>
-      <span class="c-cards" role="cell" aria-label="${cardsLabel}">${cards}</span>
-      <span class="c-box" role="cell" aria-label="${p.box == null ? 'box empty' : `box ${p.box}`}">${p.box == null ? h`<span class="pc sm ghost"></span>` : h`<span class="pc sm la-boxcard">${p.box}</span>`}</span>
-      <span class="c-used" role="cell" aria-label="${p.discards.length ? `discarded ${p.discards.join(', ')}` : 'no discards'}"><span class="la-strip" aria-hidden="true">${NUMS.map(
-        (n) => h`<i class="${p.discards.includes(n) ? 'used' : p.box === n ? 'box' : ''}">${n}</i>`,
-      )}</span></span>
-      <span class="c-num" role="cell" data-l="Points">${p.points}</span>
-      <span class="c-num" role="cell" data-l="Tokens">${p.tokens}</span>
-      <span class="c-num c-total" role="cell" data-l="Total">${p.total}</span>
-    </div>`.s;
+    return h`<li class="${mine ? 'me' : ''}${landed ? ' won' : ''}${conn ? ' off' : ''}">
+      <span class="seatno">${pad2(i + 1)}</span>
+      <span class="la-who"><span class="who-name" title="${p.name}">${p.name}</span>${subs.length ? h`<span class="la-sub">${sub}</span>` : ''}</span>
+      <span class="la-c-dot">${done ? h`<span class="dot" title="${s.phase === 'select' ? 'Locked in' : 'Chosen'}"></span>` : ''}</span>
+      <span class="la-c-slips la-slips" aria-label="${slipsLabel}">${slips}</span>
+      <span class="la-c-box" aria-label="${p.box == null ? 'Box empty' : `Box ${p.box}`}"><span class="la-boxtray${p.box == null ? ' empty' : ''}">${
+        p.box == null ? '' : h`<span class="la-slip"><b>${p.box}</b></span>`
+      }<i class="la-bar"></i></span></span>
+      <span class="la-c-held la-held" aria-label="${heldLabel ? `In hand ${heldLabel}` : 'Hand empty'}">${held}</span>
+      <span class="la-c-tok" title="${plural(p.tokens, 'victory token', 'victory tokens')}">${raw(RING_ICON)}<span class="num">${
+        won ? swapHtml(p.tokens - 1, p.tokens, m, t) : p.tokens
+      }</span></span>
+      <span class="la-c-score score" title="${plural(p.points, 'point', 'points')} + ${plural(p.tokens, 'token', 'tokens')}">${
+        won ? swapHtml(p.total - res.number - 1, p.total, m, t) : p.total
+      }</span>
+    </li>`.s;
   }
 
   return {
@@ -387,7 +470,7 @@ export function mount(root, ctx) {
       }
       ui.s = game;
       ui.room = room;
-      // A placed card that's no longer in hand (shouldn't happen) leaves its slot.
+      // A placed card that's no longer in hand (shouldn't happen) leaves its tray.
       const hand = game.you?.hand || [];
       for (const side of SIDES) if (ui[side] != null && !hand.includes(ui[side])) ui[side] = null;
       if (ui.picked != null && !hand.includes(ui.picked)) ui.picked = null;
@@ -395,6 +478,9 @@ export function mount(root, ctx) {
     },
     unmount() {
       root.removeEventListener('click', onClick);
+      clearTimeout(ui.stampAt);
+      hudWatch?.disconnect();
+      root.style.removeProperty('--la-top');
       root.innerHTML = '';
     },
   };

@@ -1,13 +1,25 @@
-/* Lowest Alone identity: "The Two Slips". A sealed ballot: two slips on the table and one chosen.
- * Thick card stock in bone with black ink; the strike (a ruled line through anything cancelled)
- * and the stamp (a ring around anything that wins); a heavy condensed face for the title and the
- * card numerals. */
+/* Lowest Alone identity, drawn from the game: everyone holds the same eight cards, 1 to 8, places
+ * two in a LEFT and a RIGHT tray, and plays one; numbers played twice cancel and the lowest one left
+ * wins. So: thick bone card stock with heavy black numerals; recessed trays for the two slots; the
+ * holding box as a small tray with a bar across it; the strike (a ruled line through anything
+ * cancelled) and the stamp (a ring pressed around anything that wins); a heavy condensed face for
+ * the title and the card numerals. */
 @import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
 
 [data-game='lowest-alone'] {
   --house-tint: var(--bone);
-  --stock-ink: #0b0b0b;
-  --stock-edge: #a39d8f;
+  --stock-ink: #0b0b0b; /* the numerals and the strike */
+  --stock-edge: #a39d8f; /* the face's outline */
+  --stock-side: #6f695d; /* the cut edge of thick stock, seen under a card */
+  --stock-back: #8e8778; /* a card face down */
+  --stock-back-line: #5f594d;
+  --tray: #050504; /* a recessed tray: darker than the table */
+  --tray-wall: #000000; /* its top wall, in shadow */
+  --tray-side: #1d1b17; /* its side walls */
+  --tray-lip: #3b372e; /* its lower lip, catching the light */
+  --tray-bar: #5c574d; /* the bar across the holding box */
+  --tray-bar-hi: #8a8476;
+  --stamp: var(--red); /* the ring pressed onto a winning card */
   --piece-face: var(--bone);
   --piece-edge: var(--stock-edge);
   --piece-ink: var(--stock-ink);
