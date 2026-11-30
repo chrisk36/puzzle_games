@@ -1095,12 +1095,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  --row-h: 52px;
-}
-.lobby-actions .btn {
-  min-height: var(--row-h);
   padding: 16px 0 0;
   border-top: 1px solid var(--grey-600);
+}
+/* One button height per action row. */
+.lobby-actions .btn {
+  min-height: 52px;
 }
 .wait-host {
   margin-right: 8px;
