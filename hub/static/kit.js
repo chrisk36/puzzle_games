@@ -79,7 +79,7 @@
   // ---- shared look (hub tokens) --------------------------------------------------------------
 
   const TOKENS = `
-    --hk-bg:#f6f4ef; --hk-text:#1c1b19; --hk-muted:#5f5b54; --hk-accent:#2449d8;
+    --hk-bg:#161a3d; --hk-ink:#0d1029; --hk-text:#ffffff; --hk-muted:#b8bce6; --hk-accent:#ffd23f;
     --hk-font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
 
   // ---- <hub-back> ------------------------------------------------------------------------------
@@ -93,11 +93,13 @@
         :host { ${TOKENS} display: block; position: relative; z-index: 50; padding: 8px 12px 0; box-sizing: border-box; }
         a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 10px;
             font: 600 13px/1 var(--hk-font); text-decoration: none;
-            color: var(--hk-text); background: var(--hk-bg); border: 1px solid rgba(0,0,0,.12); border-radius: 999px;
-            box-shadow: 0 1px 6px rgba(0,0,0,.25); }
-        a:hover { color: #fff; background: var(--hk-accent); border-color: var(--hk-accent); }
+            color: var(--hk-text); background: var(--hk-bg); border: 1px solid rgba(255,210,63,.45); border-radius: 999px;
+            box-shadow: 0 1px 8px rgba(0,0,0,.35); }
+        a:hover { color: var(--hk-ink); background: var(--hk-accent); border-color: var(--hk-accent); }
+        .arrow { color: var(--hk-accent); }
+        a:hover .arrow { color: inherit; }
         a:focus-visible { outline: 2px solid var(--hk-accent); outline-offset: 3px; }
-        .arrow { font-size: 14px; }
+        .arrow { font-size: 14px; line-height: 1; }
       </style><a part="link" href=""><span class="arrow" aria-hidden="true">←</span><span>Hub</span></a>`;
       const a = root.querySelector('a');
       a.href = href;
@@ -116,7 +118,7 @@
       const root = wakeHost.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>
         :host { ${TOKENS} position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
-                background: rgba(246,244,239,.97); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
+                background: rgba(13,16,41,.97); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
         .box { max-width: 340px; text-align: center; }
         .title { font-weight: 700; font-size: 18px; }
         p { margin: 6px 0 0; color: var(--hk-muted); }

@@ -1,16 +1,17 @@
-/* Secret Code: minimal, flat, dark. */
+/* Secret Code: minimal and flat. Codebreaker look: blue midnight, teal accent, Space Grotesk headings. */
 
 :root {
-  --bg: #1d1d1f;
-  --panel: #262628;
-  --line: #3a3a3d;
-  --text: #ececec;
-  --muted: #a3a3a8;
-  --gold: #c9a96e;
-  --gold-strong: #e2b553;
-  --danger: #e0786b;
-  --ok: #8fcf8f;
-  --ink: #1b1b1b;
+  --bg: #0c1330;
+  --panel: #141d45;
+  --line: #27346b;
+  --text: #f2f5ff;
+  --muted: #a9b4dc;
+  --accent: #46d3c4;
+  --accent-strong: #7ae6da;
+  --danger: #ff8a80;
+  --ok: #7ee0a1;
+  --ink: #0a1028;
+  --head: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --c-yellow: #f4e4a1;
   --c-green: #bfe0b6;
@@ -96,25 +97,25 @@ h2 {
   padding: 0 18px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: #313134;
+  background: #1d2858;
   color: var(--text);
   cursor: pointer;
 }
 .btn:hover:not(:disabled) {
-  border-color: #5a5a5e;
+  border-color: #4a5c9e;
 }
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .btn.primary {
-  background: var(--gold);
-  border-color: var(--gold);
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--ink);
 }
 .btn.primary:hover:not(:disabled) {
-  background: var(--gold-strong);
-  border-color: var(--gold-strong);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
 }
 .btn.ghost {
   background: transparent;
@@ -140,17 +141,17 @@ input[type='text'] {
   padding: 0 12px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: #141415;
+  background: #09102a;
   color: var(--text);
   min-width: 0;
 }
 input[type='text']:focus {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold-strong);
+  outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
 }
 
@@ -187,7 +188,7 @@ input[type='text']:focus {
 .notice {
   max-width: 320px;
   padding: 10px 12px;
-  border: 1px solid var(--gold);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
   font-size: 0.9rem;
 }
@@ -211,7 +212,7 @@ input[type='text']:focus {
   z-index: 20;
   padding: 8px 16px;
   text-align: center;
-  background: #4a3d22;
+  background: #1e5d63;
   color: var(--text);
   font-size: 0.9rem;
 }
@@ -341,7 +342,7 @@ input[type='text']:focus {
   display: flex;
   gap: 12px;
   align-items: center;
-  border: 1px solid var(--gold);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
   background: var(--panel);
 }
@@ -349,7 +350,7 @@ input[type='text']:focus {
   font-size: 1.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--gold-strong);
+  color: var(--accent-strong);
   min-width: 3.2ch;
 }
 .timer-text {
@@ -448,7 +449,7 @@ input[type='text']:focus {
 
 .card.selected,
 .card.solution {
-  outline: 4px solid var(--gold-strong);
+  outline: 4px solid var(--accent-strong);
   outline-offset: 2px;
   transform: translateY(-3px);
 }
@@ -463,7 +464,7 @@ input[type='text']:focus {
 /* ---- Rules --------------------------------------------------------------- */
 
 .rules-panel {
-  border: 1px solid var(--gold);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
   padding: 14px 16px;
 }
@@ -487,7 +488,7 @@ input[type='text']:focus {
   align-items: baseline;
 }
 .rules .rnum {
-  color: var(--gold);
+  color: var(--accent);
   font-size: 1.1rem;
 }
 .rules .tick {
@@ -527,7 +528,7 @@ input[type='text']:focus {
   flex: 1;
   max-width: 52px;
   height: 44px;
-  border: 1px dashed #5a5a5e;
+  border: 1px dashed #4a5c9e;
   border-radius: var(--radius);
   display: flex;
   align-items: center;
@@ -536,7 +537,7 @@ input[type='text']:focus {
   font-size: 1.15rem;
 }
 .slot.filled {
-  border: 1px solid var(--gold);
+  border: 1px solid var(--accent);
 }
 .submit {
   min-width: 110px;
@@ -575,7 +576,7 @@ input[type='text']:focus {
   border-left: 1px solid var(--line);
 }
 .toggle-btn[aria-pressed='true'] {
-  background: #3a3a3d;
+  background: var(--line);
   color: var(--text);
   font-weight: 600;
 }
@@ -686,4 +687,33 @@ input[type='text']:focus {
   body.has-actionbar .credit {
     padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
+}
+
+/* ---- Codebreaker type ------------------------------------------------------------ */
+
+.title,
+.brand,
+h2,
+.headline,
+.result-text,
+.timer-clock,
+.slot,
+.card .letter {
+  font-family: var(--head);
+}
+.title {
+  letter-spacing: -0.01em;
+}
+.title::after {
+  /* four code slots under the name */
+  content: '';
+  display: block;
+  width: 88px;
+  height: 6px;
+  margin: 10px auto 0;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 19px, transparent 19px 23px);
+  border-radius: 2px;
+}
+.brand {
+  color: var(--accent-strong);
 }
