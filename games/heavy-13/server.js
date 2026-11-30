@@ -412,10 +412,18 @@ export function attach(server, basePath = '', { env = process.env } = {}) {
 
   return {
     handle,
-    health: () => ({
-      rooms: games.size,
-      players: [...games.values()].reduce((n, g) => n + g.players.filter((p) => p.conns > 0).length, 0),
-    }),
+    health() {
+      const live = [...games.values()].map((g) => g.players.filter((p) => p.conns > 0).length);
+      const players = live.reduce((a, b) => a + b, 0);
+      const active = live.filter((n) => n > 0).length;
+      return {
+        rooms: games.size,
+        activeRooms: active,
+        players,
+        // One line for the hub's game card.
+        summary: players ? `${players} playing in ${active} room${active === 1 ? '' : 's'}` : 'Nobody playing right now',
+      };
+    },
     close() {
       clearInterval(heartbeat);
       for (const g of games.values()) {

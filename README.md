@@ -155,8 +155,13 @@ test/hub.test.js          Hub tests: routing, prefixes, both games at once, Heav
      status: 'live',                   // or 'coming-soon' (card only, nothing mounted)
      entry: './my-game/server.js',     // relative to games/registry.js
      aliases: [],                      // old paths to redirect here
+     accent: '#ff3d63',                // optional: the game's color on its hub card
    },
    ```
+
+   On the hub, the game's card shows its initials as cover art until you add a drawing of
+   its pieces to `ART` in `hub/static/hub.js` (see Heavy 13 and Secret Code). Return a
+   `summary` string from `health()` and the card shows it as a live count ("3 playing now").
 
 4. If the game has its own dependencies, add them to the root `package.json`. If it has tests,
    put them in `games/<id>/test/*.test.js` and `npm test` picks them up.

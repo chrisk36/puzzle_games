@@ -257,8 +257,16 @@ export function attach(server, basePath = '', { room = new Room(), tickMs = 2000
     handle: app,
     io,
     room,
-    health: () =>
-      Object.fromEntries([...rooms.values()].map((c) => [c.id, { players: c.room.players.size, phase: c.room.phase }])),
+    health() {
+      const main = rooms.get(DEFAULT_ROOM).room;
+      const here = [...main.players.values()].filter((p) => p.connected).length;
+      return {
+        rooms: Object.fromEntries([...rooms.values()].map((c) => [c.id, { players: c.room.players.size, phase: c.room.phase }])),
+        // One line for the hub's game card.
+        summary: here ? `${here} in the room${main.phase === 'round' ? ' · round in progress' : ''}` : 'Room is empty',
+        players: here,
+      };
+    },
     close() {
       clearInterval(timer);
       for (const ctx of rooms.values()) ctx.close();

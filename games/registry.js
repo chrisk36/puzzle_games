@@ -56,6 +56,7 @@ export const SECTIONS = [
  * status: 'live' (mounted and playable) or 'coming-soon' (card only, nothing mounted).
  * entry: the game's server module, relative to this file. It must export attach(server, basePath).
  * aliases: old paths that redirect here (for links shared before the hub existed).
+ * accent: optional, the game's own color for its card on the hub.
  */
 export const GAMES = [
   {
@@ -66,6 +67,7 @@ export const GAMES = [
     path: '/devils-plan/season-3/heavy-13',
     description: 'Add weights to three scales. Whoever pushes a scale to 13 loses points.',
     players: '2–12 players',
+    accent: '#ff3d63', // the game's own color, used on its hub card
     status: 'live',
     entry: './heavy-13/server.js',
     aliases: ['/heavy-13', '/heavy13'],
@@ -78,6 +80,7 @@ export const GAMES = [
     path: '/devils-plan/season-3/secret-code',
     description: 'Find the 4 cards that match every rule. First correct guess wins.',
     players: '1–8 players',
+    accent: '#46d3c4',
     status: 'live',
     entry: './secret-code/server.js',
     aliases: ['/secret-code', '/secretcode'],

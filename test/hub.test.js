@@ -189,7 +189,9 @@ describe('two games, one server', () => {
     }
     const health = await (await get(hub, '/healthz')).json();
     assert.equal(health.games['heavy-13'].rooms, 1);
-    assert.equal(health.games['secret-code'].main.phase, 'round');
+    assert.equal(health.games['heavy-13'].summary, '2 playing in 1 room');
+    assert.equal(health.games['secret-code'].rooms.main.phase, 'round');
+    assert.equal(health.games['secret-code'].summary, '2 in the room · round in progress');
 
     sa.close();
     sb.close();

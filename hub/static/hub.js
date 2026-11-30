@@ -50,27 +50,97 @@ const gamesIn = (section, sub) =>
 const sectionOf = (g) => SECTIONS.find((s) => s.id === g.section);
 const subOf = (g) => sectionOf(g)?.subsections.find((x) => x.id === g.subsection);
 
+// ---- box art ---------------------------------------------------------------------------------------
+// Each game's card is its box cover, drawn from the game's own pieces in the game's own style, so
+// stepping from the hub into a game doesn't feel like a jump. A game without art gets its initials.
+
+const SHAPES = {
+  circle: '<circle cx="12" cy="12" r="9"/>',
+  square: '<rect x="4" y="4" width="16" height="16"/>',
+  triangle: '<polygon points="12,3 22,21 2,21"/>',
+  diamond: '<polygon points="12,2 22,12 12,22 2,12"/>',
+};
+
+const ART = {
+  'heavy-13': () => {
+    // Three scales mid-game: one nearly broken.
+    const scales = [
+      ['red', 5, '5/13'],
+      ['blue', 3, '3/13'],
+      ['green', 11, '11/13'],
+    ];
+    return h`<div class="art art-h13" aria-hidden="true"><div class="h13-row">${scales.map(
+      ([c, n, label]) => h`<div class="h13-scale ${n >= 9 ? 'hot' : ''}">
+        <span class="h13-label">${label}</span>
+        <span class="h13-pips">${raw(Array.from({ length: 13 }, (_, i) => `<i class="${i < n ? c : ''}"></i>`).join(''))}</span>
+        <span class="h13-stack">${raw(Array.from({ length: Math.ceil(n / 3) }, () => `<i class="${c}"></i>`).join(''))}</span>
+        <span class="h13-pan"></span><span class="h13-post"></span></div>`,
+    )}</div></div>`;
+  },
+  'secret-code': () => {
+    // Four cards picked out of the 26: a guess in progress.
+    const cards = [
+      ['A', 1, 'yellow', 'circle'],
+      ['G', 7, 'green', 'square'],
+      ['T', 20, 'blue', 'triangle'],
+      ['U', 21, 'purple', 'diamond'],
+    ];
+    return h`<div class="art art-sc" aria-hidden="true"><div class="sc-hand">${cards.map(
+      ([l, n, c, sh]) => h`<span class="sc-card c-${c}"><b>${l}</b><small>${n}</small>${raw(`<svg viewBox="0 0 24 24">${SHAPES[sh]}</svg>`)}</span>`,
+    )}</div></div>`;
+  },
+};
+
+const initials = (t) => t.split(/\s+/).map((w) => w[0]).join('').slice(0, 3);
+const artFor = (g) => (ART[g.id] ? ART[g.id]() : h`<div class="art art-plain" aria-hidden="true"><span>${initials(g.title)}</span></div>`);
+
+// ---- live counts -----------------------------------------------------------------------------------
+// Who's playing right now, from /healthz (each game supplies a one-line summary).
+
+let health = null;
+function paintLive() {
+  for (const el of document.querySelectorAll('[data-live]')) {
+    const v = health?.games?.[el.dataset.live];
+    el.textContent = v?.summary || '';
+    el.classList.toggle('on', !!v?.players);
+  }
+}
+async function refreshLive() {
+  try {
+    health = await (await fetch('/healthz', { cache: 'no-store' })).json();
+  } catch {
+    return;
+  }
+  paintLive();
+}
+
 // ---- pieces ------------------------------------------------------------------------------------------
 
-function card(g) {
+function box(g, { from: showFrom = true } = {}) {
   const s = sectionOf(g);
   const sub = subOf(g);
   const live = g.status === 'live';
-  const where = [s?.title, sub?.title].filter(Boolean).join(' · ');
-  const inner = h`
-    <span class="card-where">${where}</span>
-    <span class="card-title">${g.title}</span>
-    <span class="card-desc">${g.description}</span>
-    <span class="card-foot">
-      <span class="chip">${g.players}</span>
-      ${live ? h`<span class="card-go" aria-hidden="true">Play →</span>` : h`<span class="chip">Coming soon</span>`}
+  const from = [s?.title, sub?.title].filter(Boolean).join(' · ');
+  const inner = h`${artFor(g)}
+    <span class="box-body">
+      ${showFrom ? h`<span class="box-from">${from}</span>` : ''}
+      <span class="box-title">${g.title}</span>
+      <span class="box-desc">${g.description}</span>
+      <span class="box-meta"><span>${g.players}</span>${live ? h`<span class="live" data-live="${g.id}"></span>` : h`<span>Coming soon</span>`}</span>
+      ${live ? h`<span class="box-cta">Play ${g.title} <span aria-hidden="true">→</span></span>` : ''}
     </span>`;
+  const style = g.accent ? `--game:${g.accent}` : '';
   return live
-    ? h`<a class="card" href="${g.path}" aria-label="${g.title}: ${g.description}">${inner}</a>`
-    : h`<div class="card off" aria-disabled="true">${inner}</div>`;
+    ? h`<a class="box" href="${g.path}" style="${style}">${inner}</a>`
+    : h`<div class="box off" style="${style}" aria-disabled="true">${inner}</div>`;
 }
 
-const grid = (games) => h`<div class="cards">${games.map(card)}</div>`;
+// The where-from label only on the home page; section and season pages already say it.
+const shelf = (games, opts) => h`<div class="shelf">${games.map((g) => box(g, opts))}</div>`;
+
+// An empty slot on the shelf, the same size as a game box.
+const emptySlot = (text) => h`<div class="shelf"><div class="slot-empty"><p class="slot-title">${text}</p><p>New games will show up here.</p></div></div>`;
+const NONE = 'Nothing here yet.';
 
 const credit = () => h`
   <aside class="credit" aria-label="Credit">
@@ -78,10 +148,7 @@ const credit = () => h`
     <p><a href="/about" data-nav>About &amp; credits</a> · <a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">The Devil's Plan on Netflix ↗</a></p>
   </aside>`;
 
-const empty = (text) => h`<div class="empty"><p>${text}</p></div>`;
-const NONE = 'Nothing here yet.';
-
-const head = (title, lede) => h`<section class="hero"><h1 tabindex="-1">${title}</h1>${lede ? h`<p class="lede">${lede}</p>` : ''}</section>`;
+const head = (title, lede) => h`<header class="hero"><h1 tabindex="-1">${title}</h1>${lede ? h`<p class="lede">${lede}</p>` : ''}</header>`;
 
 // ---- views -------------------------------------------------------------------------------------------
 
@@ -90,12 +157,8 @@ const VIEWS = {
     const games = GAMES.filter((g) => g.status !== 'hidden');
     return {
       title: SITE.title,
-      html: h`
-        ${head(SITE.title, SITE.welcome)}
-        <section aria-labelledby="all-games">
-          <h2 id="all-games" class="sec-title">Games</h2>
-          ${games.length ? grid(games) : empty(NONE)}
-        </section>`,
+      html: h`${head('Games to play with friends.', 'Pick a game, send your friends the link, and play in the browser.')}
+        ${games.length ? shelf(games) : emptySlot(NONE)}`,
     };
   },
 
@@ -105,14 +168,14 @@ const VIEWS = {
     if (subs.length) {
       body = subs.map((sub) => {
         const games = gamesIn(section, sub);
-        return h`<section aria-labelledby="g-${sub.id}">
-          <h2 id="g-${sub.id}" class="sec-title"><a href="${sub.path}" data-nav>${sub.title}</a></h2>
-          ${games.length ? grid(games) : empty(NONE)}
+        return h`<section class="group" aria-labelledby="g-${sub.id}">
+          <h2 id="g-${sub.id}" class="group-title"><a href="${sub.path}" data-nav>${sub.title}</a></h2>
+          ${games.length ? shelf(games, { from: false }) : emptySlot(NONE)}
         </section>`;
       });
     } else {
       const games = gamesIn(section);
-      body = games.length ? grid(games) : empty(section.empty || NONE);
+      body = games.length ? shelf(games, { from: false }) : emptySlot(section.empty || NONE);
     }
     return {
       title: `${section.title} · ${SITE.title}`,
@@ -124,10 +187,9 @@ const VIEWS = {
     const games = gamesIn(section, sub);
     return {
       title: `${section.title}: ${sub.title} · ${SITE.title}`,
-      html: h`
-        ${head(`${section.title}: ${sub.title}`, sub.blurb)}
+      html: h`${head(`${section.title}: ${sub.title}`, sub.blurb)}
         ${section.credit ? credit() : ''}
-        ${games.length ? grid(games) : empty(NONE)}`,
+        ${games.length ? shelf(games, { from: false }) : emptySlot(NONE)}`,
     };
   },
 
@@ -136,24 +198,24 @@ const VIEWS = {
       title: `About & credits · ${SITE.title}`,
       html: h`
         ${head('About & credits', 'A small site for playing games with friends. Free, no accounts, no ads.')}
-        <section class="prose" aria-labelledby="c-dp">
-          <h2 id="c-dp">The Devil's Plan</h2>
-          <p>${DEVILS_PLAN_CREDIT}</p>
-          <p>The game rules come from the show. The visuals on this site are original and don't use any of the show's logos, artwork, screenshots, fonts or music.</p>
-          <p><a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">Watch The Devil's Plan on Netflix ↗</a></p>
-        </section>
-        <section class="prose" aria-labelledby="c-cg">
-          <h2 id="c-cg">Christian's Games</h2>
-          <p>Original games. None yet.</p>
-        </section>
-        <section class="prose" aria-labelledby="c-notes">
-          <h2 id="c-notes">Good to know</h2>
-          <ul>
-            <li>Games are kept in memory, so a server restart ends any game in progress.</li>
-            <li>Your name is saved in this browser and used in every game.</li>
-            <li>To invite friends, copy the invite link from inside a game.</li>
-          </ul>
-        </section>`,
+        <div class="prose-cols">
+          <section class="prose" aria-labelledby="c-dp">
+            <h2 id="c-dp">The Devil's Plan</h2>
+            <p>${DEVILS_PLAN_CREDIT}</p>
+            <p>The game rules come from the show. The visuals on this site are original and don't use any of the show's logos, artwork, screenshots, fonts or music.</p>
+            <p><a href="${DEVILS_PLAN_URL}" rel="noopener" target="_blank">Watch The Devil's Plan on Netflix ↗</a></p>
+          </section>
+          <section class="prose" aria-labelledby="c-notes">
+            <h2 id="c-notes">Good to know</h2>
+            <ul>
+              <li>Games are kept in memory, so a server restart ends any game in progress.</li>
+              <li>Your name is saved in this browser and used in every game.</li>
+              <li>To invite friends, copy the invite link from inside a game.</li>
+            </ul>
+            <h2>Christian's Games</h2>
+            <p>Original games. None yet.</p>
+          </section>
+        </div>`,
     };
   },
 
@@ -161,7 +223,7 @@ const VIEWS = {
     return {
       title: `Page not found · ${SITE.title}`,
       html: h`
-        ${head('Page not found', "This page doesn't exist.")}
+        ${head('Page not found', "There's no page at this address.")}
         <p><a class="btn primary" href="/" data-nav>Go to the home page</a></p>`,
     };
   },
@@ -193,6 +255,7 @@ function render({ focus = false } = {}) {
   document.body.dataset.view = r.view;
   renderNav(r);
   $('main').innerHTML = v.html.s;
+  paintLive();
   if (focus) $('main').querySelector('h1')?.focus({ preventScroll: true });
 }
 
@@ -277,6 +340,7 @@ if (oldInvite && heavy) {
   $('foot-credit').textContent = DEVILS_PLAN_CREDIT;
   renderWho();
   render();
-  // If the free server is asleep, say so while it starts.
-  Kit.wakeWhile(fetch('/healthz', { cache: 'no-store' }).catch(() => {}));
+  // If the free server is asleep, say so while it starts. The same check fills in who's playing.
+  Kit.wakeWhile(refreshLive());
+  setInterval(() => document.visibilityState === 'visible' && refreshLive(), 15000);
 }
