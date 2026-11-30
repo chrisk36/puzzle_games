@@ -3,6 +3,14 @@
  * games/<id>/public/identity.css, scoped to [data-game="<id>"], and is read here only in the cover
  * art, the intro header and the table area. Nothing here contains a hex value. */
 
+/* Site pages: headings break into balanced lines and paragraphs never end on a lone word. */
+:where(.home, .intro, .rules-page, .lobby, .results, .room-msg, .notfound, .drawer) :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+:where(.home, .intro, .rules-page, .lobby, .results, .room-msg, .notfound, .drawer) :where(p, li) {
+  text-wrap: pretty;
+}
+
 .section-h {
   font: 600 11px/1.3 var(--font-body);
   letter-spacing: 0.16em;
@@ -54,16 +62,18 @@
 }
 
 /* The keypad lock: four boxes, one real input laid over them. Letters land in the boxes because
-   the input's letter pitch equals the box pitch. */
+   the input's letter pitch equals the box pitch. The frame clips (never scrolls), so the caret
+   after the fourth letter can't push the first one out of its box. */
 .keypad {
-  --cell: 68px;
-  --gap: 12px;
+  --cell: 52px;
+  --gap: 8px;
   --pitch: calc(var(--cell) + var(--gap));
   position: relative;
   display: block;
+  flex: none;
   width: calc(4 * var(--cell) + 3 * var(--gap));
-  height: 84px;
-  overflow: hidden;
+  height: 56px;
+  overflow: clip;
 }
 .keypad-cells {
   position: absolute;
@@ -97,7 +107,7 @@
   background: transparent;
   color: var(--white);
   caret-color: var(--red-text);
-  font: 600 44px/1 var(--font-mono);
+  font: 600 30px/1 var(--font-mono);
   letter-spacing: calc(var(--pitch) - 1ch);
   text-transform: uppercase;
 }
@@ -129,13 +139,12 @@
 }
 .desk {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) auto;
-  align-items: end;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 28px;
   padding: 22px 26px;
   background: var(--grey-900);
   border: 1px solid var(--grey-600);
-  border-top: 1px solid var(--red);
   border-radius: var(--r-panel);
 }
 .desk-lede h1 {
@@ -147,19 +156,42 @@
   color: var(--grey-300);
   font-size: 14px;
 }
-.desk .err {
-  position: absolute;
-  margin-top: 6px;
-  z-index: 2;
-  background: var(--grey-900);
+/* The name and the code share three rows (label, control, status line), so their labels, boxes and
+   status lines sit on the same lines whatever each one says. */
+.desk-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
-.desk .field {
-  position: relative;
+@media (min-width: 761px) {
+  .desk-entry {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 28px;
+    row-gap: 8px;
+  }
+  .desk .name-card,
+  .desk .name-card .field,
+  .desk .join-card {
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 8px;
+  }
+  .desk .name-card .field > .field-hint,
+  .desk .name-card .field > .err {
+    grid-row: 3;
+    grid-column: 1;
+  }
+}
+.desk .input {
+  min-height: 56px;
+  font-size: 18px;
 }
 .join-card {
   display: grid;
   grid-template-columns: auto auto;
-  grid-template-rows: auto auto auto;
   column-gap: 12px;
   row-gap: 8px;
   align-items: end;
@@ -167,35 +199,36 @@
 .join-card > .label {
   grid-column: 1 / -1;
 }
-.join-card .keypad {
-  --cell: 52px;
-  --gap: 8px;
-  height: 56px;
-}
-.join-card .keypad .code-input {
-  font-size: 30px;
-}
 .join-card .btn {
   min-height: 56px;
 }
 .join-card .join-status {
   grid-column: 1 / -1;
-  min-height: 1.4em;
 }
-.home-games .section-h {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+/* The status lines under the boxes: one line each, the same height in every state. */
+.desk .field-hint,
+.desk .err,
+.desk .join-status {
+  min-height: 26px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.home-games .section-h span {
-  color: var(--grey-300);
-  letter-spacing: 0.08em;
+.desk .field-hint,
+.desk .join-status:not(.bad) {
+  padding-top: 4px;
 }
 .join-row {
   display: flex;
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
+}
+.join-row .btn {
+  min-height: 56px;
 }
 .join-status {
   font-size: 13px;
@@ -215,9 +248,11 @@
   background: var(--ok);
   vertical-align: 1px;
 }
+/* A lookup that went wrong: the same compact warning line as a form error. */
 .join-status.bad {
   position: relative;
-  padding: 8px 12px 8px 36px;
+  padding: 3px 10px 3px 30px;
+  line-height: 18px;
   border: 1px solid var(--warn);
   border-radius: var(--r-chip);
   color: var(--grey-100);
@@ -225,14 +260,14 @@
 .join-status.bad::before {
   content: '';
   position: absolute;
-  left: 11px;
+  left: 9px;
   top: 50%;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
   background: var(--warn);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--icon-warn) center / contain no-repeat;
+  mask: var(--icon-warn) center / contain no-repeat;
 }
 
 .shelf {
@@ -392,7 +427,7 @@
 /* ---- intro: a briefing dossier ------------------------------------------------------------- */
 
 .intro {
-  padding-top: 8px;
+  padding-top: 0;
 }
 .intro-grid {
   display: grid;
@@ -406,7 +441,7 @@
   height: 44px;
 }
 .intro-art .art .cv {
-  transform: scale(1.45);
+  transform: scale(var(--intro-scale, 1.45));
 }
 .intro-art .art {
   height: 380px;
@@ -416,16 +451,23 @@
 .intro-main {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 .intro-main .tags .tag.season {
   color: var(--grey-200);
   border-color: var(--grey-500);
 }
+/* For fan versions of a show's games: a caption under the cover. */
+.intro-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .credit-line {
   font-size: 13px;
+  line-height: 1.5;
   color: var(--grey-300);
-  max-width: 56ch;
+  max-width: 60ch;
 }
 .credit-line a {
   color: var(--grey-200);
@@ -470,17 +512,17 @@
 }
 .bullets li {
   counter-increment: brief;
-  position: relative;
-  padding: 10px 0 10px 44px;
+  padding: 8px 0 8px 44px;
   border-bottom: 1px solid var(--grey-600);
   color: var(--grey-100);
 }
+/* The numeral sits in the first line of text, so it shares that line's baseline. */
 .bullets li::before {
-  position: absolute;
-  left: 0;
-  top: 10px;
   content: counter(brief, decimal-leading-zero);
-  font: 500 12px/1.9 var(--font-mono);
+  display: inline-block;
+  width: 44px;
+  margin-left: -44px;
+  font: 500 12px/1 var(--font-mono);
   color: var(--grey-300);
 }
 .intro-actions {
@@ -489,13 +531,30 @@
   gap: 10px;
   margin-top: 4px;
 }
-.intro-name {
-  max-width: 340px;
+/* The name, label beside the box, right above the actions. */
+/* The intro's name: label, box, and an error beside the box (so the actions below never move). */
+.field.inline {
+  display: grid;
+  grid-template-columns: auto 240px minmax(0, max-content);
+  justify-content: start;
+  align-items: center;
+  column-gap: 16px;
+}
+.field.inline .err {
+  grid-row: 1;
+  grid-column: 3;
+}
+.field.inline .err:empty {
+  display: none;
+}
+/* An empty error line takes no room in the column. */
+.intro-main > .err:empty {
+  margin-top: -16px;
 }
 .intro-join {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   max-width: 520px;
 }
 .intro-join .rooms-panel {
@@ -504,8 +563,10 @@
 
 /* ---- rulebook (page and drawer) -------------------------------------------------------------- */
 
-.rules-page {
-  max-width: 860px;
+/* The rulebook page sits on the site grid (left edge with the wordmark); the text keeps a reading
+   width while the tabs use the full row. */
+.rules-page .rb-panel {
+  max-width: 880px;
 }
 .rules-head {
   margin: 10px 0 22px;
@@ -516,18 +577,19 @@
 }
 .rb-tabs {
   display: flex;
-  gap: 2px;
+  column-gap: 24px;
   overflow-x: auto;
   scrollbar-width: thin;
   border-bottom: 1px solid var(--grey-600);
   scroll-padding: 0 16px;
 }
+/* Tab labels start flush with the text below them; the underline runs under the label only. */
 .rb-tab {
+  position: relative;
   flex: none;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--grey-300);
   font: 600 11px/1 var(--font-body);
@@ -538,15 +600,27 @@
   margin-bottom: -1px;
   transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
+.rb-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+  transition: background-color var(--t-fast) var(--ease);
+}
 .rb-tab:hover {
   color: var(--white);
 }
 .rb-tab[aria-selected='true'] {
   color: var(--white);
-  border-bottom-color: var(--red);
+}
+.rb-tab[aria-selected='true']::after {
+  background: var(--red);
 }
 .rb-panel {
-  padding: 22px 2px 8px;
+  padding: 22px 0 8px;
   animation: fade-in var(--t) var(--ease);
 }
 .rb-panel:focus-visible {
@@ -573,15 +647,18 @@
   color: var(--white);
   font-weight: 600;
 }
+/* A linked section lights up briefly; the light reaches a little past the text on each side. */
 .rb-sec.flash {
   animation: flash 1.6s var(--ease);
 }
 @keyframes flash {
   0% {
     background: var(--grey-700);
+    box-shadow: -12px 0 0 var(--grey-700), 12px 0 0 var(--grey-700);
   }
   100% {
     background: transparent;
+    box-shadow: -12px 0 0 transparent, 12px 0 0 transparent;
   }
 }
 .rb-steps {
@@ -596,26 +673,43 @@
 }
 .rb-steps li {
   counter-increment: step;
-  position: relative;
   padding-left: 30px;
 }
 .rb-steps li::before {
-  position: absolute;
-  left: 0;
-  top: 0;
   content: counter(step, decimal-leading-zero);
-  font: 500 12px/1.9 var(--font-mono);
+  display: inline-block;
+  width: 30px;
+  margin-left: -30px;
+  font: 500 12px/1 var(--font-mono);
   color: var(--grey-300);
 }
 .rb-table-wrap {
   overflow-x: auto;
   margin: 8px 0 14px;
 }
+/* A table is as wide as its content needs (a two-column list of numbers stays compact), never
+   narrower than half the column. */
+.rb-table {
+  width: auto;
+  min-width: min(100%, 440px);
+}
 .rb-table th[scope='row'] {
   font: 600 15px/1.3 var(--font-body);
   text-transform: none;
   letter-spacing: 0;
   color: var(--white);
+}
+.rb-table th.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.rb-table .num,
+.rb-table td.r {
+  white-space: nowrap;
+}
+.rb-table .rb-note {
+  font-family: var(--font-body);
+  color: var(--grey-200);
 }
 .rb-table caption {
   caption-side: top;
@@ -726,7 +820,15 @@
   flex-direction: column;
 }
 .drawer-body .rb-tabs {
-  padding: 0 14px;
+  padding: 0 22px;
+  column-gap: 18px;
+}
+.drawer-body .rb-tab {
+  min-height: 36px;
+}
+/* Inside the drawer the status bar isn't above the text: a linked section lands just under the tabs. */
+.drawer .rb-sec {
+  scroll-margin-top: 14px;
 }
 .drawer-body .rb-panel {
   flex: 1;
@@ -744,9 +846,6 @@
   .rb-tabs {
     flex-wrap: wrap;
     row-gap: 0;
-  }
-  .drawer-body .rb-tab {
-    padding: 0 9px;
   }
 }
 /* Phones and narrow windows: a bottom sheet under the sticky status bar. */
@@ -791,9 +890,12 @@
 .room-msg {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 16px;
   padding-top: 48px;
-  max-width: 640px;
+}
+.room-msg > * {
+  max-width: 720px;
 }
 .room-msg h1 {
   font-size: clamp(28px, 4vw, 40px);
@@ -803,8 +905,8 @@
 .results {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding-top: 12px;
+  gap: 20px;
+  padding-top: 8px;
 }
 .lobby-head {
   display: flex;
@@ -894,13 +996,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .seat {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 46px;
+  min-height: 40px;
   padding: 0 12px;
   border-radius: var(--r-chip);
   background: var(--grey-800);
@@ -948,13 +1050,30 @@
 .seat-ready.on {
   color: var(--grey-100);
 }
-.join-panel {
-  max-width: 480px;
+/* Someone without a seat: their name and Join room sit in the action row. */
+.join-inline {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 12px;
+  margin-right: 8px;
 }
-.join-panel h2 {
+.join-inline .input {
+  width: 260px;
+  min-height: 52px;
+}
+.join-err:not(:empty) {
+  align-self: flex-start;
+  margin-top: -12px;
+}
+/* A panel's title with a note on the right (the players panel: how many are watching). */
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.panel-head > .panel-title {
   margin-bottom: 0;
 }
 .lobby-actions {
@@ -962,7 +1081,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 18px 0 0;
+  padding: 16px 0 0;
   border-top: 1px solid var(--grey-600);
 }
 .wait-host {
@@ -977,8 +1096,8 @@
 }
 .results-table td {
   border-bottom: 0;
-  padding-top: 14px;
-  padding-bottom: 14px;
+  padding-top: 11px;
+  padding-bottom: 11px;
 }
 .results-table tbody tr:nth-child(odd) td {
   background: var(--grey-900);
@@ -986,13 +1105,24 @@
 .results-table tbody tr:nth-child(even) td {
   background: var(--grey-800);
 }
+.results-table tbody tr.me td {
+  background: var(--grey-700);
+}
 .results-table th {
   background: var(--grey-900);
+}
+/* The outer columns keep the same inset as the place numerals. */
+.results-table th:first-child {
+  padding-left: 20px;
+}
+.results-table th:last-child,
+.results-table td:last-child {
+  padding-right: 20px;
 }
 .results-table .place {
   width: 84px;
   padding-left: 20px;
-  font: 600 32px/1 var(--font-mono);
+  font: 600 30px/1 var(--font-mono);
   color: var(--white);
 }
 .results-table tr.first .place {
@@ -1001,6 +1131,13 @@
 .results-table td:nth-child(2) {
   font-weight: 600;
   color: var(--white);
+}
+/* Word columns sit a little apart from the number column before them. */
+.results-table .t {
+  padding-left: 40px;
+}
+.results-table td.t {
+  color: var(--grey-100);
 }
 
 /* The status bar while a Main Match runs: always visible. Mono for the numbers. */
@@ -1175,11 +1312,23 @@ body.in-match .site-foot {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Short of room, the round gives way before the phase label: the phase says what to do now. */
   .hud-round {
+    flex: 0 1 auto;
+    min-width: 3ch;
+  }
+  .hud-label {
     flex: none;
+    max-width: calc(100% - 3ch - 14px);
   }
   .hud-actions .btn {
     white-space: nowrap;
+  }
+}
+/* With the rules drawer docked beside the game, the status bar drops the room code. */
+@media (min-width: 900px) {
+  body.rules-open .hud-code {
+    display: none;
   }
 }
 
@@ -1211,6 +1360,30 @@ body.in-match .site-foot {
   .join-card {
     grid-template-columns: 1fr;
   }
+  .desk .field-hint,
+  .desk .err,
+  .desk .join-status {
+    white-space: normal;
+  }
+  .desk .err:empty {
+    display: none;
+  }
+  .field.inline {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .field.inline .err {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .join-inline {
+    flex-wrap: wrap;
+    margin-right: 0;
+  }
+  .join-inline .input {
+    flex: 1 1 160px;
+    width: auto;
+  }
   .join-card .keypad {
     --cell: calc((100vw - 2 * var(--gutter) - 38px - 3 * var(--gap)) / 4);
     --gap: 8px;
@@ -1226,9 +1399,12 @@ body.in-match .site-foot {
     grid-template-columns: 1fr;
     gap: 12px;
   }
-  /* The intro has to fit one phone screen: no cover art there. */
+  /* The intro has to fit one phone screen: no cover art there (the credit follows the actions). */
   .intro-art {
     display: none;
+  }
+  .intro-side {
+    order: 2;
   }
   .intro-main {
     gap: 12px;
@@ -1239,9 +1415,6 @@ body.in-match .site-foot {
   .bullets li {
     padding: 7px 0 7px 44px;
     font-size: 15px;
-  }
-  .bullets li::before {
-    top: 7px;
   }
   .intro-actions .btn {
     flex: 1 1 auto;

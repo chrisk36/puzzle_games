@@ -10,6 +10,8 @@
   --max: 1120px;
   --gutter: 24px;
   --hud-h: 0px; /* set by the room page while the Main Match runs */
+  /* The warning icon (a triangle with an exclamation mark), used as a mask in --warn. */
+  --icon-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M8 6v4M8 12v.5' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
 }
 
 *,
@@ -189,8 +191,7 @@ select {
   z-index: 60;
   width: min(340px, calc(100vw - 32px));
   background: var(--grey-900);
-  border: 1px solid var(--grey-600);
-  border-top-color: var(--red);
+  border: 1px solid var(--grey-500);
   border-radius: var(--r-panel);
   padding: 16px;
   animation: fade-in var(--t) var(--ease);
@@ -370,9 +371,11 @@ main:focus {
   border-color: var(--grey-500);
 }
 
-/* Errors never rely on red (red is the brand): the warning colour, outlined, with an icon. */
+/* Errors never rely on red (red is the brand): the warning colour, outlined, with an icon. A form's
+   error (.err) is one compact line under or beside its field; .warn-box is the larger block. */
 .err {
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .err:not(:empty),
 .warn-box {
@@ -381,6 +384,9 @@ main:focus {
   border: 1px solid var(--warn);
   border-radius: var(--r-chip);
   color: var(--grey-100);
+}
+.err:not(:empty) {
+  padding: 3px 10px 3px 30px;
 }
 .err:not(:empty)::before,
 .warn-box::before {
@@ -392,12 +398,22 @@ main:focus {
   height: 16px;
   margin-top: -8px;
   background: var(--warn);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='black'/%3E%3Cpath d='M8 6v4M8 12v.5' stroke='white' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cmask id='m'%3E%3Crect width='16' height='16' fill='white'/%3E%3Cpath d='M8 6v4M8 12v.5' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='white' mask='url(%23m)'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--icon-warn) center / contain no-repeat;
+  mask: var(--icon-warn) center / contain no-repeat;
+}
+.err:not(:empty)::before {
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
 }
 .field-hint {
   font-size: 13px;
   color: var(--grey-300);
+}
+/* An error replaces the hint under a field; they never stack. */
+.field:has(.err:not(:empty)) .field-hint {
+  display: none;
 }
 .ok-text {
   color: var(--ok);
@@ -534,8 +550,8 @@ main:focus {
   height: 16px;
   margin-top: -8px;
   background: var(--warn);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1L15.5 14.5H.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--icon-warn) center / contain no-repeat;
+  mask: var(--icon-warn) center / contain no-repeat;
 }
 
 /* Countdown: mono digits, steady; the last ten seconds turn red. */
@@ -660,13 +676,17 @@ button.pc:hover:not(:disabled) {
   border-bottom: 1px solid var(--grey-600);
   vertical-align: middle;
 }
-.table tr:last-child td {
+.table tbody tr:last-child > * {
   border-bottom: 0;
 }
 .table .r {
   text-align: right;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+/* A numeric column's header is still a label. */
+.table th.r {
+  font-family: var(--font-body);
 }
 .table tr.me td {
   background: var(--grey-800);

@@ -52,6 +52,7 @@
 /* cover: four slate tiles (each with its suit's metal inlay and letter) and three chalk operators
    on a chalk line, ending "= ?" */
 .cv-t1 {
+  --intro-scale: 1.25; /* the intro's large cover: the equation keeps a margin inside the frame */
   flex-direction: column;
   gap: 10px;
   /* laid out at its natural width, then scaled (the waiting room's small cover is 180px wide) */

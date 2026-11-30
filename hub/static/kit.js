@@ -38,9 +38,9 @@
   }
   function problem(raw) {
     const name = clean(raw);
-    if (!name) return 'Please enter a username.';
-    if ([...name].length > NAME_MAX) return `Usernames can be at most ${NAME_MAX} characters.`;
-    if (/\p{C}/u.test(name)) return 'That username contains characters that are not allowed.';
+    if (!name) return 'Enter your name.';
+    if ([...name].length > NAME_MAX) return `Names can be at most ${NAME_MAX} characters.`;
+    if (/\p{C}/u.test(name)) return 'That name contains characters that are not allowed.';
     return '';
   }
 

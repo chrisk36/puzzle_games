@@ -275,22 +275,21 @@ export function mountRoom(main, code, { go }) {
     </li>`;
   }
 
+  /** For someone in the room without a seat: the name and Join room, in the action row (the error
+   *  line goes under the row, joinError()). Or why they can only watch. */
   function joinForm(room) {
     const name = ui.joinDraft ?? Kit.getName();
     if (!room.canJoin) {
-      return h`<div class="panel join-panel"><h2>Watching</h2><p class="muted">${
-        room.seats.length >= room.max ? `This room is full (${room.max} players).` : 'This Main Match has already started.'
-      }</p></div>`;
+      return h`<p class="muted wait-host">${room.seats.length >= room.max ? `The room is full (${room.max} players). You are watching.` : 'The Main Match has started. You are watching.'}</p>`;
     }
-    return h`<form class="panel join-panel" data-form="join" novalidate>
-      <h2>Take a seat</h2>
-      <div class="field"><label class="label" for="join-name">Your name</label>
-        <input class="input" id="join-name" name="name" maxlength="16" autocomplete="nickname" value="${name}"
-          aria-describedby="join-err" aria-invalid="${ui.joinError ? 'true' : 'false'}" /></div>
-      <p class="err" id="join-err" role="alert">${ui.joinError}</p>
-      <button class="btn primary" type="submit" ${ui.joinBusy ? 'disabled' : ''}>${ui.joinBusy ? 'Joining…' : 'Join room'}</button>
+    return h`<form class="join-inline" data-form="join" novalidate>
+      <label class="label" for="join-name">Your name</label>
+      <input class="input" id="join-name" name="name" maxlength="16" autocomplete="nickname" spellcheck="false" value="${name}"
+        placeholder="Up to 16 characters" aria-describedby="join-err" aria-invalid="${ui.joinError ? 'true' : 'false'}" />
+      <button class="btn primary lg" type="submit" ${ui.joinBusy ? 'disabled' : ''}>${ui.joinBusy ? 'Joining…' : 'Join room'}</button>
     </form>`;
   }
+  const joinError = (room) => (room.canJoin ? h`<p class="err join-err" id="join-err" role="alert">${ui.joinError}</p>` : '');
 
   function settingsBlock(room, g, isHost) {
     if (!g.settings?.length) return '';
@@ -327,22 +326,23 @@ export function mountRoom(main, code, { go }) {
           ${settingsBlock(room, g, isHost)}
         </section>
         <section class="panel players-panel" aria-labelledby="players-h">
-          <h2 id="players-h">Players <span class="num">${n}/${room.max}</span></h2>
+          <div class="panel-head"><h2 id="players-h" class="panel-title">Players <span class="num">${n}/${room.max}</span></h2>${
+            room.watchers ? h`<span class="label">${room.watchers} watching</span>` : ''
+          }</div>
           <ul class="seats">${room.seats.map((x, i) => seatRow(x, room, i))}${Array.from({ length: empty }, (_, k) => h`<li class="seat empty"><span class="seatno num">${seatNo(n + k)}</span><span class="seat-name">Open seat</span></li>`)}</ul>
-          ${room.watchers ? h`<p class="muted small">${room.watchers} watching</p>` : ''}
         </section>
       </div>
-      ${me ? '' : joinForm(room)}
       <div class="lobby-actions">
         ${isHost
           ? h`<button class="btn primary lg" data-do="start" ${short > 0 ? raw(`aria-disabled="true" data-reason="${esc(startReason)}" title="${esc(startReason)}"`) : ''}>Start game</button>`
           : me
             ? h`<p class="muted wait-host">Waiting for ${host ? host.name : 'the host'} to start.</p>`
-            : ''}
+            : joinForm(room)}
         ${me ? h`<button class="btn" data-do="ready" aria-pressed="${me.ready ? 'true' : 'false'}">${me.ready ? 'Ready' : 'Mark ready'}</button>` : ''}
         <button class="btn secondary" data-open-rules>Rules</button>
         ${me ? h`<button class="btn ghost" data-do="leave">Leave room</button>` : h`<a class="btn ghost" href="/" data-link>Home</a>`}
       </div>
+      ${me ? '' : joinError(room)}
     </div>`.s));
   }
 
@@ -379,25 +379,32 @@ export function mountRoom(main, code, { go }) {
     const isHost = !!me && room.hostId === me.id;
     const host = room.seats.find((x) => x.id === room.hostId);
     const name = (id) => res.names?.[id] ?? room.seats.find((x) => x.id === id)?.name ?? 'Player';
+    // Number columns are mono and right-aligned; word columns ("Safe", "Round 16") are body text,
+    // left-aligned. An empty cell shows a dash.
+    const blank = (v) => v == null || v === '' || v === '–' || v === '—';
+    const isNum = (v) => /^[−+-]?\d[\d.,:]*(?: ?(?:s|min))?$/.test(String(v).trim());
+    const numeric = (c) => c.align !== 'left' && res.rows.every((r) => blank(r[c.key]) || isNum(r[c.key]));
+    const cols = res.columns.map((c) => ({ ...c, cls: numeric(c) ? 'r' : 't' }));
+    const cell = (v) => (blank(v) ? h`<span class="muted" aria-label="none">–</span>` : v);
     body.innerHTML = h`<div class="wrap results">
       <div class="lobby-head"><div><div class="eyebrow">${g.title} · Room ${code}</div><h1>Main Match results</h1></div></div>
       <div class="panel results-panel">
         <table class="table results-table">
-          <thead><tr><th scope="col">Place</th><th scope="col">Player</th>${res.columns.map((c) => h`<th scope="col" class="${c.align === 'left' ? '' : 'r'}">${c.label}</th>`)}</tr></thead>
+          <thead><tr><th scope="col">Place</th><th scope="col">Player</th>${cols.map((c) => h`<th scope="col" class="${c.cls}">${c.label}</th>`)}</tr></thead>
           <tbody>${res.rows.map(
             (r) => h`<tr class="${r.id === room.you ? 'me' : ''} ${r.place === 1 ? 'first' : ''}">
               <td class="place num">${r.place}</td>
               <td>${name(r.id)}${r.id === room.you ? h` <span class="muted">(you)</span>` : ''}</td>
-              ${res.columns.map((c) => h`<td class="${c.align === 'left' ? '' : 'r'}">${r[c.key] ?? ''}</td>`)}</tr>`,
+              ${cols.map((c) => h`<td class="${c.cls}">${cell(r[c.key])}</td>`)}</tr>`,
           )}</tbody>
         </table>
       </div>
-      ${me ? '' : room.canJoin ? joinForm(room) : ''}
       <div class="lobby-actions">
-        ${isHost ? h`<button class="btn primary lg" data-do="again">Play again</button>` : h`<p class="muted wait-host">Waiting for ${host ? host.name : 'the host'} to start another Main Match.</p>`}
+        ${isHost ? h`<button class="btn primary lg" data-do="again">Play again</button>` : me || !room.canJoin ? h`<p class="muted wait-host">Waiting for ${host ? host.name : 'the host'} to start another Main Match.</p>` : joinForm(room)}
         <button class="btn secondary" data-open-rules>Rules</button>
         ${me ? h`<button class="btn ghost" data-do="leave">Leave room</button>` : h`<a class="btn ghost" href="/" data-link>Home</a>`}
       </div>
+      ${me ? '' : joinError(room)}
     </div>`.s;
   }
 
@@ -425,7 +432,7 @@ export function mountRoom(main, code, { go }) {
       <div class="hud-phase">${hud.round ? h`<span class="hud-round">${hud.round}</span>` : ''}<span class="hud-label">${hud.label || ''}</span></div>
       <div class="hud-state">
         ${left !== null ? h`<span class="timer ${left <= 10_000 && hud.yourTurn ? 'low' : ''}" role="timer" data-deadline="${hud.deadline}" data-mine="${hud.yourTurn ? '1' : ''}">${fmtClock(left)}</span>` : ''}
-        ${turn ? h`<span class="hud-turn ${hud.yourTurn ? 'mine' : ''}">${turn}</span>` : ''}
+        ${turn ? h`<span class="hud-turn ${hud.yourTurn ? 'mine' : ''}">${hud.yourTurn ? 'Your turn' : turn}</span>` : ''}
         ${!me ? h`<span class="hud-turn">Watching</span>` : ''}
       </div>
       <div class="hud-actions">

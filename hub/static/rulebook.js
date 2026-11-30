@@ -68,12 +68,32 @@ export function tabForPhase(rules, gameId, phase) {
 
 const paras = (body) => (Array.isArray(body) ? body : body ? [body] : []).map((p) => h`<p>${raw(fmt(p))}</p>`);
 const steps = (list) => (list?.length ? h`<ol class="rb-steps">${list.map((s) => h`<li>${raw(fmt(s))}</li>`)}</ol>` : '');
+// A cell that is a number: a count, a time, a range ("2–5", "1 to 10"), an ordinal, a duration
+// ("30 s"), optionally followed by a short note in brackets ("2 (both forced)").
+const NUM = /^([−+-]?\d+(?:[:.]\d+)?(?:st|nd|rd|th)?(?:\s?(?:–|to)\s?\d+)?(?:\s?(?:s|seconds|min))?)(\s\(.*\))?$/;
+/** Which columns hold only numbers. Those are set in mono, and right-aligned after the first. */
+function numericColumns(t) {
+  const n = Math.max(0, ...t.rows.map((r) => r.length));
+  return Array.from({ length: n }, (_, i) => t.rows.every((r) => NUM.test(String(r[i] ?? '').trim())));
+}
+function numCell(c) {
+  const [, n, note] = String(c).trim().match(NUM);
+  return h`<span class="num">${n}</span>${note ? h`<span class="rb-note">${note}</span>` : ''}`;
+}
 function table(t) {
   if (!t) return '';
+  const num = numericColumns(t);
+  const cls = (i) => (num[i] ? (i === 0 ? 'num' : 'r') : '');
   return h`<div class="rb-table-wrap"><table class="table rb-table">
     ${t.caption ? h`<caption>${t.caption}</caption>` : ''}
-    ${t.head ? h`<thead><tr>${t.head.map((c) => h`<th scope="col">${c}</th>`)}</tr></thead>` : ''}
-    <tbody>${t.rows.map((r) => h`<tr>${r.map((c, i) => (i === 0 ? h`<th scope="row">${raw(fmt(c))}</th>` : h`<td>${raw(fmt(c))}</td>`))}</tr>`)}</tbody>
+    ${t.head ? h`<thead><tr>${t.head.map((c, i) => h`<th scope="col" class="${i > 0 ? cls(i) : ''}">${c}</th>`)}</tr></thead>` : ''}
+    <tbody>${t.rows.map(
+      (r) =>
+        h`<tr>${r.map((c, i) => {
+          const body = num[i] ? numCell(c) : raw(fmt(c));
+          return i === 0 ? h`<th scope="row" class="${cls(i)}">${body}</th>` : h`<td class="${cls(i)}">${body}</td>`;
+        })}</tr>`,
+    )}</tbody>
   </table></div>`;
 }
 function example(ex) {

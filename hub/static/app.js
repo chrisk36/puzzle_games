@@ -254,9 +254,9 @@ function describeRoom(info) {
   const g = gameById(info.game);
   const title = g ? g.title : info.game;
   if (info.status === 'playing') {
-    return info.canJoin ? { text: `${title} · Main Match in progress · seats open`, ok: true } : { text: `${title} · Main Match in progress · you can watch` };
+    return info.canJoin ? { text: `${title} · in progress · seats open`, ok: true } : { text: `${title} · in progress · open to watch` };
   }
-  if (!info.canJoin) return { text: `${title} · room full (${info.players}/${info.max})`, bad: true };
+  if (!info.canJoin) return { text: `${title} · full (${info.players}/${info.max})`, bad: true };
   return { text: `${title} · ${info.host ? `${info.host}'s room` : 'open room'} · ${info.players}/${info.max} players`, ok: true };
 }
 
@@ -275,12 +275,14 @@ function needName(focusSel) {
   return false;
 }
 
-function nameField(id, errId) {
+/** The name field. `inline`: the label sits beside the box and there is no hint line (the intro,
+ *  where the actions follow right below). */
+function nameField(id, errId, { inline = false } = {}) {
   const name = Kit.getName();
-  return h`<div class="field"><label class="label" for="${id}">Your name</label>
+  return h`<div class="field ${inline ? 'inline' : ''}"><label class="label" for="${id}">Your name</label>
     <input class="input" id="${id}" maxlength="16" autocomplete="nickname" spellcheck="false" value="${name}"
-      placeholder="Up to 16 characters" aria-describedby="${errId} ${id}-hint" />
-    <p class="field-hint" id="${id}-hint" ${name ? 'hidden' : ''}>Enter a name to start or join a room.</p>
+      placeholder="Up to 16 characters" aria-describedby="${errId}${inline ? '' : ` ${id}-hint`}" />
+    ${inline ? '' : h`<p class="field-hint" id="${id}-hint" ${name ? 'hidden' : ''}>Enter a name to start or join a room.</p>`}
     <p class="err" id="${errId}" role="alert"></p></div>`;
 }
 /** Save the name as it's typed (when it's valid); show what's wrong when it isn't. */
@@ -313,16 +315,18 @@ function home() {
         <h1>Party games for friends.</h1>
         <p>Everyone plays for themselves. Pick a game below, or enter a room code.</p>
       </div>
-      <form class="name-card" data-form="name" novalidate>${nameField('home-name', 'home-name-err')}</form>
-      <form class="join-card" data-form="code" novalidate>
-        <label class="label" for="join-code">Join a room</label>
-        ${keypad('join-code', 'join-status')}
-        <button class="btn primary" type="submit">Join room</button>
-        <p class="join-status" id="join-status" role="status">4-letter code</p>
-      </form>
+      <div class="desk-entry">
+        <form class="name-card" data-form="name" novalidate>${nameField('home-name', 'home-name-err')}</form>
+        <form class="join-card" data-form="code" novalidate>
+          <label class="label" for="join-code">Join a room</label>
+          ${keypad('join-code', 'join-status')}
+          <button class="btn primary" type="submit">Join room</button>
+          <p class="join-status" id="join-status" role="status">4-letter code</p>
+        </form>
+      </div>
     </section>
     <section class="home-games" aria-labelledby="games-h">
-      <h2 id="games-h" class="section-h">Games <span>${GAMES.length} rooms</span></h2>
+      <h2 id="games-h" class="section-h">Games</h2>
       <div class="shelf">${GAMES.map(box)}</div>
     </section>
     <section class="home-rooms" aria-labelledby="rooms-h">
@@ -399,14 +403,16 @@ async function intro(g) {
   main.innerHTML = h`<div class="wrap intro" data-game="${g.id}">
     <a class="back" href="/" data-link><span aria-hidden="true">←</span> All games</a>
     <div class="intro-grid">
-      <div class="intro-art">${cover(g)}</div>
+      <div class="intro-side">
+        <div class="intro-art">${cover(g)}</div>
+        ${g.credit ? h`<p class="credit-line">${g.credit} Unofficial and not affiliated with Netflix. <a href="${SHOW_URL}" target="_blank" rel="noopener">Watch the show</a>.</p>` : ''}
+      </div>
       <div class="intro-main">
         <span class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${tags.players || playersLabel(g)}</span>${tags.length ? h`<span class="tag">${tags.length}</span>` : ''}<span class="tag">${tags.type || TYPES[g.type] || g.type}</span></span>
         <h1>${g.title}</h1>
         <p class="goal">${it.goal}</p>
         <ol class="bullets">${it.bullets.map((b) => h`<li>${b}</li>`)}</ol>
-        ${g.credit ? h`<p class="credit-line">${g.credit} Unofficial and not affiliated with Netflix. <a href="${SHOW_URL}" target="_blank" rel="noopener">Watch the show</a>.</p>` : ''}
-        ${Kit.getName() ? '' : h`<div class="intro-name">${nameField('intro-name', 'intro-name-err')}</div>`}
+        ${Kit.getName() ? '' : h`<div class="intro-name">${nameField('intro-name', 'intro-name-err', { inline: true })}</div>`}
         <div class="intro-actions">
           <button class="btn primary lg" data-do="new" ${playable(g.id) ? '' : raw('aria-disabled="true" data-reason="This game isn\'t ready yet."')}>New game</button>
           <button class="btn secondary lg" data-do="join" aria-expanded="false" aria-controls="intro-join">Join game</button>
@@ -458,10 +464,12 @@ async function intro(g) {
     joinForm.hidden = !open;
     e.currentTarget.setAttribute('aria-expanded', String(open));
     if (!open) return;
-    codeEl.focus();
+    codeEl.focus({ preventScroll: true });
+    joinForm.scrollIntoView({ block: 'nearest' });
     const list = await fetchRooms();
     const mine = (list || []).filter((r) => r.game === g.id);
     main.querySelector('#intro-rooms').innerHTML = mine.length ? openRoomsTable(mine).s : '';
+    if (mine.length) joinForm.scrollIntoView({ block: 'nearest' });
   });
 
   let seq = 0;
@@ -563,6 +571,10 @@ function openWho(message = '') {
   pop.noValidate = true;
   pop.innerHTML = h`${nameField('who-name', 'who-err')}<div class="row"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" data-close>Cancel</button></div>`.s;
   document.body.appendChild(pop);
+  // Under the chip, right edges flush.
+  const at = who.getBoundingClientRect();
+  pop.style.top = `${Math.round(at.bottom + window.scrollY + 8)}px`;
+  pop.style.right = `${Math.max(16, Math.round(document.documentElement.clientWidth - at.right))}px`;
   const input = pop.querySelector('#who-name');
   if (message) pop.querySelector('#who-err').textContent = message;
   input.focus();

@@ -8,7 +8,7 @@
   --house-tint: #b8862b; /* aged brass */
   --brass-edge: #e2bb66; /* the soft metallic highlight on a brass edge */
   --brass-shade: #7d5b1d; /* the shaded lower edge of a brass piece */
-  --brass-deep: #3a2a0f;
+  --brass-deep: #2c200b; /* names stamped on a weight: 4.5:1 on brass */
   --iron: #121110; /* blackened iron: ink stamped on brass */
   --iron-face: #2a2723; /* blackened iron: beams, posts, the 13 standard */
   --iron-edge: #575047; /* the worn highlight on an iron edge */
@@ -44,6 +44,7 @@
 
 /* cover: the three scales, weights to scale; the 13 line at the same height over every pan */
 .cv-h13 {
+  --intro-scale: 1.25; /* the intro's large cover: the 13 label stays clear of the frame */
   position: relative;
   gap: 30px;
   align-items: flex-end;
