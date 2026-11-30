@@ -24,45 +24,46 @@ function ruler(x0, y, n, step, up = true) {
 }
 
 const COVERS = {
-  // One brass balance on a graduated bench, one pan lower than the other.
-  'heavy-13': () =>
-    h`<div class="cv cv-h13">${raw(`<svg viewBox="0 0 260 150" aria-hidden="true">
-      <path class="rule" d="M10 140H250${ruler(10, 140, 40, 6)}"/>
-      <path class="post" d="M130 30V128M104 128h52"/>
-      <g class="beam"><path d="M58 52L202 30"/><circle cx="130" cy="41" r="4.5"/></g>
-      <path class="chain" d="M58 52l-20 48M58 52l20 48M202 30l-20 48M202 30l20 48"/>
-      <path class="pan" d="M30 100h56l-7 9H37zM174 78h56l-7 9h-42z"/>
-      <rect class="weight" x="42" y="82" width="18" height="18"/><rect class="weight" x="62" y="89" width="13" height="11"/>
-      <text class="mark" x="244" y="24" text-anchor="end">13</text>
-    </svg>`)}</div>`,
-
-  // A case file of redacted typed lines, four index cards laid on it, one letter blacked out.
-  'secret-code': () => {
-    const cards = [
-      ['A', 1, 'yellow', 'circle'],
-      ['G', 7, 'green', 'square'],
-      ['T', 20, 'blue', 'triangle', true],
-      ['U', 21, 'purple', 'diamond'],
+  // The game's three scales (red, blue, green), each a pile of weights; the green one sits a point
+  // under the 13 line. Brass posts and pans on a graduated bench.
+  'heavy-13': () => {
+    const scales = [
+      ['red', [4, 1]],
+      ['blue', [3]],
+      ['green', [6, 5, 1]],
     ];
-    const lines = [
-      [70, 20, 44],
-      [34, 58, 30],
-      [52, 26, 60],
-      [88, 30],
-      [40, 46, 34],
-    ];
-    return h`<div class="cv cv-sc">
-      <span class="cv-sc-file" aria-hidden="true">
-        <span class="cv-sc-tab">FILE 26</span>
-        ${lines.map((ws) => h`<span class="cv-sc-line">${ws.map((w, i) => h`<i class="${i % 2 ? 'gap' : ''}" style="width:${w}px"></i>`)}</span>`)}
-      </span>
-      <span class="cv-sc-cards">${cards.map(
-        ([l, n, c, sh, hidden], i) =>
-          h`<span class="cv-sc-card c-${c}" style="--i:${i}">${
-            hidden ? h`<span class="cv-sc-redact"></span>` : h`<b>${l}</b><small>${n}</small>`
-          }${raw(`<svg viewBox="0 0 24 24">${SHAPES[sh]}</svg>`)}</span>`,
-      )}</span>
+    const unit = 7; // px per point, so the 13 line is at the same height over every pan
+    return h`<div class="cv cv-h13" style="--unit:${unit}px">
+      <span class="cv-h13-line"><b>13</b></span>
+      ${scales.map(
+        ([c, ws]) => h`<span class="cv-h13-scale">
+          <span class="cv-h13-pile">${ws.map((w) => h`<i class="${c}" style="height:${w * unit}px">${w > 1 ? w : ''}</i>`)}</span>
+          <span class="cv-h13-pan"></span><span class="cv-h13-post"></span></span>`,
+      )}
+      ${raw(`<svg class="cv-h13-bench" viewBox="0 0 240 14" aria-hidden="true"><path d="M0 1.5H240${ruler(0, 1.5, 40, 6, false)}"/></svg>`)}
     </div>`;
+  },
+
+  // A slice of the board: twelve of the 26 cards, four of them picked.
+  'secret-code': () => {
+    const board = [
+      ['A', 1, 'yellow', 'circle'],
+      ['B', 2, 'blue', 'triangle'],
+      ['C', 3, 'white', 'square'],
+      ['D', 4, 'green', 'diamond', true],
+      ['E', 5, 'purple', 'circle'],
+      ['F', 6, 'yellow', 'square'],
+      ['G', 7, 'green', 'triangle'],
+      ['H', 8, 'purple', 'diamond', true],
+      ['I', 9, 'white', 'circle'],
+      ['J', 10, 'blue', 'square', true],
+      ['K', 11, 'yellow', 'triangle'],
+      ['L', 12, 'blue', 'circle', true],
+    ];
+    return h`<div class="cv cv-sc">${board.map(
+      ([l, n, c, sh, picked]) =>
+        h`<span class="cv-sc-card c-${c} ${picked ? 'picked' : ''}"><b>${l}</b><small>${n}</small>${raw(`<svg viewBox="0 0 24 24">${SHAPES[sh]}</svg>`)}</span>`,
+    )}</div>`;
   },
 
   // Slate tiles and chalk operators on ruled chalk lines: an equation that ends "= ?".

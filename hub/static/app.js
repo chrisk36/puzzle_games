@@ -175,9 +175,8 @@ function box(g) {
   return h`<a class="box" href="/games/${g.id}" data-link data-game="${g.id}">
     ${cover(g)}
     <span class="box-body">
-      ${g.room ? h`<span class="box-room">${g.room}</span>` : ''}
       <span class="box-title">${g.title}</span>
-      <span class="sr-only">${g.description}</span>
+      <span class="box-desc">${g.description}</span>
       <span class="box-meta"><span>${metaLine(g)}</span><span class="live" data-live="${g.id}"></span></span>
     </span></a>`;
 }
@@ -396,7 +395,6 @@ async function intro(g) {
       <div class="intro-art">${cover(g)}</div>
       <div class="intro-main">
         <span class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${tags.players || playersLabel(g)}</span>${tags.length ? h`<span class="tag">${tags.length}</span>` : ''}<span class="tag">${tags.type || TYPES[g.type] || g.type}</span></span>
-        ${g.room ? h`<span class="intro-room">${g.room}</span>` : ''}
         <h1>${g.title}</h1>
         <p class="goal">${it.goal}</p>
         <ol class="bullets">${it.bullets.map((b) => h`<li>${b}</li>`)}</ol>

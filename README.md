@@ -115,9 +115,10 @@ sets only variables plus its cover drawing:
 | `--cover-bg`, `--cover-pool` | the room behind its cover art, and the pool of light under the pieces |
 | `--table-art` (+ size, position, repeat) | framing drawn on its table: rulers, corner brackets, chalk smudges |
 
-Each room announces itself: the home page plaques, intros and waiting rooms set the game's title
-in its own face and house tint under its room name, and every play screen opens with a room plate
-(the room's name, then its motif at full strength).
+Every identity choice comes from the game's own pieces and rules, and shows up as something you
+can see, not as a label: Heavy 13's tables are measured like a balance, Secret Code shows the real
+cards you picked, Called Shot frames the table like a scope. Plaques, intros and waiting rooms set
+each game's title in its own face and house tint.
 
 The status bar, buttons, inputs, ledger, timers, rulebook drawer and results table never change
 by game. Colours that are game data (Secret Code's five card colours, Heavy 13's three scales,

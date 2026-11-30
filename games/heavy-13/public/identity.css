@@ -1,7 +1,7 @@
-/* Heavy 13 identity: "The Assay Office". A weighing room where everything is measured and nothing
- * is trusted. Brass and blackened iron; ruler graduations; a stamped slab face for the title and the
- * weights. Read by the shared cover, intro header, room plate and table area, and by this game's
- * play screen. The scale colours (red, blue, green) are game data: players must tell them apart. */
+/* Heavy 13 identity, drawn from the game: three scales that break at 13, measured weight by weight.
+ * Brass scales and blackened iron; ruler graduations (the measure); a stamped slab face for the
+ * title and the weights. The scale colours (red, blue, green) are game data: players must tell
+ * them apart. */
 @import url('https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&display=swap');
 
 [data-game='heavy-13'] {
@@ -35,46 +35,76 @@
   --scale-green: #3ccf86;
 }
 
-/* cover: one brass balance on a graduated bench, one pan lower than the other */
-.cv-h13 svg {
-  width: 260px;
+/* cover: the three scales, weights to scale; the 13 line at the same height over every pan */
+.cv-h13 {
+  position: relative;
+  gap: 30px;
+  align-items: flex-end;
   height: 150px;
+  padding-bottom: 14px;
+}
+.cv-h13-line {
+  position: absolute;
+  left: -22px;
+  right: -22px;
+  bottom: calc(14px + 18px + 5px + 13 * var(--unit));
+  border-top: 1px dashed var(--red-text);
+}
+.cv-h13-line b {
+  position: absolute;
+  right: -4px;
+  top: -22px;
+  font: 700 17px/1 var(--display-font);
+  color: var(--red-text);
+}
+.cv-h13-scale {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cv-h13-pile {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 46px;
+}
+.cv-h13-pile i {
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--cover-bg), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  font: 700 12px/1 var(--display-font);
+  font-style: normal;
+  color: var(--iron);
+}
+.cv-h13-pile .red {
+  background: var(--scale-red);
+}
+.cv-h13-pile .blue {
+  background: var(--scale-blue);
+}
+.cv-h13-pile .green {
+  background: var(--scale-green);
+}
+.cv-h13-pan {
+  width: 62px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--house-tint);
+  box-shadow: inset 0 1px 0 var(--brass-edge);
+}
+.cv-h13-post {
+  width: 5px;
+  height: 18px;
+  background: var(--brass-deep);
+}
+.cv-h13-bench {
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  bottom: 0;
+  width: calc(100% + 48px);
+  height: 14px;
   fill: none;
   stroke: var(--house-tint);
-  stroke-width: 2;
-  stroke-linecap: square;
-}
-.cv-h13 .rule {
   stroke-width: 1;
-  opacity: 0.8;
-}
-.cv-h13 .post {
-  stroke: var(--brass-deep);
-  stroke-width: 4;
-}
-.cv-h13 .beam circle {
-  fill: var(--brass-edge);
-  stroke: none;
-}
-.cv-h13 .beam path {
-  stroke: var(--brass-edge);
-  stroke-width: 3;
-}
-.cv-h13 .chain {
-  stroke-width: 1;
-}
-.cv-h13 .pan {
-  fill: var(--house-tint);
-  stroke: var(--brass-edge);
-  stroke-width: 1;
-}
-.cv-h13 .weight {
-  fill: var(--iron);
-  stroke: var(--brass-edge);
-  stroke-width: 1;
-}
-.cv-h13 .mark {
-  fill: var(--house-tint);
-  stroke: none;
-  font: 700 26px var(--display-font);
 }

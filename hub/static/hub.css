@@ -283,11 +283,11 @@
   padding: 20px 22px 22px;
   border-top: 1px solid var(--grey-600);
 }
-.box-room {
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--grey-300);
+/* The plaque says what the game is, in a line. */
+.box-desc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--grey-200);
 }
 /* The game's title in its own display face and house tint: the room announcing itself. */
 .box-title {
@@ -421,12 +421,6 @@
 .intro-main .tags .tag.season {
   color: var(--grey-200);
   border-color: var(--grey-500);
-}
-.intro-room {
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--grey-300);
 }
 .credit-line {
   font-size: 13px;
@@ -1113,37 +1107,13 @@
    its own surface (--table-bg) and framing art (--table-art: rulers, brackets, smudges). */
 .match-body {
   position: relative;
-  padding: 0 0 36px;
+  padding: 28px 0 36px;
   background-color: var(--table-bg, var(--black));
   background-image: var(--table-art, none);
   background-size: var(--table-art-size, auto);
   background-position: var(--table-art-pos, 0 0);
   background-repeat: var(--table-art-repeat, no-repeat);
   border-bottom: 1px solid var(--grey-600);
-}
-/* The room plate: the room's name in its own face, then its motif at full strength. */
-.room-plate {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding-top: 18px;
-  padding-bottom: 22px;
-}
-.room-plate b {
-  flex: none;
-  font-family: var(--display-font);
-  font-weight: var(--display-weight);
-  font-size: 15px;
-  letter-spacing: var(--display-tracking);
-  text-transform: uppercase;
-  color: var(--house-tint);
-}
-.room-plate i {
-  flex: 1;
-  height: var(--motif-height, 0px);
-  background: var(--house-tint);
-  -webkit-mask: var(--motif-url, none) left center / var(--motif-size, auto) repeat-x;
-  mask: var(--motif-url, none) left center / var(--motif-size, auto) repeat-x;
 }
 body.in-match .site-head {
   display: none;

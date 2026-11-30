@@ -22,6 +22,11 @@ const ICON_NO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M1
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const ORD = ['1st', '2nd', '3rd', '4th'];
 const pieces = (n) => `${n} ${n === 1 ? 'piece' : 'pieces'}`;
+/** The real card in miniature (for the picks and the revealed code). */
+const miniCard = (card) =>
+  card
+    ? `<span class="sc-mini c-${card.color}"><b>${card.letter}</b><small>${card.number}</small>${svgFor(card.shape)}</span>`
+    : '';
 
 export function mount(root, ctx) {
   const { h, raw } = ctx;
@@ -203,8 +208,13 @@ export function mount(root, ctx) {
     $('.sc-pick').hidden = !playing;
     if (playing) {
       const sorted = [...ui.selected].sort();
+      const cardOf = (l) => board.find((c) => c.letter === l);
       $('.sc-slots').innerHTML = [0, 1, 2, 3]
-        .map((i) => h`<span class="sc-slot ${sorted[i] ? 'filled' : ''}" data-ord="${ORD[i]}">${sorted[i] || h`<i class="sc-bar" aria-label="empty"></i>`}</span>`.s)
+        .map((i) =>
+          sorted[i]
+            ? h`<span class="sc-slot filled" data-ord="${ORD[i]}" aria-label="${ORD[i]}: ${sorted[i]}">${raw(miniCard(cardOf(sorted[i])))}</span>`.s
+            : h`<span class="sc-slot" data-ord="${ORD[i]}" aria-label="${ORD[i]}: empty"><i class="sc-bar"></i></span>`.s,
+        )
         .join('');
       const sub = $('.sc-submit');
       const need = 4 - ui.selected.length;
@@ -252,7 +262,10 @@ export function mount(root, ctx) {
         answer.dataset.key = key;
         answer.classList.toggle('guess', showGuess);
         answer.innerHTML = shown
-          .map((l, i) => h`<span class="sc-slot filled" data-ord="${ORD[i]}">${l}<i class="sc-bar ${fresh ? 'lift' : 'gone'}" style="--i:${i}" aria-hidden="true"></i></span>`.s)
+          .map(
+            (l, i) =>
+              h`<span class="sc-slot filled" data-ord="${ORD[i]}" aria-label="${ORD[i]}: ${l}">${raw(miniCard(result.board.find((c) => c.letter === l)))}<i class="sc-bar ${fresh ? 'lift' : 'gone'}" style="--i:${i}" aria-hidden="true"></i></span>`.s,
+          )
           .join('');
       }
       $('.sc-toggle').hidden = !guess;

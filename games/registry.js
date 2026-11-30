@@ -38,7 +38,6 @@ export const TYPES = {
 /**
  * Every game, in the order the home page lists them.
  *   id           URL slug: the intro is /games/<id>, the rulebook /games/<id>/rules
- *   room         the game's room in the building (its identity; see games/<id>/public/identity.css)
  *   season       show season shown as a tag, or null
  *   credit       for fan versions of a show's games: the credit line on the intro page
  *   minPlayers / maxPlayers   enforced by the room system (Start, joining)
@@ -50,7 +49,6 @@ export const TYPES = {
 export const GAMES = [
   {
     id: 'heavy-13',
-    room: 'The Assay Office',
     title: 'Heavy 13',
     season: 3,
     credit: "A fan version of a game from The Devil's Plan, Season 3.",
@@ -64,7 +62,6 @@ export const GAMES = [
   },
   {
     id: 'secret-code',
-    room: 'The Cipher Room',
     title: 'Secret Code',
     season: 3,
     credit: "A fan version of a game from The Devil's Plan, Season 3.",
@@ -80,7 +77,6 @@ export const GAMES = [
   },
   {
     id: 'twenty-or-one',
-    room: 'The Slate',
     title: 'Twenty or One',
     season: null,
     description: 'Bet on your cards, then build an equation closest to 20 or to 1.',
@@ -93,7 +89,6 @@ export const GAMES = [
   },
   {
     id: 'called-shot',
-    room: 'The Range',
     title: 'Called Shot',
     season: null,
     description: 'Bet on your best hand, and call out hands to knock them down.',
@@ -106,7 +101,6 @@ export const GAMES = [
   },
   {
     id: 'hold-out',
-    room: 'The Vault Clock',
     title: 'Hold Out',
     season: null,
     description: 'Hold the button longer than everyone else. Your time bank is hidden, even from you.',
@@ -119,7 +113,6 @@ export const GAMES = [
   },
   {
     id: 'lowest-alone',
-    room: 'The Two Slips',
     title: 'Lowest Alone',
     season: null,
     description: 'Play the lowest number nobody else plays.',
