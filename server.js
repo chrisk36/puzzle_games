@@ -56,10 +56,15 @@ export function checkRegistry() {
   if (problems.length) throw new Error(`games/registry.js: ${problems.join('; ')}`);
 }
 
-/** Load every game that has an engine. Games without one show as "Coming soon". */
-async function loadEngines() {
+/**
+ * Load every game that has an engine. Games without one show as "Coming soon".
+ * ONLY_GAMES=heavy-13,secret-code (development) loads just those.
+ */
+async function loadEngines(only = process.env.ONLY_GAMES) {
+  const pick = only ? new Set(only.split(',').map((s) => s.trim())) : null;
   const engines = new Map();
   for (const meta of GAMES) {
+    if (pick && !pick.has(meta.id)) continue;
     const file = path.join(GAMES_DIR, meta.id, 'engine.js');
     if (!fs.existsSync(file)) continue;
     const mod = await import(pathToFileURL(file).href);
