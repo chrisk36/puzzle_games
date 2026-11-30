@@ -43,6 +43,7 @@ export const TYPES = {
  *   minPlayers / maxPlayers   enforced by the room system (Start, joining)
  *   lateJoin     people can join a Main Match that has started (between rounds)
  *   endable      the host ends the Main Match (for games with no natural end)
+ *   hidePresence during play, don't show who is connected (when a disconnect is itself a move)
  *   settings     host-set options in the waiting room: { id, label, min, max, default }
  *   aliases      old paths that redirect to the intro page
  */
@@ -103,6 +104,7 @@ export const GAMES = [
     id: 'hold-out',
     title: 'Hold Out',
     season: null,
+    hidePresence: true, // a disconnect lets go of the button
     description: 'Hold the button longer than everyone else. Your time bank is hidden, even from you.',
     minPlayers: 3,
     maxPlayers: 8,

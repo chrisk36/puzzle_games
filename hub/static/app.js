@@ -177,7 +177,7 @@ function box(g) {
     <span class="box-body">
       <span class="box-title">${g.title}</span>
       <span class="box-desc">${g.description}</span>
-      <span class="box-meta"><span>${metaLine(g)}</span><span class="live" data-live="${g.id}"></span></span>
+      <span class="box-meta"><span>${metaLine(g)}</span><span class="live-count" data-live="${g.id}"></span></span>
     </span></a>`;
 }
 

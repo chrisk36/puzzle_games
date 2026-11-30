@@ -12,6 +12,7 @@ import * as tap from './fixtures/tap-engine.js';
 
 const META = { id: 'tap', title: 'Tap', minPlayers: 2, maxPlayers: 3, settings: [{ id: 'laps', label: 'Laps', min: 1, max: 5, default: 1 }] };
 const LATE = { ...META, id: 'late', lateJoin: true, endable: true };
+const HIDDEN = { ...META, id: 'hidden', hidePresence: true };
 
 let ctx;
 
@@ -22,6 +23,7 @@ async function setup() {
   const games = new Map([
     ['tap', { meta: META, createMatch: tap.createMatch }],
     ['late', { meta: LATE, createMatch: (o) => ({ ...tap.createMatch(o), canJoin: () => true, join() {}, end() {} }) }],
+    ['hidden', { meta: HIDDEN, createMatch: tap.createMatch }],
   ]);
   const rooms = createRooms({ server, games, clock, rng: mulberry32(1) });
   app.use('/api', rooms.api);
@@ -261,6 +263,36 @@ describe('rooms', () => {
     ctx.rooms.sweep();
     assert.equal(ctx.rooms.rooms.has(code), false);
     assert.equal((await client(code)).gone, true);
+  });
+
+  test('nobody receives an update their view did not change (no timing side channel)', async () => {
+    const { a, b } = await twoPlayers();
+    await call(b, 'ready', { ready: true });
+    await until(() => a.state.room.seats[1].ready, 'ready');
+    let got = 0;
+    a.on('state', () => got++);
+    b.on('state', () => got++);
+    await call(b, 'ready', { ready: true }); // no change at all
+    await call(b, 'settings', {}); // not the host: refused
+    await tick();
+    assert.equal(got, 0);
+    await call(b, 'ready', { ready: false });
+    await until(() => got === 2, 'one update each');
+  });
+
+  test('games where leaving is a move hide who is connected during play', async () => {
+    const { a, b } = await twoPlayers('hidden');
+    await call(a, 'settings', { laps: 5 });
+    await call(a, 'start');
+    await until(() => a.state?.room.status === 'playing');
+    b.close();
+    await tick();
+    ctx.clock.advance(REJOIN_MS);
+    await tick();
+    assert.equal(a.state.room.status, 'playing');
+    const bo = a.state.room.seats[1];
+    assert.equal(bo.connected, true);
+    assert.equal(bo.away, false);
   });
 
   test('health counts connected players per game', async () => {

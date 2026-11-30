@@ -425,8 +425,8 @@ export function mountRoom(main, code, { go }) {
       <div class="hud-phase">${hud.round ? h`<span class="hud-round">${hud.round}</span>` : ''}<span class="hud-label">${hud.label || ''}</span></div>
       <div class="hud-state">
         ${left !== null ? h`<span class="timer ${left <= 10_000 ? 'low' : ''}" role="timer" data-deadline="${hud.deadline}">${fmtClock(left)}</span>` : ''}
-        ${turn ? h`<span class="turn ${hud.yourTurn ? 'mine' : ''}">${turn}</span>` : ''}
-        ${!me ? h`<span class="turn">Watching</span>` : ''}
+        ${turn ? h`<span class="hud-turn ${hud.yourTurn ? 'mine' : ''}">${turn}</span>` : ''}
+        ${!me ? h`<span class="hud-turn">Watching</span>` : ''}
       </div>
       <div class="hud-actions">
         <button class="btn sm secondary" data-open-rules aria-controls="rules-drawer">Rules</button>
