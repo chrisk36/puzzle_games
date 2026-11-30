@@ -501,7 +501,8 @@
         : `You are spectating. The room is full (${s.maxPlayers} players).`;
     } else if (mode === 'round' && you.status === 'spectating') {
       text = "You'll join next round. You can watch this one.";
-    } else if (mode === 'round' && you.status === 'out') {
+    } else if (mode === 'round' && you.status === 'out' && ui.deadlineAt === null) {
+      // (With a countdown running, the timer line says this instead.)
       text = "Wrong guess. You're out for this round.";
       warn = true;
     }
@@ -616,6 +617,7 @@
         ...[0, 1, 2, 3].map((i) => {
           const slot = document.createElement('div');
           slot.className = `slot${sorted[i] ? ' filled' : ''}`;
+          slot.dataset.ord = ['1st', '2nd', '3rd', '4th'][i];
           slot.textContent = sorted[i] || '';
           return slot;
         }),
@@ -660,11 +662,14 @@
     $('timer').classList.toggle('urgent', secs <= 10);
     const you = s.you;
     const first = you && s.round.firstGuesserName === you.name ? 'You guessed first' : `${s.round.firstGuesserName} guessed first`;
+    const out = !!(you && you.status === 'out');
     let text;
     if (secs === 0) text = "Time's up…";
     else if (you && you.status === 'playing') text = `${first}. Submit before time runs out!`;
+    else if (out) text = `Wrong guess, you're out this round. ${first}; the round ends when time runs out.`;
     else text = `${first}. The round ends when time runs out.`;
     $('timer-text').textContent = text;
+    $('timer').classList.toggle('out', out);
   }
 
   function resultText(r, you) {

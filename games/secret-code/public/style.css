@@ -357,6 +357,9 @@ input[type='text']:focus {
   color: var(--muted);
   font-size: 0.92rem;
 }
+.timer.out {
+  border-color: var(--danger);
+}
 .timer.urgent {
   border-color: var(--danger);
 }
@@ -536,6 +539,18 @@ input[type='text']:focus {
   font-weight: 700;
   font-size: 1.15rem;
 }
+.slot {
+  flex-direction: column;
+  height: 54px;
+  line-height: 1.1;
+}
+.slot::before {
+  content: attr(data-ord);
+  font-family: var(--head);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--muted);
+}
 .slot.filled {
   border: 1px solid var(--accent);
 }
@@ -579,6 +594,19 @@ input[type='text']:focus {
   background: var(--line);
   color: var(--text);
   font-weight: 600;
+}
+
+.account summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 4px 0;
+}
+.account summary:hover {
+  color: var(--text);
+}
+.account[open] > .stack {
+  margin-top: 10px;
 }
 
 .confirm {

@@ -115,9 +115,43 @@ button.brk{background:#2a0b25;color:#ff6b86;box-shadow:0 0 0 3px #000,inset 0 0 
 .num{min-width:22px;color:var(--dim)}
 .pass{font-size:16px}.pass.used{color:var(--dim);text-decoration:line-through}
 .pl.done{opacity:.6}
-.ord .pl{display:grid;grid-template-columns:22px 16px minmax(0,1fr) auto 44px 40px;gap:6px}
-.ord .pl .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ord .st{justify-self:end;white-space:nowrap}
+.board .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.board .col>.panel{margin:0}
+.note{margin:10px 0 0;font-size:17px;color:var(--dim)}
+.ok{color:var(--green)}
+/* break info under each scale's meter */
+.risk{font-size:17px;color:var(--dim);margin:-2px 0 4px}
+.risk.hot{color:#ff8fa3}
+/* the table: fixed seats, labeled columns */
+.seats table{width:100%;border-collapse:collapse;table-layout:fixed}
+.seats th{font:8px/1.4 "Press Start 2P",ui-monospace,monospace;color:var(--dim);text-align:left;padding:2px 6px 8px;letter-spacing:1px}
+.seats td{padding:6px;border-top:2px dashed #2e2760;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seats .c-seat{width:26px;text-align:center}.seats .c-pass{width:64px;text-align:center}.seats .c-sc{width:64px;text-align:right}
+.seats .c-st{width:34%}
+.seats td.c-sc{font-size:26px}
+.seats tr.cur td{background:#3a1645}.seats tr.cur td:first-child{box-shadow:inset 4px 0 0 var(--blood)}
+.seats tr.away td{opacity:.55}
+/* turn order, grouped by why */
+.queue .qrow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;align-items:start;padding:7px 0;border-top:2px dashed #2e2760}
+.queue .qk{font:8px/1.5 "Press Start 2P",ui-monospace,monospace;color:var(--dim);padding-top:7px;letter-spacing:1px}
+.queue .qk.rb{background:linear-gradient(90deg,var(--red),var(--green),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.queue .qs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.queue .qn{grid-column:2;font-size:16px;color:var(--dim)}
+.q{display:inline-flex;align-items:center;gap:3px;background:#151034;padding:2px 8px;box-shadow:0 0 0 2px #2e2760;white-space:nowrap;max-width:100%}
+.q .qn2{overflow:hidden;text-overflow:ellipsis}
+.q.now{box-shadow:0 0 0 2px var(--blood);background:#3a1645}
+.q.me{box-shadow:0 0 0 2px var(--bone)}
+.q.now.me{box-shadow:0 0 0 2px var(--blood)}
+.q.done{opacity:.45}
+.q .pos{color:var(--dim);margin-right:6px;min-width:12px;text-align:center}
+.q.now .pos{color:var(--blood)}
+.queue .note{margin-top:4px}
+.hand .card{margin:0}
+/* your hand */
+.hand .hrow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:4px 0}
+.hand .lbl{width:76px;color:var(--dim)}
+.hk{display:inline-flex;align-items:center}
+.hk.gone{opacity:.3}
 @media (max-width:640px){.board{grid-template-columns:1fr}}
 details summary{cursor:pointer;color:var(--dim)}
 details li{margin:4px 0}
@@ -278,11 +312,16 @@ function scaleHtml(c, me) {
   const can = myTurn && (me.play.token === 'rainbow' || me.play.token === c);
   // When this scale is a legal drop, the preview parts are rendered hidden and shown on hover of its button.
   const after = can ? total + me.play.card : total, breaks = after >= 13;
+  // What breaking this scale takes and costs, so everyone can plan (weights go up to 6).
+  const need = 13 - total, cost = pile.length;
+  const risk = need <= 6
+    ? `<div class="risk hot">a ${need}+ breaks it · costs -${cost}</div>`
+    : `<div class="risk">safe · ${need} more to break</div>`;
   let pips = '';
   for (let i = 0; i < 13; i++) pips += i < total ? `<i class="${c}"></i>` : i < after ? `<i class="gp" style="--c:var(--${c})"></i>` : '<i></i>';
   const ghost = can ? `<div class="w ${c} ghost"><b>${me.play.card}</b><i>you</i></div>` : '';
   return `<div class="scale s-${c} ${can ? 'live' : ''} ${breaks ? 'brk' : ''}" data-c="${c}"><h3>${c.toUpperCase()}</h3>
-    <div class="total">${total}${can ? `<span class="prev"> → ${after}</span>` : ''}<span class="dim">/13</span></div><div class="pips">${pips}</div>
+    <div class="total">${total}${can ? `<span class="prev"> → ${after}</span>` : ''}<span class="dim">/13</span></div><div class="pips">${pips}</div>${risk}
     ${can && breaks ? `<div class="brkmsg">BREAKS · -${pile.length} pts</div>` : ''}
     <div class="pile">${pile.map((w) => `<div class="w ${c}"><b>${w.v}</b><i>${esc(P(w.by).name)}</i></div>`).join('')}${ghost}</div>
     <div class="pan"></div><div class="stand"></div><div class="base"></div>
@@ -298,21 +337,64 @@ function orderIds() {
   return [...S.players.slice(i), ...S.players.slice(0, i)].map((p) => p.id);
 }
 
-function playerRow(p, i) {
+function seatStatus(p) {
   let st = '';
-  if (S.phase === 'choose') st = p.locked ? 'READY' : '<span class="dim">choosing…</span>';
-  if (S.phase === 'reveal' && p.play) st = chip(p.play.token) + card(p.play.card);
-  if (S.phase === 'study' && p.play) st = chip(p.play.token) + card(p.play.card) + (S.hurry.includes(p.id) ? ' <span class="dim">hurry</span>' : '');
-  if (S.phase === 'resolve' && p.play) {
-    st = chip(p.play.token) + card(p.play.card) + ' ' +
-      (p.placed ? '<span class="dim">placed</span>' : p.id === S.current ? '<span class="bad">◄ TURN</span>' : p.passed ? '<span class="dim">passed</span>' : '');
+  if (S.phase === 'choose') st = p.locked ? '<span class="ok">locked in</span>' : '<span class="dim">choosing…</span>';
+  else if (S.phase === 'reveal') st = '<span class="dim">revealed</span>';
+  else if (S.phase === 'study') st = S.hurry.includes(p.id) ? 'hurried' : '<span class="dim">studying</span>';
+  else if (S.phase === 'resolve') st = p.id === S.current ? '<span class="bad">◄ turn</span>' : p.placed ? '<span class="dim">placed</span>' : p.passed ? '<span class="dim">passed</span>' : '<span class="dim">waiting</span>';
+  if (!p.connected) st += ' <span class="dim">· away</span>';
+  return st;
+}
+
+// Everyone in fixed seat order (clockwise). The ◆ moves; the seats don't.
+function tablePanel() {
+  const rows = S.players.map((p) => `<tr class="${p.id === S.current ? 'cur' : ''} ${p.connected ? '' : 'away'}">
+    <td class="c-seat">${p.id === S.priority ? '<span class="mark" title="Priority marker">◆</span>' : ''}</td>
+    <td class="c-nm" title="${esc(p.name)}">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</td>
+    <td class="c-st">${seatStatus(p)}</td>
+    <td class="c-pass">${p.passes ? '<span title="Pass still available">✓</span>' : '<span class="dim" title="Pass used until the refresh">used</span>'}</td>
+    <td class="c-sc ${p.score < 0 ? 'bad' : ''}">${p.score}</td></tr>`).join('');
+  return `<div class="panel seats"><h2>THE TABLE</h2><table>
+    <thead><tr><th class="c-seat"></th><th>PLAYER</th><th class="c-st">STATUS</th><th class="c-pass">PASS</th><th class="c-sc">SCORE</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <p class="note"><span class="mark">◆</span> Priority: breaks ties in turn order, counting clockwise down this list. At the end of a round it moves to whoever was docked most recently.</p></div>`;
+}
+
+// Turn order, grouped by the reason for it: rainbows, then heavier weights, then passers.
+function queuePanel() {
+  if (!['reveal', 'study', 'resolve'].includes(S.phase)) return '';
+  const seq = orderIds();
+  const groups = [];
+  for (const id of seq.filter((x) => !P(x).passed)) {
+    const p = P(id);
+    const key = p.play.token === 'rainbow' ? 'RAINBOW' : `WEIGHT ${p.play.card}`;
+    const g = groups[groups.length - 1];
+    if (g && g.key === key) g.ids.push(id); else groups.push({ key, ids: [id] });
   }
-  if (!p.connected) st += ' <span class="dim">away</span>';
-  const pass = `<span class="pass ${p.passes ? '' : 'used'}" title="${p.passes ? 'Still has their pass this half' : 'Pass used until the refresh'}">PASS</span>`;
-  return `<div class="pl ${p.id === S.current ? 'cur' : ''} ${p.placed && S.phase === 'resolve' ? 'done' : ''} ${p.connected ? '' : 'away'}">
-    <span class="num">${i + 1}</span><span class="mark" title="Priority marker">${p.id === S.priority ? '◆' : '&nbsp;'}</span>
-    <span class="nm">${esc(p.name)}${p.id === S.you ? ' <span class="dim">(you)</span>' : ''}</span><span class="st">${st}</span>
-    ${pass}<span class="sc ${p.score < 0 ? 'bad' : ''}">${p.score}</span></div>`;
+  const passed = seq.filter((x) => P(x).passed);
+  if (passed.length) groups.push({ key: 'PASSED', ids: passed, passed: true });
+  const one = (id) => {
+    const p = P(id), now = id === S.current;
+    return `<span class="q ${now ? 'now' : p.placed ? 'done' : ''} ${id === S.you ? 'me' : ''}"><span class="pos">${now ? '▶' : p.placed ? '✓' : seq.indexOf(id) + 1}</span><span class="qn2">${esc(p.name)}</span>${id === S.you ? '&nbsp;<span class="dim">(you)</span>' : ''}&nbsp;${chip(p.play.token)}${card(p.play.card)}</span>`;
+  };
+  const tie = (g) => !g.passed && g.ids.some((id, i) => i && P(id).play.card === P(g.ids[i - 1]).play.card);
+  return `<div class="panel queue"><h2>TURN ORDER</h2>
+    ${groups.map((g) => `<div class="qrow"><span class="qk ${g.key === 'RAINBOW' ? 'rb' : ''}">${g.key}</span>
+      <span class="qs">${g.ids.map(one).join('')}</span>
+      ${tie(g) ? '<span class="qn">Tie: seat order from <span class="mark">◆</span></span>' : g.passed ? '<span class="qn">First to pass goes last.</span>' : ''}</div>`).join('')}
+    <p class="note">Rainbows first, then heavier weights. Ties go in seat order from <span class="mark">◆</span>. Passers go after everyone else.</p></div>`;
+}
+
+// What you have left: visible all game, not just while choosing.
+function handPanel(me) {
+  if (!me || !me.tokens || S.phase === 'choose') return '';
+  const toks = TOKENS.map((t) => `<span class="hk ${me.tokens[t] ? '' : 'gone'}">${chip(t)}x${me.tokens[t]}</span>`).join('');
+  const wts = [0, 1, 2, 3, 4, 5, 6].map((n) => (me.cards.includes(n) ? card(n) : `<span class="card back" title="Used">${n}</span>`)).join('');
+  return `<div class="panel hand"><h2>YOUR HAND</h2>
+    <div class="hrow"><span class="lbl">Tokens</span>${toks}</div>
+    <div class="hrow"><span class="lbl">Weights</span>${wts}</div>
+    <div class="hrow"><span class="lbl">Pass</span>${me.passes ? 'available' : '<span class="dim">used until the refresh</span>'}</div></div>`;
 }
 
 // What is happening right now, in one glance: phase, whose turn, time left, and the last thing that happened.
@@ -343,14 +425,6 @@ function statusBox() {
   const last = S.phase !== 'lobby' && [...S.log].reverse().find((l) => l.k !== 'round');
   return `<div class="panel status ${cls}" role="status"><div class="head"><span class="ph ${cls === 'mine' ? 'bad' : ''}">${head}</span>
     <span class="sub">${sub}</span><span class="clock"></span></div>${last ? `<div class="last ${last.k === 'break' ? 'bad' : ''}">Last: ${esc(last.t)}</div>` : ''}</div>`;
-}
-
-function orderPanel() {
-  const turns = S.phase === 'reveal' || S.phase === 'study' || S.phase === 'resolve';
-  return `<div class="panel ord"><h2>${turns ? 'TURN ORDER' : 'PRIORITY ORDER'}</h2>
-    ${orderIds().map((id, i) => playerRow(P(id), i)).join('')}
-    <p class="dim" style="margin:8px 0 0;font-size:17px">${turns ? 'Rainbows first, then heavier weights, ties by priority. Passers go last.' : '<span class="mark">◆</span> first, then clockwise. Ties in turn order go in this order.'}
-    PASS = still has their one pass this half; crossed out = used.</p></div>`;
 }
 
 function actionPanel(me) {
@@ -386,8 +460,7 @@ function actionPanel(me) {
         ? `<button class="brk" data-act="place" data-v="${c}" title="Breaks ${c}: you take -${pile.length}"><span>Break ${c}</span><span class="val">-${pile.length} pts</span></button>`
         : `<button class="${c}" data-act="place" data-v="${c}" title="${c} goes to ${after}/13"><span>Drop ${c}</span><span class="val">${after}/13</span></button>`;
     }).join('');
-    return `<div class="panel center"><h2 class="bad">YOUR TURN</h2>
-      <p>You hold ${chip(me.play.token)} ${card(me.play.card)}</p>
+    return `<div class="panel center"><h2 class="bad">DROP OR PASS</h2>
       <div class="moves">${drops}${me.passes ? '<button class="mid" data-act="pass">Pass</button>' : ''}</div>
       ${me.passes ? '<p class="dim">Passing puts you after everyone else.</p>' : '<p class="dim">No pass left until the refresh. 5 seconds.</p>'}</div>`;
   }
@@ -398,8 +471,9 @@ function actionPanel(me) {
 
 function game() {
   const me = S.players.find((p) => p.id === S.you);
-  return `${topbar()}${statusBox()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
-    <div class="board">${actionPanel(me)}${orderPanel()}</div>
+  // Turn order runs full width under the status bar once plays are revealed: it's what everyone watches.
+  return `${topbar()}${statusBox()}${queuePanel()}<div class="scales" style="margin-top:12px">${COLORS.map((c) => scaleHtml(c, me)).join('')}</div>
+    <div class="board"><div class="col">${actionPanel(me)}${handPanel(me)}</div><div class="col">${tablePanel()}</div></div>
 ${rules()}`;
 }
 

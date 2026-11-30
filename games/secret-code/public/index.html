@@ -120,10 +120,7 @@
             </div>
 
             <section class="rules-panel">
-              <p class="order-note">
-                The 4 cards are always read in alphabetical order (lowest number first), so “the first card” is
-                the one closest to A and “the fourth card” is the one closest to Z.
-              </p>
+              <p class="order-note">Cards are read A → Z: the “first card” is the one closest to A.</p>
               <p id="guess-note" class="guess-note" hidden></p>
               <ol id="rules" class="rules"></ol>
             </section>
@@ -170,16 +167,18 @@
         </div>
       </div>
 
-      <section id="account-panel" class="panel stack">
-        <h2>Your name</h2>
-        <form id="rename-form" class="row" novalidate>
-          <label for="rename-input" class="sr-only">New username</label>
-          <input id="rename-input" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" />
-          <button class="btn" type="submit">Change</button>
-        </form>
-        <p id="rename-msg" class="error" role="alert"></p>
-        <button id="leave-btn" class="btn ghost small" type="button">Leave the game</button>
-      </section>
+      <details id="account-panel" class="account">
+        <summary>Change name or leave</summary>
+        <div class="stack">
+          <form id="rename-form" class="row" novalidate>
+            <label for="rename-input" class="sr-only">New username</label>
+            <input id="rename-input" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button class="btn" type="submit">Change</button>
+          </form>
+          <p id="rename-msg" class="error" role="alert"></p>
+          <button id="leave-btn" class="btn ghost small" type="button">Leave the game</button>
+        </div>
+      </details>
     </div>
 
     <footer class="credit muted small">
