@@ -1,17 +1,57 @@
-// Hold Out play screen. State only: the phase, the countdowns, the round clock, your own button,
-// the tokens and the last announcement. All rule text lives in ../rules.js.
+// Hold Out play screen. State only: the round clock, your own button, the tokens and the last
+// announcement. All rule text lives in ../rules.js.
+//
+// The room is empty: one clock, one button. The clock is thin projected light; the button sits low
+// inside a single ring that fills while you hold through the auction (one turn a minute, like a
+// clock's sweep), and the rounds played are concentric grooves around it. Tokens are tally marks.
+//
+// The signature beat: when you let go during an auction, the clock stops dead and is the only
+// thing on screen for one second; when a round ends, the winning time is the only thing on screen
+// for one second, then the winner's name, then everything else.
 //
 // The button is held while a pointer (mouse, pen, finger) is down on it or Space is down. Lifting
 // the last of those, the window losing focus, or the page being hidden lets go. Letting go is final
 // for the round, so the button then stays released until the next round. The server times both.
 
-const READY_MS = 15_000;
-const COUNTDOWN_MS = 5_000;
-const RING_R = 152; // the ring's radius in the 320 x 320 viewBox
-const RING_LEN = 2 * Math.PI * RING_R;
+const PAUSE_MS = 5_000; // the announcement's length (engine PAUSE_MS): the result began at nextAt - this
+const STOP_MS = 1_000; // the stopped clock, alone
+const NAME_MS = 1_000; // the result: the winner's name joins the time
+const REST_MS = 1_600; // the result: everything else comes back
+const LAP_MS = 60_000; // the hold ring: one full turn a minute
+
+// The pad's drawing, in a 480 x 480 viewBox: the button, its hold ring, then one groove per round.
+const VB = 480;
+const C = VB / 2;
+const HOLD_R = 152;
+const HOLD_LEN = 2 * Math.PI * HOLD_R;
+const GROOVE_R = 166; // round 1; each later round sits one step further out
+const GROOVE_STEP = 4;
 
 const tenths = (t) => `${Math.floor(t / 10)}.${t % 10}`;
 const tokensText = (n) => `${n} ${n === 1 ? 'token' : 'tokens'}`;
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Tally marks, grouped in fives: four uprights and a stroke across. `fresh` marks the newest. */
+function tally(n, fresh) {
+  if (!n) return '';
+  const groups = Math.ceil(n / 5);
+  const w = groups * 19 - 3;
+  const marks = [];
+  for (let g = 0; g < groups; g++) {
+    const inGroup = Math.min(5, n - g * 5);
+    const x0 = g * 19;
+    for (let i = 0; i < Math.min(4, inGroup); i++) {
+      const x = x0 + 1.5 + i * 4;
+      const last = fresh && g * 5 + i + 1 === n;
+      marks.push(`<line${last ? ' class="new"' : ''} x1="${x}" y1="1" x2="${x}" y2="19" style="--len:18"/>`);
+    }
+    if (inGroup === 5) {
+      const last = fresh && g * 5 + 5 === n;
+      marks.push(`<line${last ? ' class="new"' : ''} x1="${x0 - 1.5}" y1="15" x2="${x0 + 15.5}" y2="5" style="--len:20"/>`);
+    }
+  }
+  return `<svg class="ho-tally" viewBox="-2 0 ${w + 4} 20" width="${w + 4}" height="20" aria-hidden="true" focusable="false">${marks.join('')}</svg>`;
+}
 
 export function mount(root, ctx) {
   const { h, raw } = ctx;
@@ -22,9 +62,13 @@ export function mount(root, ctx) {
     sources: new Map(), // what is holding the button now: 'space' or a pointer id -> pointer type
     raf: 0,
     eatClick: false, // the click that follows letting go of a real hold is not a tap on a disabled button
+    stop: null, // { text, until }: the clock stopped dead at your release
+    stopTimer: 0,
+    held: null, // where your hold ring stopped this round: { frac (0..1 of a lap), lapped }, or null
+    grooves: null, // grooves drawn, to draw a new one in only when a round ends on screen
     shown: {}, // last painted values, to touch the DOM only on change
   };
-  // The "?" by the phase opens the rulebook where that phase is explained.
+  // The "?" by the clock opens the rulebook where this phase is explained.
   const HINT = {
     ready: ['round-flow/one-round', 'One round'],
     countdown: ['actions/let-go', 'Let go'],
@@ -32,51 +76,40 @@ export function mount(root, ctx) {
     result: ['scoring/winning-bid', 'The winning bid'],
   };
 
-  root.innerHTML = h`<div class="ho">
-    <section class="ho-stage" aria-label="Your button">
-      <div class="ho-head">
-        <span class="ho-phase" data-phase=""></span>
-        ${raw(ctx.hint('round-flow', 'one-round', 'One round').s)}
-      </div>
-      <div class="ho-readout">
-        <div class="ho-big num" role="timer" aria-live="off"></div>
-        <div class="ho-sub"></div>
-      </div>
-      <div class="ho-pad" data-state="wait">
-        <svg class="ho-ring" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
-          <circle class="ho-track" cx="160" cy="160" r="${RING_R}"/>
-          <circle class="ho-arc" cx="160" cy="160" r="${RING_R}" stroke-dasharray="${RING_LEN.toFixed(1)}" stroke-dashoffset="0"/>
-        </svg>
-        <div class="ho-well">
-          <button class="ho-btn" type="button" aria-pressed="false"><span class="ho-btn-label"></span></button>
-        </div>
-      </div>
+  root.innerHTML = h`<div class="ho" data-phase="" data-state="wait" data-beat="">
+    <div class="ho-clock">
+      <div class="ho-big" role="timer" aria-live="off" data-tone="idle"></div>
+      <div class="ho-sub"><span class="ho-sub-text"></span>${raw(ctx.hint('round-flow', 'one-round', 'One round').s)}</div>
+    </div>
+    <section class="ho-last" aria-label="Last round" role="status"></section>
+    <div class="ho-pad">
+      <svg class="ho-ring" viewBox="0 0 ${VB} ${VB}" aria-hidden="true" focusable="false">
+        <g class="ho-grooves"></g>
+        <circle class="ho-track" cx="${C}" cy="${C}" r="${HOLD_R}"/>
+        <circle class="ho-arc" cx="${C}" cy="${C}" r="${HOLD_R}" transform="rotate(-90 ${C} ${C})"
+          stroke-dasharray="${HOLD_LEN.toFixed(2)} ${(2 * HOLD_LEN).toFixed(2)}" stroke-dashoffset="${HOLD_LEN.toFixed(2)}"/>
+      </svg>
+      <button class="ho-btn" type="button" aria-pressed="false"><span class="ho-btn-label"></span></button>
+    </div>
+    <section class="ho-side" aria-label="Tokens">
+      <div class="label ho-side-head">Tokens</div>
+      <ul class="ledger ho-ledger"></ul>
     </section>
-    <aside class="ho-side">
-      <section class="panel ho-ann" aria-labelledby="ho-ann-h">
-        <h2 id="ho-ann-h">Last round</h2>
-        <p class="ho-ann-text" role="status"></p>
-      </section>
-      <section class="panel ho-board" aria-labelledby="ho-board-h">
-        <h2 id="ho-board-h">Tokens</h2>
-        <div class="ho-rounds" aria-label="Rounds"></div>
-        <ul class="ho-players"></ul>
-      </section>
-    </aside>
   </div>`.s;
 
   const $ = (sel) => root.querySelector(sel);
   const el = {
-    phase: $('.ho-phase'),
+    ho: $('.ho'),
     big: $('.ho-big'),
-    sub: $('.ho-sub'),
+    sub: $('.ho-sub-text'),
+    hint: $('.ho-sub .hint'),
+    last: $('.ho-last'),
     pad: $('.ho-pad'),
+    grooves: $('.ho-grooves'),
     arc: $('.ho-arc'),
     btn: $('.ho-btn'),
     label: $('.ho-btn-label'),
-    ann: $('.ho-ann-text'),
-    rounds: $('.ho-rounds'),
-    players: $('.ho-players'),
+    ledger: $('.ho-ledger'),
   };
 
   // ---- what the button shows ---------------------------------------------------------------------
@@ -96,7 +129,7 @@ export function mount(root, ctx) {
     return !!(ui.s && ui.s.phase === 'ready' && me && (me.state === 'idle' || me.state === 'holding'));
   }
 
-  /** [state class, button label, reason it can't be pressed or null] */
+  /** [state, button label, reason it can't be pressed or null] */
   function buttonLook() {
     const s = ui.s;
     const me = myState();
@@ -144,8 +177,25 @@ export function mount(root, ctx) {
     if (ui.local !== 'holding') return;
     const me = myState();
     ui.local = 'released';
-    if (me && me.state === 'holding') ctx.act({ type: 'release' });
+    if (me && me.state === 'holding') {
+      ctx.act({ type: 'release' });
+      if (ui.s?.phase === 'auction') stopClock();
+    }
     render();
+  }
+
+  /** The signature: the clock stops dead where you let go, alone on screen for a second. */
+  function stopClock() {
+    const s = ui.s;
+    const ms = Math.max(0, ctx.now() - s.auctionAt);
+    ui.held = { frac: (ms % LAP_MS) / LAP_MS, lapped: ms >= LAP_MS };
+    if (reducedMotion()) return;
+    ui.stop = { text: tenths(Math.floor(ms / 100)), until: performance.now() + STOP_MS };
+    clearTimeout(ui.stopTimer);
+    ui.stopTimer = setTimeout(() => {
+      ui.stop = null;
+      paintTime();
+    }, STOP_MS);
   }
 
   const isTyping = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -228,7 +278,25 @@ export function mount(root, ctx) {
     else node.setAttribute(prop, value);
   };
 
-  /** The parts that move with time: the big number, its label and the ring. Runs every frame. */
+  /** Where the result's beat stands: 'cut' (the time alone), 'name' (the winner joins it), '' (all). */
+  function resultBeat() {
+    const s = ui.s;
+    if (!s || s.phase !== 'result' || !s.nextAt || reducedMotion()) return '';
+    const since = ctx.now() - (s.nextAt - PAUSE_MS);
+    if (since < NAME_MS) return 'cut';
+    if (since < REST_MS) return 'name';
+    return '';
+  }
+
+  /** The beat on screen now: the result's, or the stopped clock after you let go, or none. */
+  function beat() {
+    const s = ui.s;
+    if (s?.phase === 'result') return resultBeat();
+    if (s?.phase === 'auction' && ui.stop && performance.now() < ui.stop.until) return 'stop';
+    return '';
+  }
+
+  /** The parts that move with time: the clock, its label, the hold ring, the beat. Every frame. */
   function loop() {
     paintTime();
     ui.raf = requestAnimationFrame(loop);
@@ -237,77 +305,97 @@ export function mount(root, ctx) {
     const s = ui.s;
     if (!s) return;
     const now = ctx.now();
+    const me = myState();
+    const b = beat();
     let big = '';
+    let kind = 'clock';
+    let tone = 'idle'; // idle | count | lit | watch
     let sub = '';
     let frac = 0;
-    let bigKind = 'clock';
+    let lapped = false; // the ring has gone all the way round once: a minute held
     if (s.phase === 'ready') {
-      const left = Math.max(0, s.readyEndsAt - now);
-      big = String(Math.ceil(left / 1000));
-      sub = 'Countdown in';
-      frac = left / READY_MS;
+      big = '0.0';
+      sub = 'Round clock';
     } else if (s.phase === 'countdown') {
-      const left = Math.max(0, s.countdownEndsAt - now);
-      big = String(Math.ceil(left / 1000));
+      big = tenths(Math.ceil(Math.max(0, s.countdownEndsAt - now) / 100));
+      tone = 'count';
       sub = 'Auction in';
-      frac = left / COUNTDOWN_MS;
     } else if (s.phase === 'auction') {
       const ms = Math.max(0, now - s.auctionAt);
-      big = tenths(Math.floor(ms / 100));
       sub = 'Round clock';
-      frac = (ms % 1000) / 1000;
+      if (b === 'stop') {
+        big = ui.stop.text;
+        tone = 'lit';
+      } else {
+        big = tenths(Math.floor(ms / 100));
+        tone = me?.state === 'holding' ? 'lit' : 'watch';
+      }
+      if (me?.state === 'holding') [frac, lapped] = [(ms % LAP_MS) / LAP_MS, ms >= LAP_MS];
+      else if (ui.held) ({ frac, lapped } = ui.held);
     } else if (s.phase === 'result') {
       const a = s.announcement;
+      tone = 'lit';
       if (a && a.winnerId) {
         big = tenths(a.time);
         sub = a.winnerId === ctx.you ? 'You win' : `${ctx.name(a.winnerId)} wins`;
+        if (me?.state === 'won') [frac, lapped] = [((a.time * 100) % LAP_MS) / LAP_MS, a.time * 100 >= LAP_MS];
       } else {
         big = 'No winner';
-        bigKind = 'words';
-        sub = `Round ${s.round}`;
+        kind = 'words';
       }
-      frac = 1;
+      if (me?.state !== 'won' && ui.held) ({ frac, lapped } = ui.held);
     }
-    set('big', el.big, 'text', big);
-    set('bigKind', el.big, 'data-kind', bigKind);
+    set('beat', el.ho, 'data-beat', b);
+    // A time is digits only (built here, never from a name); its point is drawn narrower in CSS.
+    set('big', el.big, 'html', kind === 'clock' ? big.replace('.', '<span class="ho-pt">.</span>') : ctx.esc(big));
+    set('kind', el.big, 'data-kind', kind);
+    set('tone', el.big, 'data-tone', tone);
     set('sub', el.sub, 'text', sub);
-    const off = (RING_LEN * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1);
+    const off = (HOLD_LEN * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2);
     set('arc', el.arc, 'stroke-dashoffset', off);
+    set('lapped', el.ho, 'data-lapped', String(lapped));
+
+    // The auction needs full focus, and so does the winning time: the status bar and footer step back.
+    const dim = s.phase === 'auction' || b === 'cut' || b === 'name';
+    if (ui.shown.dim !== dim) {
+      ui.shown.dim = dim;
+      ctx.dimChrome?.(dim);
+    }
   }
 
   /** Everything else: on every state change. */
   function render() {
     const s = ui.s;
     if (!s) return;
-    const me = myState();
+    let me = myState();
 
     // A held button whose round has ended (you won, or the bank ran out) stops sending.
     if (me && me.state !== 'holding' && ui.local === 'holding') {
       ui.local = me.state === 'idle' ? null : 'released';
-      if (ui.local === 'released') ui.sources.clear();
+      if (ui.local === 'released') {
+        ui.sources.clear();
+        if (s.phase === 'auction' && me.state === 'released') stopClock();
+      }
+      me = myState();
+    }
+    if (s.phase !== 'auction') {
+      clearTimeout(ui.stopTimer);
+      ui.stop = null;
     }
 
-    // The auction needs full focus: the status bar and footer step back.
-    if (ui.shown.dim !== (s.phase === 'auction')) {
-      ui.shown.dim = s.phase === 'auction';
-      ctx.dimChrome?.(ui.shown.dim);
-    }
-
-    set('phase', el.phase, 'text', { ready: 'Ready', countdown: 'Countdown', auction: 'Auction', result: 'Result', over: 'Over' }[s.phase] || '');
-    set('phaseAttr', el.phase, 'data-phase', s.phase);
-    const hint = root.querySelector('.ho-head .hint');
-    if (hint && HINT[s.phase] && hint.dataset.rules !== HINT[s.phase][0]) {
+    set('phase', el.ho, 'data-phase', s.phase);
+    if (HINT[s.phase] && el.hint.dataset.rules !== HINT[s.phase][0]) {
       const [target, name] = HINT[s.phase];
-      hint.dataset.rules = target;
-      hint.setAttribute('aria-label', `Rules: ${name}`);
-      hint.title = `Rules: ${name}`;
+      el.hint.dataset.rules = target;
+      el.hint.setAttribute('aria-label', `Rules: ${name}`);
+      el.hint.title = `Rules: ${name}`;
     }
 
-    const [cls, label, reason] = buttonLook();
-    el.pad.dataset.state = cls;
-    el.pad.dataset.phase = s.phase;
+    // The button
+    const [state, label, reason] = buttonLook();
+    set('state', el.ho, 'data-state', state);
     set('label', el.label, 'text', label);
-    el.btn.setAttribute('aria-pressed', String(cls === 'holding'));
+    el.btn.setAttribute('aria-pressed', String(state === 'holding'));
     if (reason && !canPress()) {
       el.btn.setAttribute('aria-disabled', 'true');
       el.btn.dataset.reason = reason;
@@ -318,42 +406,50 @@ export function mount(root, ctx) {
       el.btn.removeAttribute('title');
     }
 
-    // Last announcement
+    // One groove per round played. A round that ends on screen draws its groove in.
+    const played = s.phase === 'result' || s.phase === 'over' ? s.round : s.round - 1;
+    if (ui.grooves !== played) {
+      const drawIn = ui.grooves !== null && played === ui.grooves + 1;
+      ui.grooves = played;
+      const rings = [];
+      for (let k = 1; k <= played; k++) {
+        const r = GROOVE_R + (k - 1) * GROOVE_STEP;
+        const cls = k === played ? `last${drawIn ? ' new' : ''}` : '';
+        rings.push(
+          `<circle class="${cls}" cx="${C}" cy="${C}" r="${r}" transform="rotate(-90 ${C} ${C})" style="--len:${(2 * Math.PI * r).toFixed(1)}"/>`,
+        );
+      }
+      el.grooves.innerHTML = rings.join('');
+    }
+
+    // The last round, beside the button (the result itself is the centre of the screen).
     const a = s.announcement;
-    let ann = '';
-    if (!a) ann = h`<span class="muted">None yet</span>`.s;
-    else if (a.winnerId) {
-      const who = a.winnerId === ctx.you ? h`You` : h`${ctx.name(a.winnerId)}`;
-      ann = h`<span class="ho-ann-round">Round ${a.round}</span><span class="ho-ann-who">${who}</span><span class="ho-ann-time num">${tenths(a.time)} s</span>`.s;
-    } else {
-      ann = h`<span class="ho-ann-round">Round ${a.round}</span><span class="ho-ann-who">No winner</span>`.s;
+    let last = '';
+    if (a && s.phase !== 'result') {
+      const who = a.winnerId ? (a.winnerId === ctx.you ? 'You' : ctx.name(a.winnerId)) : 'No winner';
+      last = h`<span class="label">Round ${a.round}</span>
+        <span class="ho-last-who">${who}</span>
+        ${a.winnerId ? h`<span class="ho-last-time num">${tenths(a.time)}<small>s</small></span>` : ''}`.s;
     }
-    set('ann', el.ann, 'html', ann);
-    el.ann.parentElement.classList.toggle('fresh', s.phase === 'result');
+    set('last', el.last, 'html', last);
 
-    // Rounds: done, now, to come
-    const pips = [];
-    for (let i = 1; i <= s.rounds; i++) {
-      const done = i < s.round || (i === s.round && s.phase === 'result');
-      pips.push(h`<i class="${done ? 'done' : i === s.round ? 'now' : ''}"></i>`.s);
-    }
-    set('rounds', el.rounds, 'html', h`<span class="ho-rounds-text num">Round ${s.round} of ${s.rounds}</span><span class="ho-pips" aria-hidden="true">${raw(pips.join(''))}</span>`.s);
-    el.rounds.setAttribute('aria-label', `Round ${s.round} of ${s.rounds}`);
-
-    // Tokens, in seat order
-    const top = Math.max(0, ...s.players.map((p) => p.tokens));
+    // Tokens, in seat order: tally marks and the count.
     const justWon = s.phase === 'result' && a && a.round === s.round ? a.winnerId : null;
+    const groups = Math.ceil(Math.max(0, ...s.players.map((p) => p.tokens)) / 5);
+    set('marks', el.ledger, 'data-marks', String(groups));
+    set('marksW', el.ledger, 'style', groups ? `--marks:${groups * 19 + 2}px` : '');
     set(
-      'players',
-      el.players,
+      'ledger',
+      el.ledger,
       'html',
       s.players
-        .map((p) => {
+        .map((p, i) => {
           const mine = p.id === ctx.you;
-          return h`<li class="${mine ? 'me' : ''} ${p.id === justWon ? 'won' : ''} ${top > 0 && p.tokens === top ? 'lead' : ''}">
-            <span class="ho-pname">${p.name}${mine ? h` <span class="muted">(you)</span>` : ''}</span>
-            ${p.id === justWon ? h`<span class="ho-plus num">+1</span>` : ''}
-            <span class="ho-tok num" title="${tokensText(p.tokens)}"><i aria-hidden="true"></i>${p.tokens}</span>
+          return h`<li class="${mine ? 'me' : ''}">
+            <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
+            <span class="who-name">${p.name}${mine ? h`<span class="sr-only"> (you)</span>` : ''}</span>
+            <span class="ho-marks">${raw(tally(p.tokens, p.id === justWon))}</span>
+            <span class="score" title="${tokensText(p.tokens)}">${p.tokens}</span>
           </li>`.s;
         })
         .join(''),
@@ -369,6 +465,7 @@ export function mount(root, ctx) {
         ui.round = game.round;
         ui.local = null;
         ui.sources.clear();
+        ui.held = null;
       }
       ui.s = game;
       // The server has you holding but nothing here is down (another tab, a lost event): let go.
@@ -381,6 +478,7 @@ export function mount(root, ctx) {
     },
     unmount() {
       cancelAnimationFrame(ui.raf);
+      clearTimeout(ui.stopTimer);
       if (ui.shown.dim) ctx.dimChrome?.(false);
       el.btn.removeEventListener('pointerdown', onPointerDown);
       el.btn.removeEventListener('pointerup', onPointerUp);

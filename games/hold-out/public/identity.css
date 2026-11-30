@@ -1,19 +1,33 @@
 /* Hold Out identity: "The Vault Clock". An empty room with one clock and one button. No house
- * tint: strictly white on black, so red is the only colour ever seen. Glass and light; the ring;
- * an extra-large, thin, tabular face for the round clock. Its identity is emptiness. */
+ * tint: strictly white on black, so red is the only colour ever seen. Glass and light: the clock's
+ * digits are projected light with no panel or border; the ring around the button fills while you
+ * hold, and one concentric groove is cut for every round played; tokens are white tally marks. An
+ * extra-large, thin, tabular face for the round clock. Its identity is emptiness. */
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@200;300&display=swap');
 
 [data-game='hold-out'] {
   --house-tint: var(--white);
+  --table-bg: var(--black);
+  /* material: glass and light. A piece is black glass with a hairline edge; what's on it is light. */
+  --piece-face: var(--black);
+  --piece-edge: var(--grey-600);
+  --piece-ink: var(--white);
+  --ho-light: var(--white); /* the clock when it's yours, the hold ring, the tally marks */
+  --ho-bloom: color-mix(in srgb, var(--white) 22%, transparent); /* light spilling round the projected digits */
+  --ho-groove: var(--grey-600); /* a round played */
+  --ho-groove-last: var(--grey-400); /* the latest round */
+  --ho-track: var(--grey-800); /* the empty ring */
+  /* the display face: the round clock only */
   --display-font: 'IBM Plex Mono', ui-monospace, monospace;
   --display-weight: 200;
   --display-case: uppercase;
   --display-tracking: 0.18em;
-  --motif-url: none;
-  --motif-height: 0px;
+  /* motif: the ring. Under the title, one thin ring for each of the 19 rounds */
+  --motif-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='12' fill='none' stroke='black' stroke-width='1'%3E%3Ccircle cx='6' cy='6' r='5'/%3E%3Ccircle cx='28' cy='6' r='5'/%3E%3Ccircle cx='50' cy='6' r='5'/%3E%3Ccircle cx='72' cy='6' r='5'/%3E%3Ccircle cx='94' cy='6' r='5'/%3E%3Ccircle cx='116' cy='6' r='5'/%3E%3Ccircle cx='138' cy='6' r='5'/%3E%3Ccircle cx='160' cy='6' r='5'/%3E%3Ccircle cx='182' cy='6' r='5'/%3E%3Ccircle cx='204' cy='6' r='5'/%3E%3Ccircle cx='226' cy='6' r='5'/%3E%3Ccircle cx='248' cy='6' r='5'/%3E%3Ccircle cx='270' cy='6' r='5'/%3E%3Ccircle cx='292' cy='6' r='5'/%3E%3Ccircle cx='314' cy='6' r='5'/%3E%3Ccircle cx='336' cy='6' r='5'/%3E%3Ccircle cx='358' cy='6' r='5'/%3E%3Ccircle cx='380' cy='6' r='5'/%3E%3Ccircle cx='402' cy='6' r='5'/%3E%3C/svg%3E");
+  --motif-size: 420px 12px;
+  --motif-height: 12px;
   --cover-bg: var(--black);
   --cover-pool: var(--black);
-  --table-bg: var(--black);
 }
 
 /* cover: a thin white ring on black, a small red dot at twelve o'clock, the clock at zero */
@@ -49,4 +63,5 @@
   font: 200 30px/1 var(--display-font);
   letter-spacing: 0.04em;
   color: var(--white);
+  text-shadow: 0 0 10px var(--ho-bloom);
 }

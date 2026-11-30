@@ -1,214 +1,197 @@
-/* Hold Out play screen. Every colour comes from the site tokens (hub/static/theme.css, ui.css) and
- * the game's identity (identity.css): no colour of its own. Flat fills only: the button's depth is
- * a hard, unblurred base under it, and holding pushes it down into its well. */
+/* Hold Out play screen: an empty room with one clock and one button. Strictly white on black; red
+ * is the only colour, and only where something is at stake (the button you can press, the button
+ * you are holding). Colours come from the site theme and the game's identity (identity.css).
+ *
+ * A fixed board that fills the table under the status bar, with no scrolling: the round clock
+ * across the top, the button low and centred inside its rings, the last round to its left and the
+ * tokens to its right. */
 
+/* The board measures its own width, so the button gives way when the page narrows (the rules drawer
+ * docked beside it) and the side columns keep room for full names. */
 .g-hold-out {
-  --ho-lit: var(--amber); /* the primary action fill */
-  --ho-on-lit: var(--on-amber);
-  --ho-lit-held: color-mix(in srgb, var(--amber) 78%, var(--ink));
-  --ho-lit-base: color-mix(in srgb, var(--amber) 42%, var(--ink));
-  --ho-lit-hover: color-mix(in srgb, var(--amber) 86%, var(--text));
-  --ho-call: color-mix(in srgb, var(--amber) 45%, transparent);
-  --ho-call-gone: color-mix(in srgb, var(--amber) 0%, transparent);
-  --ho-won: var(--text);
-  --ho-on-won: var(--ink);
-  --ho-won-base: var(--muted);
-  --ho-idle: var(--raised-2);
-  --ho-idle-base: var(--line);
-  --ho-token: var(--gold, var(--amber));
-  --ho-clock-font: var(--display-font, var(--head));
-  --ho-clock-weight: var(--display-weight, 700);
+  container-type: inline-size;
 }
-
 .g-hold-out .ho {
+  /* the table's height under the status bar (the table pads 20px above and 24px below, plus its rule) */
+  --H: calc(100dvh - var(--hud-h, 0px) - 45px);
+  --clock: clamp(96px, calc(var(--H) * 0.235), 196px); /* the round clock's size */
+  --clock-row: calc(var(--clock) * 0.9 + 40px);
+  --side-min: 250px; /* the last round on the left, the tokens on the right */
+  /* the button and its rings: as tall as the height allows, as wide as the side columns allow */
+  --S: clamp(
+    240px,
+    min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - 2 * var(--side-min) - 56px)),
+    480px
+  );
+  height: var(--H);
+  min-height: calc(var(--clock-row) + var(--S) + 16px);
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
-  gap: 32px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) var(--S) minmax(0, 1fr);
+  /* the lower row is the button's height, or the token list's when that is taller (8 players beside a
+   * small button) */
+  grid-template-rows: var(--clock-row) minmax(var(--S), auto);
+  grid-template-areas:
+    'clock clock clock'
+    'last pad side';
+  column-gap: 28px;
+  row-gap: 16px;
+  align-content: space-between;
 }
 
-/* ---- the stage: phase, the big number, the button ----------------------------------------- */
+/* ---- the round clock: projected light, no panel, no border ---------------------------------- */
 
-.g-hold-out .ho-stage {
+.g-hold-out .ho-clock {
+  grid-area: clock;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0 24px;
-  min-height: 580px;
+  justify-content: flex-end;
+  gap: 10px;
 }
-.g-hold-out .ho-head {
-  align-self: stretch;
+.g-hold-out .ho-big {
+  font-family: var(--display-font);
+  font-weight: var(--display-weight);
+  font-size: var(--clock);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--grey-300); /* unlit: the clock waits at zero */
+}
+.g-hold-out .ho-big[data-tone='count'],
+.g-hold-out .ho-big[data-tone='watch'] {
+  color: var(--grey-200);
+}
+/* Lit: the clock is running on your hold, or it has stopped on a result. */
+.g-hold-out .ho-big[data-tone='lit'] {
+  color: var(--ho-light);
+  text-shadow: 0 0 calc(var(--clock) * 0.09) var(--ho-bloom);
+}
+/* The point takes half a cell, so the digits read as one time ("4.2"), still tabular. */
+.g-hold-out .ho-pt {
+  margin: 0 -0.15em;
+}
+/* "No winner" stands where the time would: words, so the site's heading face, not the numeral face. */
+.g-hold-out .ho-big[data-kind='words'] {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: calc(var(--clock) * 0.42);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.g-hold-out .ho-sub {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-}
-.g-hold-out .ho-phase {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 14px;
-  border-radius: var(--r-chip, 999px);
-  border: 1px solid var(--line);
-  font: 600 14px/1 var(--head);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.g-hold-out .ho-phase[data-phase='ready'] {
-  color: var(--text);
-  border-color: var(--text);
-}
-.g-hold-out .ho-phase[data-phase='countdown'] {
-  color: var(--text);
-  border-color: var(--amber);
-}
-.g-hold-out .ho-phase[data-phase='auction'] {
-  color: var(--on-amber);
-  background: var(--amber);
-  border-color: var(--amber);
-}
-.g-hold-out .ho-phase[data-phase='result'] {
-  color: var(--ink);
-  background: var(--text);
-  border-color: var(--text);
-}
-
-.g-hold-out .ho-readout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 12px;
+  min-height: 26px;
   max-width: 100%;
 }
-.g-hold-out .ho-big {
-  font-family: var(--ho-clock-font);
-  font-weight: var(--ho-clock-weight);
-  font-size: 120px;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-}
-.g-hold-out .ho-big[data-kind='words'] {
-  font-size: 64px;
-  letter-spacing: 0;
+.g-hold-out .ho-sub-text {
+  font: 600 12px/1.3 var(--font-body);
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-}
-.g-hold-out .ho-sub {
-  font: 600 15px/1.2 var(--head);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  min-height: 18px;
-  max-width: 100%;
+  color: var(--grey-300);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-/* The result: the winner's name under the winning time. */
-.g-hold-out .ho-stage:has(.ho-pad[data-phase='result']) .ho-sub {
-  font-size: 22px;
-  min-height: 27px;
-  color: var(--text);
+.g-hold-out .ho-sub-text:empty,
+.g-hold-out .ho-sub-text:empty + .hint {
+  display: none;
+}
+/* The result: the winner under the winning time. */
+.g-hold-out .ho[data-phase='result'] .ho-sub-text {
+  font: 600 24px/1.05 var(--font-display);
+  letter-spacing: 0.14em;
+  color: var(--white);
 }
 
-/* The button sits in a round well, inside a ring that shows the time. */
+/* ---- the button, its hold ring and the grooves of rounds played ------------------------------ */
+
 .g-hold-out .ho-pad {
+  grid-area: pad;
+  align-self: center;
   position: relative;
-  width: 340px;
-  height: 340px;
-  display: grid;
-  place-items: center;
-  margin-top: 18px;
+  width: var(--S);
+  height: var(--S);
 }
 .g-hold-out .ho-ring {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: rotate(-90deg);
+  overflow: visible;
   pointer-events: none;
+}
+.g-hold-out .ho-grooves circle {
+  fill: none;
+  stroke: var(--ho-groove);
+  stroke-width: 1;
+}
+.g-hold-out .ho-grooves circle.last {
+  stroke: var(--ho-groove-last);
+}
+/* A round that ends on screen cuts its groove, from twelve o'clock, once the result has been seen. */
+.g-hold-out .ho[data-beat=''] .ho-grooves circle.new {
+  animation: ho-cut var(--t-slow) var(--ease) backwards;
+}
+@keyframes ho-cut {
+  from {
+    stroke-dasharray: var(--len) calc(var(--len) * 2);
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dasharray: var(--len) calc(var(--len) * 2);
+    stroke-dashoffset: 0;
+  }
 }
 .g-hold-out .ho-track,
 .g-hold-out .ho-arc {
   fill: none;
-  stroke-width: 4;
 }
 .g-hold-out .ho-track {
-  stroke: var(--line);
+  stroke: var(--ho-track);
+  stroke-width: 1.5;
 }
 .g-hold-out .ho-arc {
-  stroke: var(--muted);
-  stroke-linecap: round;
+  stroke: var(--ho-light);
+  stroke-width: 2;
 }
-.g-hold-out .ho-pad[data-phase='ready'] .ho-arc {
-  stroke: var(--text);
+/* Holding: the ring is live. Let go: what you held stays, unlit. */
+.g-hold-out .ho[data-state='holding'] .ho-track {
+  stroke: var(--grey-500);
 }
-.g-hold-out .ho-pad[data-phase='countdown'] .ho-arc,
-.g-hold-out .ho-pad[data-state='holding'] .ho-arc {
-  stroke: var(--amber);
+.g-hold-out .ho[data-state='released'] .ho-arc,
+.g-hold-out .ho[data-state='out'] .ho-arc {
+  stroke: var(--grey-300);
 }
-.g-hold-out .ho-pad[data-phase='result'] .ho-arc {
-  stroke: var(--line);
+/* A minute held: the ring has gone all the way round once, and the sweep starts its second turn. */
+.g-hold-out .ho[data-lapped='true'] .ho-track {
+  stroke: var(--grey-300);
 }
-.g-hold-out .ho-pad[data-state='won'] .ho-arc {
-  stroke: var(--ho-won);
-}
-
-.g-hold-out .ho-well {
-  width: 270px;
-  height: 270px;
-  border-radius: 50%;
-  background: var(--ink);
-  border: 2px solid var(--line);
-  display: grid;
-  place-items: center;
-  transition: border-color 0.12s;
-}
-.g-hold-out .ho-pad[data-state='holding'] .ho-well {
-  border-color: var(--amber);
-}
-.g-hold-out .ho-pad[data-state='won'] .ho-well {
-  border-color: var(--ho-won);
-}
-.g-hold-out .ho-pad[data-state='ready'] .ho-well {
-  animation: ho-call 1.6s ease-out infinite;
-}
-@keyframes ho-call {
-  0% {
-    box-shadow: 0 0 0 0 var(--ho-call);
-  }
-  100% {
-    box-shadow: 0 0 0 22px var(--ho-call-gone);
-  }
+.g-hold-out .ho[data-lapped='true']:is([data-state='released'], [data-state='out']) .ho-track {
+  stroke: var(--grey-500);
 }
 
 .g-hold-out .ho-btn {
   appearance: none;
-  width: 224px;
-  height: 224px;
-  margin-top: -14px; /* the base below it stays inside the well */
-  border-radius: 50%;
-  border: 0;
+  position: absolute;
+  inset: 20.833%; /* a radius of 140 in the ring's 480 */
+  display: grid;
+  place-items: center;
   padding: 0;
-  background: var(--ho-idle);
-  color: var(--muted);
-  font: 600 30px/1.1 var(--head);
-  letter-spacing: 0.08em;
+  border-radius: 50%;
+  border: 1px solid var(--grey-600);
+  background: var(--black);
+  color: var(--grey-300);
+  font: 600 calc(var(--S) * 0.058) / 1 var(--font-display);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 14px 0 var(--ho-idle-base);
-  transform: translateY(0);
-  transition:
-    transform 0.05s ease-out,
-    box-shadow 0.05s ease-out,
-    background-color 0.12s;
+  transition: transform var(--t-fast) var(--ease); /* the light itself cuts: no fades between states */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -216,248 +199,184 @@
   -webkit-tap-highlight-color: transparent;
 }
 .g-hold-out .ho-btn:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 24px;
+  outline-offset: 8px;
 }
 .g-hold-out .ho-btn[aria-disabled='true'] {
   cursor: default;
 }
 .g-hold-out .ho-btn-label {
   display: block;
-  padding: 0 18px;
+  padding: 0 10%;
+  white-space: nowrap;
   pointer-events: none;
 }
-
-/* Ready: lit and raised. */
-.g-hold-out .ho-pad[data-state='ready'] .ho-btn {
-  background: var(--ho-lit);
-  color: var(--ho-on-lit);
-  box-shadow: 0 14px 0 var(--ho-lit-base);
+/* Ready: lit red, at stake. */
+.g-hold-out .ho[data-state='ready'] .ho-btn {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-red);
 }
 @media (hover: hover) {
-  .g-hold-out .ho-pad[data-state='ready'] .ho-btn:hover {
-    background: var(--ho-lit-hover);
+  .g-hold-out .ho[data-state='ready'] .ho-btn:hover {
+    background: var(--red-hover);
+    border-color: var(--red-hover);
   }
 }
-/* Holding: pushed down onto its base. */
-.g-hold-out .ho-pad[data-state='holding'] .ho-btn {
-  background: var(--ho-lit-held);
-  color: var(--ho-on-lit);
-  box-shadow: 0 2px 0 var(--ho-lit-base);
-  transform: translateY(12px);
+/* Holding: pressed into the glass; a hairline of light inside the rim. */
+.g-hold-out .ho[data-state='holding'] .ho-btn {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-red);
+  transform: scale(0.97);
+  box-shadow:
+    inset 0 0 0 9px var(--red),
+    inset 0 0 0 10px color-mix(in srgb, var(--on-red) 45%, transparent);
 }
-/* Won: still down, lit white. */
-.g-hold-out .ho-pad[data-state='won'] .ho-btn {
-  background: var(--ho-won);
-  color: var(--ho-on-won);
-  box-shadow: 0 2px 0 var(--ho-won-base);
-  transform: translateY(12px);
-}
-/* Released: back up, unlit. */
-.g-hold-out .ho-pad[data-state='released'] .ho-btn {
-  background: var(--ho-idle);
-  color: var(--muted);
-  box-shadow: 0 14px 0 var(--ho-idle-base);
+/* Won: the light is on you. */
+.g-hold-out .ho[data-state='won'] .ho-btn {
+  background: var(--ho-light);
+  border-color: var(--ho-light);
+  color: var(--black);
+  transform: scale(0.97);
 }
 /* Sitting out: an empty outline. */
-.g-hold-out .ho-pad[data-state='out'] .ho-btn {
-  background: transparent;
-  color: var(--muted);
-  box-shadow: none;
-  border: 2px dashed var(--line);
-  margin-top: 0;
-}
-.g-hold-out .ho-pad[data-state='wait'] .ho-btn {
-  cursor: default;
+.g-hold-out .ho[data-state='out'] .ho-btn {
+  border-color: var(--grey-700);
 }
 
-/* ---- the side: last announcement, tokens -------------------------------------------------- */
+/* ---- the last round and the tokens ------------------------------------------------------------ */
 
-.g-hold-out .ho-side {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.g-hold-out .ho-side .panel {
-  padding: 16px 18px;
-}
-.g-hold-out .ho-ann {
-  transition: border-color 0.2s;
-}
-.g-hold-out .ho-ann.fresh {
-  border-color: var(--text);
-}
-.g-hold-out .ho-ann-text {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  min-height: 32px;
-}
-.g-hold-out .ho-ann-round {
-  font: 600 13px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.g-hold-out .ho-ann-who {
-  font: 600 26px/1.15 var(--head);
-  overflow-wrap: anywhere;
-  color: var(--text);
-}
-.g-hold-out .ho-ann-time {
-  font-family: var(--mono, var(--ho-clock-font));
-  font-size: 24px;
-  line-height: 1.15;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.g-hold-out .ho-rounds {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.g-hold-out .ho-rounds-text {
-  font: 600 13px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-.g-hold-out .ho-pips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.g-hold-out .ho-pips i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-}
-.g-hold-out .ho-pips i.done {
-  background: var(--muted);
-  border-color: var(--muted);
-}
-.g-hold-out .ho-pips i.now {
-  border-color: var(--amber);
-  background: var(--amber);
-}
-
-.g-hold-out .ho-players {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.g-hold-out .ho-players li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  border-bottom: 1px solid var(--line);
-}
-.g-hold-out .ho-players li:last-child {
-  border-bottom: 0;
-}
-.g-hold-out .ho-pname {
-  flex: 1;
+.g-hold-out .ho-last {
+  grid-area: last;
+  align-self: center;
+  justify-self: end;
   min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
+}
+.g-hold-out .ho-last-who {
+  max-width: 100%;
+  font: 500 18px/1.2 var(--font-body);
+  color: var(--grey-100);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.g-hold-out .ho-players li.me .ho-pname {
-  font-weight: 600;
+.g-hold-out .ho-last-time {
+  font: 400 32px/1 var(--font-mono);
+  color: var(--white);
 }
-.g-hold-out .ho-plus {
-  font: 600 14px/1 var(--mono);
-  color: var(--text);
-  padding: 4px 8px;
-  border-radius: var(--r-chip, 999px);
-  border: 1px solid var(--text);
-}
-.g-hold-out .ho-tok {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono, var(--head));
-  font-size: 22px;
-  line-height: 1;
-  font-weight: 600;
-  min-width: 52px;
-  justify-content: flex-end;
-  color: var(--text);
-}
-/* A token: a coin with a rim. */
-.g-hold-out .ho-tok i {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--raised-2);
-  border: 2px solid var(--line);
-}
-.g-hold-out .ho-players li.lead .ho-tok i {
-  background: var(--ho-token);
-  border-color: color-mix(in srgb, var(--ho-token) 55%, var(--ink));
-}
-.g-hold-out .ho-players li.won {
-  animation: ho-won 0.8s ease-out;
-}
-@keyframes ho-won {
-  0% {
-    background-color: var(--raised-2);
-  }
-  100% {
-    background-color: transparent;
-  }
+.g-hold-out .ho-last-time small {
+  margin-left: 6px;
+  font-size: 15px;
+  color: var(--grey-300);
 }
 
-/* ---- narrower screens ----------------------------------------------------------------------- */
+.g-hold-out .ho-side {
+  grid-area: side;
+  align-self: center;
+  min-width: 0;
+}
+.g-hold-out .ho-side-head {
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--grey-600);
+}
+.g-hold-out .ho-ledger > li {
+  gap: 10px;
+  min-height: 40px;
+}
+.g-hold-out .ho-ledger .who-name {
+  font-size: 15px;
+  color: var(--grey-100);
+}
+.g-hold-out .ho-ledger li.me .who-name {
+  color: var(--white);
+  font-weight: 600;
+}
+/* The tally column is as wide as the longest tally (19px per group of five), the same on every row. */
+.g-hold-out .ho-marks {
+  flex: none;
+  width: var(--marks, 0px);
+  margin-left: 4px;
+  display: flex;
+  align-items: center;
+}
+.g-hold-out .ho-ledger[data-marks='0'] .ho-marks {
+  display: none;
+}
+/* Tokens: plain white tally marks in fives. */
+.g-hold-out .ho-tally line {
+  stroke: var(--ho-light);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.g-hold-out .ho[data-beat=''] .ho-tally line.new {
+  animation: ho-cut var(--t-slow) var(--ease) backwards;
+}
+.g-hold-out .ho-ledger .score {
+  min-width: 2ch;
+}
+
+/* ---- the auction: everything but the clock and the button steps back to near-black ----------- */
+
+.g-hold-out .ho-sub .hint,
+.g-hold-out .ho-grooves,
+.g-hold-out .ho-last,
+.g-hold-out .ho-side {
+  transition: opacity var(--t-slow) var(--ease);
+}
+.g-hold-out .ho[data-phase='auction'] .ho-sub .hint,
+.g-hold-out .ho[data-phase='auction'] .ho-grooves,
+.g-hold-out .ho[data-phase='auction'] .ho-last,
+.g-hold-out .ho[data-phase='auction'] .ho-side {
+  opacity: 0.1;
+}
+.g-hold-out .ho[data-phase='auction'] .ho-sub .hint:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+/* ---- the beat: a hard cut to the clock alone, then the rest fades back ----------------------- */
+
+.g-hold-out .ho-sub,
+.g-hold-out .ho-pad {
+  transition: opacity var(--t-slow) var(--ease);
+}
+.g-hold-out .ho[data-beat='stop'] :is(.ho-sub, .ho-pad, .ho-last, .ho-side),
+.g-hold-out .ho[data-beat='cut'] :is(.ho-sub, .ho-pad, .ho-last, .ho-side),
+.g-hold-out .ho[data-beat='name'] :is(.ho-pad, .ho-last, .ho-side) {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
+/* ---- narrow screens: one column, scrolling allowed -------------------------------------------- */
 
 @media (max-width: 860px) {
   .g-hold-out .ho {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .g-hold-out .ho-stage {
+    --clock: 84px;
+    --S: min(330px, calc(100vw - 32px));
+    height: auto;
     min-height: 0;
-    padding: 0 0 8px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'clock'
+      'pad'
+      'last'
+      'side';
+    justify-items: center;
+    row-gap: 20px;
   }
-  .g-hold-out .ho-big {
-    font-size: 84px;
-    min-height: 88px;
+  .g-hold-out .ho-last,
+  .g-hold-out .ho-side {
+    justify-self: stretch;
   }
-  .g-hold-out .ho-big[data-kind='words'] {
-    font-size: 44px;
-  }
-  .g-hold-out .ho-pad {
-    width: 284px;
-    height: 284px;
-    margin-top: 8px;
-  }
-  .g-hold-out .ho-well {
-    width: 226px;
-    height: 226px;
-  }
-  .g-hold-out .ho-btn {
-    width: 186px;
-    height: 186px;
-    font-size: 26px;
-  }
-}
-@media (max-width: 340px) {
-  .g-hold-out .ho-pad {
-    width: 250px;
-    height: 250px;
-  }
-  .g-hold-out .ho-well {
-    width: 204px;
-    height: 204px;
-  }
-  .g-hold-out .ho-btn {
-    width: 168px;
-    height: 168px;
+  .g-hold-out .ho-last {
+    align-items: center;
+    text-align: center;
   }
 }
