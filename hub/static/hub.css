@@ -1045,6 +1045,24 @@
 body.in-match .site-head {
   display: none;
 }
+/* A game asked for full focus (ctx.dimChrome): the chrome steps back to near-black but stays
+   readable on hover or focus, and "Your turn" keeps its bar. */
+.hud-slot,
+.site-foot {
+  transition: opacity var(--t-slow) var(--ease);
+}
+body.chrome-dim .hud-slot,
+body.chrome-dim .site-foot {
+  opacity: 0.22;
+}
+body.chrome-dim .hud:hover .hud-slot,
+body.chrome-dim .hud:focus-within .hud-slot {
+  opacity: 1;
+}
+body.chrome-dim .hud {
+  background: var(--black);
+  border-bottom-color: var(--grey-800);
+}
 body.in-match {
   background: var(--black);
 }

@@ -7,7 +7,7 @@
 //   export function mount(root, ctx) { ...; return { update(game, room), unmount() } }
 //
 // ctx: { you, act(action) -> Promise<{ok, error}>, now(), name(id), seat(id), hint(tab, section,
-//        label), openRules(tab, section), toast(msg), h, raw, esc, fmtClock }
+//        label), openRules(tab, section), dimChrome(on), toast(msg), h, raw, esc, fmtClock }
 
 import { gameById, playersLabel, TYPES } from './registry.js';
 import { h, raw, esc, fmtClock, toast, store } from './dom.js';
@@ -481,6 +481,7 @@ export function mountRoom(main, code, { go }) {
 
   function unmountGame() {
     if (!ui.game) return;
+    document.body.classList.remove('chrome-dim');
     try {
       ui.game.view?.unmount?.();
     } catch (e) {
@@ -505,6 +506,8 @@ export function mountRoom(main, code, { go }) {
       hint: (tab, section, label) =>
         h`<button type="button" class="hint" data-rules="${section ? `${tab}/${section}` : tab}" aria-label="Rules: ${label || tab}" title="Rules: ${label || tab}">?</button>`,
       openRules: (tab, section) => rules(tab ? { tab, section: section || null } : null),
+      // Dim everything outside the table (status bar, footer) while the game needs full focus.
+      dimChrome: (on) => document.body.classList.toggle('chrome-dim', !!on),
       toast,
       h,
       raw,

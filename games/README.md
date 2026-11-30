@@ -83,6 +83,7 @@ connected, away }]`, `room.you`, `room.hostId`) on every change. `ctx`:
 | `ctx.name(id)` / `ctx.seat(id)` | a seat's name / `{ id, name, connected, away }` |
 | `ctx.hint(tab, section, label)` | markup for a small **?** button that opens the rulebook at that tab/section |
 | `ctx.openRules(tab, section)` | open the rulebook drawer |
+| `ctx.dimChrome(on)` | dim the status bar and footer to near-black while the game needs full focus (e.g. an auction) |
 | `ctx.toast(msg)` | brief message |
 | `ctx.h`, `ctx.raw`, `ctx.esc`, `ctx.fmtClock` | escaping template helpers (see `hub/static/dom.js`) |
 
