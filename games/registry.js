@@ -49,9 +49,9 @@ export const TYPES = {
 export const GAMES = [
   {
     id: 'heavy-13',
-    title: 'Heavy 13',
+    title: 'Overload',
     season: 3,
-    credit: "A fan version of a game from The Devil's Plan, Season 3.",
+    credit: "A fan version of Heavy 13, a game from The Devil's Plan, Season 3.",
     description: 'Add weights to three scales. Whoever pushes a scale to 13 loses points.',
     minPlayers: 2,
     maxPlayers: 12,
@@ -62,9 +62,9 @@ export const GAMES = [
   },
   {
     id: 'secret-code',
-    title: 'Secret Code',
+    title: 'Hidden Code',
     season: 3,
-    credit: "A fan version of a game from The Devil's Plan, Season 3.",
+    credit: "A fan version of Secret Code, a game from The Devil's Plan, Season 3.",
     description: 'Find the 4 cards that match every rule. First correct guess wins.',
     minPlayers: 1,
     maxPlayers: 8,

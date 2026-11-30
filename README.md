@@ -5,16 +5,16 @@ competes for themselves. One Node process serves everything, on one free Render 
 
 | Game | Players | Type |
 |---|---|---|
-| Heavy 13 (Season 3) | 2–12 | Strategy |
-| Secret Code (Season 3) | 1–8 | Deduction |
+| Overload (Season 3) | 2–12 | Strategy |
+| Hidden Code (Season 3) | 1–8 | Deduction |
 | Twenty or One | 2–8 | Betting |
 | Called Shot | 2–8 | Betting |
 | Hold Out | 3–8 | Bidding |
 | Lowest Alone | 3–8 | Bidding |
 
-Unofficial fan project. Not affiliated with Netflix. Heavy 13 and Secret Code are fan versions of
-games from *The Devil's Plan*, Season 3; their pages credit the show and link to it. The other
-four games are originals.
+Unofficial fan project. Not affiliated with Netflix. Overload and Hidden Code are fan versions of
+Heavy 13 and Secret Code, games from *The Devil's Plan*, Season 3; their pages credit the show and
+link to it. The other four games are originals.
 
 ## How it plays
 
@@ -69,12 +69,12 @@ straight to that room, and the retired section pages go home.
 | Variable | Default | What |
 |---|---|---|
 | `PORT` | 3000 | Port to listen on (Render sets this) |
-| `CHOOSE_SECONDS` | 150 | Heavy 13: time to lock in a token and card |
-| `REVEAL_SECONDS` | 10 | Heavy 13: everything face-up before study time |
-| `STUDY_SECONDS` | 90 | Heavy 13: study time before turns |
-| `HURRY_FLOOR_SECONDS` | 15 | Heavy 13: time players who didn't Hurry always keep |
-| `TURN_SECONDS` | 30 | Heavy 13: a turn when you can still pass |
-| `NO_PASS_TURN_SECONDS` | 5 | Heavy 13: a turn once your pass is used up |
+| `CHOOSE_SECONDS` | 150 | Overload: time to lock in a token and card |
+| `REVEAL_SECONDS` | 10 | Overload: everything face-up before study time |
+| `STUDY_SECONDS` | 90 | Overload: study time before turns |
+| `HURRY_FLOOR_SECONDS` | 15 | Overload: time players who didn't Hurry always keep |
+| `TURN_SECONDS` | 30 | Overload: a turn when you can still pass |
+| `NO_PASS_TURN_SECONDS` | 5 | Overload: a turn once your pass is used up |
 | `ONLY_GAMES` | all | Development: load only these games (comma-separated ids) |
 
 ## Theme
@@ -116,22 +116,22 @@ sets only variables plus its cover drawing:
 | `--table-art` (+ size, position, repeat) | framing drawn on its table: rulers, corner brackets, chalk smudges |
 
 Every identity choice comes from the game's own pieces and rules, and shows up as something you
-can see, not as a label: Heavy 13's tables are measured like a balance, Secret Code shows the real
+can see, not as a label: Overload's tables are measured like a balance, Hidden Code shows the real
 cards you picked, Called Shot frames the table like a scope. Plaques, intros and waiting rooms set
 each game's title in its own face and house tint.
 
 The status bar, buttons, inputs, ledger, timers, rulebook drawer and results table never change
-by game. Colours that are game data (Secret Code's five card colours, Heavy 13's three scales,
+by game. Colours that are game data (Hidden Code's five card colours, Overload's three scales,
 Twenty or One's suit metals) are defined in the game's identity file and never recoloured.
 
-| Game | Room | House tint | Material | Motif | Display face |
+| Game | Drawn from | House tint | Material | Motif | Display face |
 |---|---|---|---|---|---|
-| Heavy 13 | The Assay Office | aged brass | brass and blackened iron | ruler ticks | Zilla Slab |
-| Secret Code | The Cipher Room | manila | paper and ink | redaction bars | Courier Prime |
-| Twenty or One | The Slate | chalk | slate and chalk, metal suit inlays | chalk ruling | Cabin Sketch |
-| Called Shot | The Range | gunmetal | brushed steel | the reticle | Share Tech Mono |
-| Hold Out | The Vault Clock | none | glass and light | the ring | IBM Plex Mono Light |
-| Lowest Alone | The Two Slips | bone | card stock | the strike and the stamp | Anton |
+| Overload | weighing room | aged brass | brass and blackened iron | ruler ticks | Zilla Slab |
+| Hidden Code | index cards and typed clues | manila | paper and ink | redaction bars | Courier Prime |
+| Twenty or One | blackboard | chalk | slate and chalk, metal suit inlays | chalk ruling | Cabin Sketch |
+| Called Shot | a scope over the table | gunmetal | brushed steel | the reticle | Share Tech Mono |
+| Hold Out | one clock, one button | none | glass and light | the ring | IBM Plex Mono Light |
+| Lowest Alone | two ballot slips | bone | card stock | the strike and the stamp | Anton |
 
 ## How it fits together
 

@@ -12,7 +12,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Heavy 13 timers, in seconds. Leave unset for the defaults shown; set them in the
+      # Overload timers, in seconds. Leave unset for the defaults shown; set them in the
       # Render dashboard (Environment tab) to tweak without a code change.
       # - key: CHOOSE_SECONDS        # default 150
       # - key: REVEAL_SECONDS        # default 10

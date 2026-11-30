@@ -1,4 +1,4 @@
-// Secret Code play screen. State only: the 26 cards, the clues, your picks, the countdown, the
+// Hidden Code play screen. State only: the 26 cards, the clues, your picks, the countdown, the
 // players. All rule text lives in ../rules.js.
 
 const SHAPE_SVG = {

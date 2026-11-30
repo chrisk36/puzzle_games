@@ -1,4 +1,4 @@
-// Secret Code puzzle engine.
+// Hidden Code puzzle engine.
 //
 // Pure module: no I/O, no timers, no globals that change. Everything random takes an
 // injectable `rng` (a function returning a float in [0, 1)) so tests can be deterministic.

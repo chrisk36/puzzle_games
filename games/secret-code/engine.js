@@ -1,4 +1,4 @@
-// Secret Code engine: the room system's interface (games/README.md) around the game's own Room
+// Hidden Code engine: the room system's interface (games/README.md) around the game's own Room
 // (src/room.js), which is unchanged: same puzzle generator, one guess per round, a wrong guess
 // locks you out, the first guess starts the 45-second countdown, anyone can end the round, and
 // newcomers sit out the round in progress.

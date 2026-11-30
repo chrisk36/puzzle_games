@@ -1,6 +1,6 @@
-# Secret Code
+# Hidden Code
 
-A real-time multiplayer browser puzzle game. Everyone sees the same 26 cards (A–Z, numbered 1–26, each with a random color and shape) and the same 5–6 rules. Exactly one set of 4 cards satisfies every rule. The first player to submit it wins the round.
+A real-time multiplayer browser puzzle game, and a fan version of Secret Code from The Devil's Plan, Season 3. Everyone sees the same 26 cards (A–Z, numbered 1–26, each with a random color and shape) and the same 5–6 rules. Exactly one set of 4 cards satisfies every rule. The first player to submit it wins the round.
 
 - Rooms with 4-letter codes, up to 8 players (more people can watch). People can join between rounds.
 - One guess per player per round. A wrong guess locks you out until the next round, and refreshing the page doesn't undo that.
@@ -10,7 +10,7 @@ A real-time multiplayer browser puzzle game. Everyone sees the same 26 cards (A�
 
 ## Run it
 
-Secret Code runs inside the site's room system: create a room from `/games/secret-code`, share the
+Hidden Code runs inside the site's room system: create a room from `/games/secret-code`, share the
 4-letter code, start. See the [root README](../../README.md) to run, test and deploy.
 
 ## How it works

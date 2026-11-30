@@ -1,4 +1,4 @@
-// Secret Code through the room system's engine interface (engine.js around src/room.js).
+// Hidden Code through the room system's engine interface (engine.js around src/room.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch } from '../engine.js';

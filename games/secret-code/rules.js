@@ -1,4 +1,4 @@
-// Secret Code: every word of rule text, for the intro, the rulebook and the "?" hints.
+// Hidden Code: every word of rule text, for the intro, the rulebook and the "?" hints.
 // Taken from the game's code (src/room.js, src/puzzle.js), which it describes exactly.
 
 export default {
