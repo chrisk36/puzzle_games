@@ -195,7 +195,7 @@ export function mountRoom(main, code, { go }) {
 
   async function act(action) {
     const res = await emit('act', action);
-    if (!res.ok && res.error) toast(res.error);
+    if (!res.ok && res.error) toast(res.error, { kind: 'warn' });
     return res;
   }
 
@@ -262,14 +262,15 @@ export function mountRoom(main, code, { go }) {
     if (title !== ui.lastTitle) document.title = ui.lastTitle = title;
   }
 
-  function seatRow(seat, room) {
+  const seatNo = (i) => String(i + 1).padStart(2, '0');
+  function seatRow(seat, room, i) {
     const you = seat.id === room.you;
     return h`<li class="seat ${seat.connected ? '' : 'off'}">
-      <span class="seat-dot" aria-hidden="true"></span>
+      <span class="seatno num">${seatNo(i)}</span>
       <span class="seat-name">${seat.name}${you ? h` <span class="muted">(you)</span>` : ''}</span>
       ${seat.id === room.hostId ? h`<span class="badge host">Host</span>` : ''}
       ${!seat.connected ? h`<span class="badge">${seat.away ? 'Away' : 'Reconnecting'}</span>` : ''}
-      <span class="seat-ready ${seat.ready ? 'on' : ''}">${seat.ready ? 'Ready' : 'Not ready'}</span>
+      <span class="seat-ready ${seat.ready ? 'on' : ''}">${seat.ready ? h`<span class="dot" aria-hidden="true"></span>Ready` : 'Not ready'}</span>
     </li>`;
   }
 
@@ -326,7 +327,7 @@ export function mountRoom(main, code, { go }) {
         </section>
         <section class="panel players-panel" aria-labelledby="players-h">
           <h2 id="players-h">Players <span class="num">${n}/${room.max}</span></h2>
-          <ul class="seats">${room.seats.map((x) => seatRow(x, room))}${Array.from({ length: empty }, () => h`<li class="seat empty"><span class="seat-dot" aria-hidden="true"></span><span class="seat-name">Open seat</span></li>`)}</ul>
+          <ul class="seats">${room.seats.map((x, i) => seatRow(x, room, i))}${Array.from({ length: empty }, (_, k) => h`<li class="seat empty"><span class="seatno num">${seatNo(n + k)}</span><span class="seat-name">Open seat</span></li>`)}</ul>
           ${room.watchers ? h`<p class="muted small">${room.watchers} watching</p>` : ''}
         </section>
       </div>
@@ -402,10 +403,10 @@ export function mountRoom(main, code, { go }) {
   function turnText(hud) {
     const s = ui.state;
     const name = (id) => s.room.seats.find((x) => x.id === id)?.name || s.room.results?.names?.[id] || 'Someone';
-    if (hud.yourTurn) return 'Your turn';
-    if (hud.actor) return `${name(hud.actor)}'s turn`;
+    if (hud.yourTurn) return 'Your turn.';
+    if (hud.actor) return `${name(hud.actor)}'s turn.`;
     if (hud.waiting?.length) {
-      return hud.waiting.length <= 2 ? `Waiting on ${hud.waiting.map(name).join(' and ')}` : `Waiting on ${hud.waiting.length} players`;
+      return hud.waiting.length <= 2 ? `Waiting on ${hud.waiting.map(name).join(' and ')}.` : `Waiting on ${hud.waiting.length} players.`;
     }
     return '';
   }
@@ -443,8 +444,8 @@ export function mountRoom(main, code, { go }) {
     const g = meta();
     if (!ui.game || ui.game.id !== g.id || ui.game.matchNo !== s.room.matchNo) {
       unmountGame();
-      body.innerHTML = h`<div class="match"><div class="hud" id="hud" role="region" aria-label="Main Match status"></div>
-        <div class="match-body"><div class="g-${g.id} game-root wrap" id="game-root"></div></div></div>`.s;
+      body.innerHTML = h`<div class="match"><div class="hud" id="hud" role="region" aria-label="Main Match status"><div class="turnbar" aria-hidden="true"></div><div class="hud-slot"></div></div>
+        <div class="match-body" data-game="${g.id}"><div class="g-${g.id} game-root wrap" id="game-root"></div></div></div>`.s;
       const rootEl = body.querySelector('#game-root');
       const slot = { id: g.id, matchNo: s.room.matchNo, view: null, rootEl, loading: true };
       ui.game = slot;
@@ -461,7 +462,11 @@ export function mountRoom(main, code, { go }) {
     }
     const hud = body.querySelector('#hud');
     if (hud) {
-      hud.innerHTML = hudHtml().s;
+      hud.querySelector('.hud-slot').innerHTML = hudHtml().s;
+      // "Your turn": a red bar draws across the top once, then holds.
+      const bar = hud.querySelector('.turnbar');
+      const mine = !!s.game?.hud?.yourTurn;
+      if (mine !== bar.classList.contains('on')) bar.classList.toggle('on', mine);
       // The rules sheet on phones sits below the status bar.
       document.documentElement.style.setProperty('--hud-h', `${hud.offsetHeight}px`);
     }
@@ -539,22 +544,22 @@ export function mountRoom(main, code, { go }) {
       const link = `${location.origin}/room/${code}`;
       try {
         await navigator.clipboard.writeText(link);
-        toast('Invite link copied');
+        toast('Invite link copied.');
       } catch {
         toast(link, 8000);
       }
     } else if (what === 'start') {
       const res = await emit('start');
-      if (!res.ok) toast(res.error);
+      if (!res.ok) toast(res.error, { kind: 'warn' });
     } else if (what === 'ready') {
       const me = ui.state.room.seats.find((x) => x.id === ui.state.room.you);
       await emit('ready', { ready: !me?.ready });
     } else if (what === 'again') {
       const res = await emit('again');
-      if (!res.ok) toast(res.error);
+      if (!res.ok) toast(res.error, { kind: 'warn' });
     } else if (what === 'end') {
       const res = await emit('end');
-      if (!res.ok) toast(res.error);
+      if (!res.ok) toast(res.error, { kind: 'warn' });
     } else if (what === 'ask-leave') {
       ui.leaving = true;
       paint();
@@ -569,7 +574,7 @@ export function mountRoom(main, code, { go }) {
       paint();
     } else if (what === 'leave') {
       const res = await emit('leave');
-      if (!res.ok) return toast(res.error);
+      if (!res.ok) return toast(res.error, { kind: 'warn' });
       saveToken(null);
       go('/');
     } else if (what === 'takeover') {
@@ -610,7 +615,7 @@ export function mountRoom(main, code, { go }) {
     if (!el) return;
     const res = await emit('settings', { [el.dataset.setting]: el.value });
     if (!res.ok) {
-      toast(res.error);
+      toast(res.error, { kind: 'warn' });
       paint();
     }
   }

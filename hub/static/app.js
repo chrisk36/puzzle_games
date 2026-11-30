@@ -15,6 +15,16 @@ import { mountRoom } from './room.js';
 
 const Kit = window.HubKit;
 const main = document.getElementById('main');
+
+// Every game's identity (house tint, material, motif, display face), scoped to [data-game]. The
+// plaques show every cover, so all of them load here.
+for (const g of GAMES) {
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = `/static/games/${g.id}/identity.css`;
+  l.dataset.identity = g.id;
+  document.head.appendChild(l);
+}
 const who = document.getElementById('who');
 document.getElementById('site-foot').textContent = SITE.footer;
 
@@ -47,7 +57,7 @@ function render() {
   timers = [];
   closeWho();
   const route = resolve(location.pathname);
-  document.body.dataset.view = route.view;
+  document.body.dataset.page = route.view;
 
   // Old invite links: /#ABCD (or a game's old page with #ABCD, which redirects to its intro).
   const hashCode = location.hash.replace(/^#/, '');
@@ -158,14 +168,16 @@ function gameTags(g, extra = []) {
   )}<span class="tag">${TYPES[g.type] || g.type}</span></span>`;
 }
 
+/** One line of small meta for a plaque: players · type · season. */
+const metaLine = (g) => [playersLabel(g), TYPES[g.type] || g.type, g.season ? `Season ${g.season}` : null].filter(Boolean).join(' · ');
+
 function box(g) {
   return h`<a class="box" href="/games/${g.id}" data-link>
     ${cover(g)}
     <span class="box-body">
       <span class="box-title">${g.title}</span>
-      <span class="box-desc">${g.description}</span>
-      ${gameTags(g)}
-      <span class="live" data-live="${g.id}"></span>
+      <span class="sr-only">${g.description}</span>
+      <span class="box-meta"><span>${metaLine(g)}</span><span class="live" data-live="${g.id}"></span></span>
     </span></a>`;
 }
 
@@ -195,13 +207,35 @@ async function fetchRooms() {
   }
 }
 
-/** A 4-letter code input: letters only, capitals. */
+/** A room-code entry like a keypad lock: four boxes; one real input sits over them. */
+function keypad(id, statusId) {
+  return h`<span class="keypad">
+    <span class="keypad-cells" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <input class="code-input" id="${id}" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+      inputmode="text" aria-describedby="${statusId}" />
+  </span>`;
+}
+
+/** A 4-letter code input: letters only, capitals; the boxes show which letters are in. */
 function codeInputHandlers(input, onCode) {
+  const cells = [...input.parentElement.querySelectorAll('.keypad-cells i')];
+  const paint = () => {
+    const n = input.value.length;
+    const focused = document.activeElement === input;
+    cells.forEach((c, i) => {
+      c.classList.toggle('filled', i < n);
+      c.classList.toggle('next', focused && i === Math.min(n, 3));
+    });
+  };
   input.addEventListener('input', () => {
     const v = input.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     if (v !== input.value) input.value = v;
+    paint();
     onCode(v);
   });
+  input.addEventListener('focus', paint);
+  input.addEventListener('blur', paint);
+  paint();
 }
 
 async function lookUp(code) {
@@ -273,14 +307,11 @@ function home() {
         <p>Everyone plays for themselves. Start a room, share the code, play in the browser.</p>
       </div>
       <div class="home-forms">
-        <form class="panel name-card" data-form="name" novalidate>${nameField('home-name', 'home-name-err')}</form>
-        <form class="panel join-card" data-form="code" novalidate>
+        <form class="name-card" data-form="name" novalidate>${nameField('home-name', 'home-name-err')}</form>
+        <form class="join-card" data-form="code" novalidate>
           <label class="label" for="join-code">Join a room</label>
-          <div class="join-row">
-            <input class="code-input" id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
-              placeholder="CODE" aria-describedby="join-status" />
-            <button class="btn primary lg" type="submit">Join room</button>
-          </div>
+          ${keypad('join-code', 'join-status')}
+          <button class="btn primary lg block" type="submit">Join room</button>
           <p class="join-status" id="join-status" role="status">4-letter code</p>
         </form>
       </div>
@@ -360,7 +391,7 @@ async function intro(g) {
   if (resolve(location.pathname).game !== g) return; // navigated away meanwhile
   const it = rules?.intro || { goal: g.description, bullets: [], tags: {} };
   const tags = it.tags || {};
-  main.innerHTML = h`<div class="wrap intro">
+  main.innerHTML = h`<div class="wrap intro" data-game="${g.id}">
     <a class="back" href="/" data-link><span aria-hidden="true">←</span> All games</a>
     <div class="intro-grid">
       <div class="intro-art">${cover(g)}</div>
@@ -368,18 +399,18 @@ async function intro(g) {
         <span class="tags">${g.season ? h`<span class="tag season">Season ${g.season}</span>` : ''}<span class="tag">${tags.players || playersLabel(g)}</span>${tags.length ? h`<span class="tag">${tags.length}</span>` : ''}<span class="tag">${tags.type || TYPES[g.type] || g.type}</span></span>
         <h1>${g.title}</h1>
         <p class="goal">${it.goal}</p>
-        <ul class="bullets">${it.bullets.map((b) => h`<li>${b}</li>`)}</ul>
+        <ol class="bullets">${it.bullets.map((b) => h`<li>${b}</li>`)}</ol>
         ${Kit.getName() ? '' : h`<div class="intro-name">${nameField('intro-name', 'intro-name-err')}</div>`}
         <div class="intro-actions">
           <button class="btn primary lg" data-do="new" ${playable(g.id) ? '' : raw('aria-disabled="true" data-reason="This game isn\'t ready yet."')}>New game</button>
-          <button class="btn lg" data-do="join" aria-expanded="false" aria-controls="intro-join">Join game</button>
-          <a class="btn secondary lg" href="/games/${g.id}/rules#overview" data-link>Full rules</a>
+          <button class="btn secondary lg" data-do="join" aria-expanded="false" aria-controls="intro-join">Join game</button>
+          <a class="btn ghost lg" href="/games/${g.id}/rules#overview" data-link>Full rules</a>
         </div>
         <p class="err" id="intro-err" role="alert"></p>
         <form class="intro-join" id="intro-join" data-form="code" hidden novalidate>
           <label class="label" for="intro-code">Room code</label>
-          <div class="join-row"><input class="code-input" id="intro-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-describedby="intro-status" />
-            <button class="btn primary lg" type="submit">Join room</button></div>
+          <div class="join-row">${keypad('intro-code', 'intro-status')}
+            <button class="btn secondary lg" type="submit">Join room</button></div>
           <p class="join-status" id="intro-status" role="status"></p>
           <div id="intro-rooms"></div>
         </form>
@@ -510,7 +541,7 @@ function renderWho() {
   who.setAttribute('aria-label', name ? `Playing as ${name}. Change name` : 'Set your name');
 }
 function openWho(message = '') {
-  if (document.body.dataset.view === 'home') {
+  if (document.body.dataset.page === 'home') {
     const f = document.getElementById('home-name');
     if (f) {
       if (message) document.getElementById('home-name-err').textContent = message;

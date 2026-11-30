@@ -1,28 +1,35 @@
-# Puzzle Games
+# Parlor
 
-A small game hub: multiplayer browser games for friends, all served by **one Node process** on
-**one Render free web service**.
+Party games to play with friends in the browser. Every game is a free-for-all: each player
+competes for themselves. One Node process serves everything, on one free Render web service.
 
-| Game | URL | Players |
+| Game | Players | Type |
 |---|---|---|
-| Heavy 13 | `/devils-plan/season-3/heavy-13` | 2–12, 4-letter room codes |
-| Secret Code | `/devils-plan/season-3/secret-code` | up to 8, one shared room, spectators welcome |
+| Heavy 13 (Season 3) | 2–12 | Strategy |
+| Secret Code (Season 3) | 1–8 | Deduction |
+| Twenty or One | 2–8 | Betting |
+| Called Shot | 2–8 | Betting |
+| Hold Out | 3–8 | Bidding |
+| Lowest Alone | 3–8 | Bidding |
 
-The hub has a home page (`/`), two top-level tabs, **The Devil's Plan** (`/devils-plan`, with a
-subtab per season: `/devils-plan/season-3`) and **Christian's Games** (`/christians-games`, empty
-for now), an About & credits page (`/about`), and an in-theme 404 for anything else. Every tab
-is a real URL, so links, back/forward and refresh all work.
+Unofficial fan project. Not affiliated with Netflix.
 
-## Credit
+## How it plays
 
-Heavy 13 and Secret Code are fan-made recreations of games from *The Devil's Plan* Season 3, a
-Netflix original series produced by TEO. This is an unofficial, non-commercial fan project and
-is not affiliated with or endorsed by Netflix or TEO. Watch the show on
-[Netflix](https://www.netflix.com/title/81653386).
+1. **Home** (`/`): set your name (saved in this browser, up to 16 characters), then either type a
+   room's 4-letter code or pick a game.
+2. **Game intro** (`/games/<id>`): the goal, a few bullets, and **New game**, **Join game** and
+   **Full rules** (`/games/<id>/rules`, tabbed and deep-linkable: `#scoring`, `#calls/…`).
+3. **Waiting room** (`/room/ABCD`): the code in four large tiles, a copy-invite-link button, the
+   seats (host, ready), host settings, **Start game** once the minimum number of players is in.
+4. **Main Match**: the game's own play screen under a status bar that always shows the round,
+   phase, countdown and whose turn it is, with **Rules** (a drawer that never pauses or hides the
+   game) and **Leave**.
+5. **Results**: a ranked table, then **Play again** (host).
 
-The credit appears on the Devil's Plan section page, the Season 3 page, inside each game, in
-the site-wide footer, and in full on `/about`. All visuals are original: no Netflix or show
-logos, artwork, screenshots, fonts or music.
+Rooms live in memory. A player who drops out has 30 seconds to come back (refresh, reconnect)
+before their decisions start taking the timeout defaults; the seat stays theirs. Empty rooms
+close after 10 minutes.
 
 ## Run it locally
 
@@ -31,49 +38,29 @@ Requires Node.js 20 or newer.
 ```bash
 npm install
 npm start            # http://localhost:3000
-npm test             # hub tests + Secret Code's puzzle and server tests
+npm test             # rooms, site, rules files, and every game's engine tests
 ```
 
-`npm run dev` restarts on file changes. Open several browser windows (or a private window for
-a second person) to play against yourself. Friends on the same Wi-Fi can join at
-`http://<your-computer's-IP>:3000`.
+`npm run dev` restarts on file changes. Open several browser windows (a private window counts as
+another person) to play against yourself. `ONLY_GAMES=heavy-13,secret-code npm start` loads just
+those games.
 
 ## Deploy to Render (one free web service)
 
 1. Push this repository to GitHub.
 2. On [dashboard.render.com](https://dashboard.render.com): **New → Web Service**, pick the repository.
-3. Settings:
-   - **Root Directory:** leave blank
-   - **Runtime / Language:** Node
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Instance Type:** Free
-   - **Health Check Path** (under Advanced): `/healthz`
-4. **Create Web Service.** The server listens on the `PORT` Render provides.
+3. Settings: **Root Directory** blank, **Runtime** Node, **Build Command** `npm install`,
+   **Start Command** `npm start`, **Instance Type** Free, **Health Check Path** `/healthz`.
 
-Or use **New → Blueprint**, which reads `render.yaml` and sets up the same service.
+Or **New → Blueprint**, which reads `render.yaml`. Every push to the deployed branch redeploys.
 
-Every push to the deployed branch redeploys automatically.
+Free-tier behaviour: the instance sleeps after 15 idle minutes and the next visitor wakes it (up to
+a minute; pages show "Waking up the server…"). A restart, deploy or sleep ends every room;
+players who come back see "Room ABCD no longer exists".
 
-### Free-tier behavior
-
-- **It sleeps.** After 15 idle minutes the instance spins down; the next visitor wakes it, which
-  can take up to a minute. While a page waits on the server it shows a "Waking up the server…"
-  screen (the hub on load, Heavy 13 when reconnecting or creating/joining, Secret Code on connect).
-- **Rooms are in memory.** A restart, deploy or sleep ends every game in progress. Players who
-  come back see "That room no longer exists" (Heavy 13) or "Your old seat is gone… Join again"
-  (Secret Code) instead of a broken screen.
-
-### Old URLs
-
-The two games used to be separate Render services, each at the root of its own domain.
-
-- **The old `*.onrender.com` addresses stop working** once those services are deleted or
-  suspended. Share the new hub URL instead. (If the new service ends up on one of the old
-  hostnames, the redirects below take over.)
-- On the hub, old-style paths redirect: `/heavy-13`, `/heavy13` → Heavy 13 and `/secret-code`,
-  `/secretcode` → Secret Code. An old Heavy 13 invite (`<site>/#ABCD`) forwards to
-  `/devils-plan/season-3/heavy-13#ABCD`.
+Old links redirect: the old game pages (`/devils-plan/season-3/heavy-13` and friends,
+`/heavy-13`, `/secretcode`, …) go to the game's intro, old Heavy 13 invites (`…#ABCD`) go
+straight to that room, and the retired section pages go home.
 
 ## Environment variables
 
@@ -86,90 +73,86 @@ The two games used to be separate Render services, each at the root of its own d
 | `HURRY_FLOOR_SECONDS` | 15 | Heavy 13: time players who didn't Hurry always keep |
 | `TURN_SECONDS` | 30 | Heavy 13: a turn when you can still pass |
 | `NO_PASS_TURN_SECONDS` | 5 | Heavy 13: a turn once your pass is used up |
+| `ONLY_GAMES` | all | Development: load only these games (comma-separated ids) |
+
+## Theme
+
+A high-stakes game in a dark room under one hard light: black, a full range of neutral greys, and
+red only where something is at stake (your turn, a running timer's last ten seconds, a live bet,
+the primary action). Everything is defined once, in `hub/static/theme.css`; no other file
+contains a colour value (a test enforces it).
+
+- **Greys build the hierarchy.** Page `--bg`, panels `--grey-900`, raised `--grey-800`, hover
+  `--grey-700`, 1px `--grey-600` lines. Depth comes from stepping through greys, not shadows. The
+  only gradient is one faint spotlight on the page background.
+- **Red, sparingly.** `--red` fills primary buttons; `--red-text` is red used as text or thin
+  marks; at most two red elements on screen outside game pieces. Errors never use red: they use
+  `--warn`, outlined, with an icon.
+- **Supporting colours, one job each:** `--gold` pieces, tokens and first place; `--bone` paper
+  pieces; `--steel` notes; `--ok` connected, ready, success.
+- **Type:** Barlow Condensed in caps for headings, Inter for reading, JetBrains Mono for every
+  number (timers, chips, scores, room codes). Small labels are 11px caps with wide tracking.
+- **Shape and motion:** 2px corners on chips and inputs, 4–6px on buttons and panels. Fades and
+  short slides of 150–250 ms, no bounce. Timers stay steady until the last ten seconds, then turn
+  red. "Your turn" is a red bar that draws across the top of the screen once. All motion stops
+  under `prefers-reduced-motion`.
+
+### Game identities
+
+Each game is a different room in the same building: same architecture, different furnishings. A
+game's identity lives in `games/<id>/public/identity.css`, scoped to `[data-game="<id>"]`, and
+sets only variables plus its cover drawing:
+
+| Variable | What |
+|---|---|
+| `--house-tint` | the game's one extra colour, used only in its table area, intro header and cover |
+| `--table-bg` | the play surface (default black) |
+| `--piece-face`, `--piece-edge`, `--piece-ink` | what the pieces are made of |
+| `--motif-url`, `--motif-size`, `--motif-height` | one repeating 1px-line detail (a mask image) |
+| `--display-font` (+ weight, case, tracking) | the game's title and its big numbers only |
+
+The status bar, buttons, inputs, ledger, timers, rulebook drawer and results table never change
+by game. Colours that are game data (Secret Code's five card colours, Heavy 13's three scales,
+Twenty or One's suit metals) are defined in the game's identity file and never recoloured.
+
+| Game | Room | House tint | Material | Motif | Display face |
+|---|---|---|---|---|---|
+| Heavy 13 | The Assay Office | aged brass | brass and blackened iron | ruler ticks | Zilla Slab |
+| Secret Code | The Cipher Room | manila | paper and ink | redaction bars | Courier Prime |
+| Twenty or One | The Slate | chalk | slate and chalk, metal suit inlays | chalk ruling | Cabin Sketch |
+| Called Shot | The Range | gunmetal | brushed steel | the reticle | Share Tech Mono |
+| Hold Out | The Vault Clock | none | glass and light | the ring | IBM Plex Mono Light |
+| Lowest Alone | The Two Slips | bone | card stock | the strike and the stamp | Anton |
 
 ## How it fits together
 
 ```
-server.js                 The hub server: one HTTP server, mounts every live game, serves the hub pages.
-games/registry.js         THE games registry: sections, seasons, games. Drives nav, cards and mounting.
-lib/names.js              Username rules shared by all games (trimmed, 1–16 characters).
-hub/index.html            The hub page (one page; hub/static/hub.js renders each route).
-hub/static/hub.css        The hub's look. Only the hub page loads it.
-hub/static/kit.js         Loaded by every page: hub-wide username, the "← Hub" link, the waking screen.
-games/heavy-13/           Heavy 13 (server.js + public/index.html). Real-time: Server-Sent Events.
-games/secret-code/        Secret Code (server.js, src/, public/, test/). Real-time: Socket.IO.
-test/hub.test.js          Hub tests: routing, prefixes, both games at once, Heavy 13 edge cases.
+server.js                 One HTTP server: pages, static files, /api, /healthz, old-link redirects.
+lib/rooms.js              The room system: codes, seats, host, ready, settings, presence, results.
+lib/clock.js, random.js   Clocks and randomness for engines (FakeClock and seeded rng for tests).
+lib/names.js              Username rules (trimmed, 1–16 characters).
+games/registry.js         Every game: player counts, type, settings, old paths. Drives the site.
+games/README.md           The contract for a game: engine, play screen, rules file.
+games/<id>/engine.js      The game's rules on the server: hidden information, timers, results.
+games/<id>/rules.js       Every word of the game's rule text (intro, rulebook tabs, phase map).
+games/<id>/public/        The play screen (client.js, client.css) and identity.css.
+hub/index.html            The one page shell.
+hub/static/theme.css      Every colour, font, radius and timing.
+hub/static/ui.css         Shared components (buttons, panels, cards, ledger, timers, tables).
+hub/static/app.js         Router: home, intros, rulebook pages, 404.
+hub/static/room.js        The room page: waiting room, status bar, play screen mount, results.
+hub/static/rulebook.js    The rulebook: tabs, deep links, the drawer, "?" hints.
 ```
 
-- **Path prefixes.** Each game is mounted at its registry `path`. All of its HTTP routes, assets
-  and its real-time channel live under that prefix (`…/heavy-13/api/events`,
-  `…/secret-code/socket.io`), so the games never receive each other's messages, and each keeps
-  its own in-memory state.
-- **Separate pages, separate styles.** Each game is its own HTML page with its own stylesheet;
-  the hub's CSS is never loaded there. The shared "← Hub" link and waking screen render inside
-  Shadow DOM, so they can't leak styles in either direction.
-- **One username.** Stored in `localStorage` under `hub.username`, shown in the hub header (with
-  Edit), and prefilled in each game's join screen. Changing it in a game updates the hub name.
-  Old per-game keys (`heavy13name`, `secretCode.username`) are migrated automatically. Each game's
-  server still checks the name per room, case-insensitively.
-- **Room codes stay per game.** Heavy 13 invite links look like
-  `/devils-plan/season-3/heavy-13#ABCD`: with a saved name you go straight into the room,
-  otherwise it asks for a name first.
+- **Server-authoritative.** Engines hold all shuffles, timers and hidden information; each player
+  receives only what they may see. Every countdown is an absolute server time.
+- **One channel.** Every room rides one Socket.IO endpoint (`/socket.io`); each room is its own
+  Socket.IO room, so nobody receives another room's traffic.
+- **No instructional text on play screens.** Play screens show state and verb-labelled actions;
+  all rule text comes from the game's `rules.js` through the shared intro, rulebook and hints.
 
-## Add a new game
+## Add a game
 
-1. **Make the folder** `games/<id>/` with a `server.js` that exports:
-
-   ```js
-   // basePath is the game's registry path, e.g. '/christians-games/my-game'.
-   export function attach(server, basePath, { env } = {}) {
-     return {
-       handle(req, res, next) { /* req.url is relative to basePath; call next() for 404 */ },
-       health() { return { rooms: 0 }; },   // optional: shown in /healthz
-       close() {},                          // optional: stop timers on shutdown
-     };
-   }
-   ```
-
-   `handle` can be a plain `(req, res, next)` function or an Express app. Use `server` only if
-   you need WebSocket upgrades, e.g. `new Server(server, { path: basePath + '/socket.io' })`.
-
-2. **Make every URL in the client prefix-aware.** Put `<meta name="base-path" content="%BASE_PATH%">`
-   in the page and have the server replace `%BASE_PATH%` with `basePath` when serving it (see
-   either existing game). Build all asset, fetch and socket URLs from that value. Never use a
-   root-relative path like `/api/…`. Add `<script src="/static/kit.js"></script>` and a
-   `<hub-back></hub-back>` element for the "← Hub" link, and use `HubKit.getName()` /
-   `HubKit.setName()` for the username.
-
-3. **Add one entry** to `GAMES` in `games/registry.js`:
-
-   ```js
-   {
-     id: 'my-game',
-     title: 'My Game',
-     section: 'christians-games',      // a SECTIONS id
-     subsection: null,                 // or a season id, e.g. 'season-3'
-     path: '/christians-games/my-game', // <section or subsection path>/<id>
-     description: 'One line for the card.',
-     players: '2–6 players',
-     status: 'live',                   // or 'coming-soon' (card only, nothing mounted)
-     entry: './my-game/server.js',     // relative to games/registry.js
-     aliases: [],                      // old paths to redirect here
-     accent: '#ff3d63',                // optional: the game's color on its hub card
-   },
-   ```
-
-   On the hub, the game's card shows its initials as cover art until you add a drawing of
-   its pieces to `ART` in `hub/static/hub.js` (see Heavy 13 and Secret Code). Return a
-   `summary` string from `health()` and the card shows it as a live count ("3 playing now").
-
-4. If the game has its own dependencies, add them to the root `package.json`. If it has tests,
-   put them in `games/<id>/test/*.test.js` and `npm test` picks them up.
-
-5. Run `npm test` (the hub checks the registry at startup: unknown sections or a path that
-   doesn't match `<section>/<subsection>/<id>` stop the server with a clear error), then
-   `npm start` and click through.
-
-**Add a season** (e.g. Season 1): add `{ id: 'season-1', title: 'Season 1', path:
-'/devils-plan/season-1', blurb: '…' }` to the Devil's Plan section's `subsections` in
-`games/registry.js`. The subtab, route and page appear automatically.
+See [games/README.md](games/README.md): add `games/<id>/` with an engine, a rules file, a play
+screen and an identity file, then one entry in `games/registry.js` and a cover in
+`hub/static/covers.js`. `npm test` checks the rules file's structure and the theme rules.

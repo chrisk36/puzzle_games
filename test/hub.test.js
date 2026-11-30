@@ -124,3 +124,29 @@ test('no owner or show branding in what the site serves', () => {
     }
   }
 });
+
+test('theme: colours are defined only in the theme file and each game identity file', () => {
+  const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi;
+  const files = [
+    ...fs.readdirSync(path.join(ROOT, 'hub/static')).map((f) => `hub/static/${f}`),
+    ...GAMES.flatMap((g) => {
+      const dir = path.join(ROOT, 'games', g.id, 'public');
+      return fs.existsSync(dir) ? fs.readdirSync(dir).map((f) => `games/${g.id}/public/${f}`) : [];
+    }),
+  ].filter((f) => /\.(css|js)$/.test(f) && !/(^|\/)(theme|identity)\.css$/.test(f));
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const hits = (text.match(HEX) || []).filter((h) => !/^#[0-9a-f]{3,4}$/i.test(h) || /\.css$/.test(f));
+    assert.deepEqual(hits, [], `${f} has hard-coded colours`);
+  }
+  // Identity files only set variables and draw covers; they never restyle shared components.
+  for (const g of GAMES) {
+    const file = path.join(ROOT, 'games', g.id, 'public', 'identity.css');
+    if (!fs.existsSync(file)) continue;
+    const css = fs.readFileSync(file, 'utf8');
+    assert.match(css, new RegExp(`\\[data-game='${g.id}'\\]`), `${g.id}: identity scoped to its [data-game]`);
+    for (const shared of ['.btn', '.hud', '.drawer', '.ledger', '.results', '.rb-', '.timer', '.input']) {
+      assert.ok(!css.includes(shared), `${g.id}/identity.css must not style ${shared}`);
+    }
+  }
+});

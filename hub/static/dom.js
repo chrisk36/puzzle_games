@@ -43,8 +43,12 @@ export const fmt = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</st
 
 let toastEl = null;
 let toastTimer = null;
-/** A brief message at the bottom of the screen. */
-export function toast(msg, ms = 3200) {
+/**
+ * A brief message at the bottom of the screen. toast(msg, { kind: 'warn' }) for problems: errors
+ * are shown in the warning colour with an icon, never in red.
+ */
+export function toast(msg, opts = {}) {
+  const { ms = 3200, kind = '' } = typeof opts === 'number' ? { ms: opts } : opts;
   if (!toastEl) {
     toastEl = document.createElement('div');
     toastEl.className = 'toast';
@@ -52,6 +56,8 @@ export function toast(msg, ms = 3200) {
     document.body.appendChild(toastEl);
   }
   toastEl.textContent = msg;
+  toastEl.className = `toast ${kind}`;
+  toastEl.setAttribute('role', kind === 'warn' ? 'alert' : 'status');
   toastEl.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toastEl.hidden = true), ms);

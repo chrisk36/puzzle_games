@@ -79,8 +79,8 @@
   // ---- shared look -----------------------------------------------------------------------------
 
   const TOKENS = `
-    --hk-bg:#0F1220; --hk-text:#EEF0F7; --hk-muted:#A3A9C2; --hk-accent:#FFB84D;
-    --hk-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`;
+    --hk-bg: var(--black); --hk-text: var(--white); --hk-muted: var(--grey-300); --hk-accent: var(--red);
+    --hk-font: var(--font-body);`;
 
   // ---- waking up the server ----------------------------------------------------------------------
 
@@ -92,12 +92,12 @@
       const root = wakeHost.attachShadow({ mode: 'open' });
       root.innerHTML = `<style>
         :host { ${TOKENS} position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
-                background: rgba(15,18,32,.97); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
+                background: color-mix(in srgb, var(--hk-bg) 96%, transparent); color: var(--hk-text); font: 16px/1.5 var(--hk-font); padding: 24px; }
         .box { max-width: 340px; text-align: center; }
-        .title { font-weight: 700; font-size: 18px; }
+        .title { font: 600 22px/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
         p { margin: 6px 0 0; color: var(--hk-muted); }
-        .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--hk-accent); margin: 0 auto 14px;
-               animation: pulse 1.4s ease-in-out infinite; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hk-accent); margin: 0 auto 14px;
+               animation: pulse 2s ease-in-out infinite; }
         @keyframes pulse { 50% { opacity: .3; } }
         @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
       </style><div class="box" role="status" aria-live="polite"><div class="dot"></div>

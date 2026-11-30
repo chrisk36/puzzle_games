@@ -11,6 +11,7 @@ games/<id>/
   rules.js           every word of rule text, as data (required)
   public/client.js   the play screen (required), served at /static/games/<id>/client.js
   public/client.css  its styles (required, may be tiny), scoped under .g-<id>
+  public/identity.css  the game's identity: variables scoped to [data-game="<id>"] + its cover
   public/*.js        optional pure modules shared by client and engine (e.g. an evaluator)
   test/*.test.js     node:test suites; `npm test` runs them
 ```
@@ -97,11 +98,19 @@ Rules for the play screen:
 - The room page already shows the round, phase, countdown, whose turn, Rules and Leave in the
   sticky status bar. Don't repeat them in a second bar (a big countdown inside a game is fine
   where the game is about time).
-- Look: use the tokens and components in `hub/static/ui.css` (`.btn` `.primary` `.secondary`,
-  `.panel`, `.tag`, `.pc` playing cards, `.table`, `.timer`, `.label`), Space Grotesk for numbers
-  and headings, Inter for text. Flat colors only: no gradients, no emoji (draw icons with SVG or
-  CSS). Corners 12–20px. Touch targets at least 44px. Text contrast at least 4.5:1. Works at 375px
-  wide (stack) and 1440px wide.
+- Look: the site theme (`hub/static/theme.css`: blacks, greys, red for what's at stake) and the
+  shared components in `hub/static/ui.css` (`.btn` `.primary` `.secondary` `.ghost`, `.panel`,
+  `.tag`, `.badge`, `.pc` cards, `.ledger` player list, `.table`, `.timer`, `.label`, `.flip`).
+  Every number in mono (`var(--font-mono)`). No colour values in client.css or client.js: use the
+  theme variables and your identity variables. No emoji (draw icons with SVG or CSS). 44px touch
+  targets, text contrast at least 4.5:1, works at 375px and 1440px wide.
+- Identity (`public/identity.css`, scoped to `[data-game="<id>"]`): the game's one house tint,
+  its material (`--piece-face`, `--piece-edge`, `--piece-ink`), a 1px-line motif (`--motif-url`
+  mask), a display face (`--display-font`) for its title and big numbers only, and its cover
+  drawing. Game-data colours (cards, scales, suits) are variables here too. The identity applies
+  only inside the table area, the intro header and the cover; never restyle shared components.
+- Delegate events on your own root and scope selectors to your own classes: ancestors of the root
+  (the page) carry their own `data-*` attributes.
 - Escape every player name (`ctx.h` does it).
 
 ## 3. Rules (`rules.js`)
