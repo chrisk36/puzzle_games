@@ -26,17 +26,36 @@
   --table-art: radial-gradient(ellipse 34% 22% at 16% 28%, rgba(233, 230, 220, 0.045), transparent 70%),
     radial-gradient(ellipse 26% 18% at 82% 58%, rgba(233, 230, 220, 0.04), transparent 70%),
     radial-gradient(ellipse 20% 12% at 46% 90%, rgba(233, 230, 220, 0.035), transparent 70%);
-  /* game data: the suits, highest first */
+  /* chalk at strengths: the ruling and ticks (dim), empty slots (faint) */
+  --chalk-dim: #8e8c85;
+  --chalk-faint: #4a4f52;
+  /* slate: a lit top edge on each tile, and the groove a metal band is set into */
+  --slate-hi: #33383b;
+  --slate-groove: #0e1011;
+  /* game data: the suits, highest first. Each band also carries its letter. */
   --suit-gold: #c9a227;
   --suit-silver: #bfc3c7;
   --suit-bronze: #a9713f;
   --suit-dirt: #6b5b4b;
+  /* the metals' finish: a lit top edge and a shaded bottom edge on each inlay band */
+  --suit-gold-hi: #ecd27a;
+  --suit-gold-lo: #8a6d12;
+  --suit-silver-hi: #eef0f2;
+  --suit-silver-lo: #858a8f;
+  --suit-bronze-hi: #d39a68;
+  --suit-bronze-lo: #6f4521;
+  --suit-dirt-hi: #8c7965;
+  --suit-dirt-lo: #463a2f;
+  --metal-ink: #121415; /* the letter set into a metal band */
 }
 
-/* cover: four tiles and three chalk operators on a chalk line, ending "= ?" */
+/* cover: four slate tiles (each with its suit's metal inlay and letter) and three chalk operators
+   on a chalk line, ending "= ?" */
 .cv-t1 {
   flex-direction: column;
   gap: 10px;
+  /* laid out at its natural width, then scaled (the waiting room's small cover is 180px wide) */
+  width: max-content;
 }
 .cv-t1-eq {
   display: flex;
@@ -49,10 +68,11 @@
   place-items: center;
   width: 40px;
   height: 56px;
-  padding-bottom: 10px;
+  padding-bottom: 14px;
   border-radius: 3px;
   background: var(--slate-tile);
   border: 1px solid var(--slate-edge);
+  box-shadow: inset 0 1px 0 var(--slate-hi);
   color: var(--house-tint);
   overflow: hidden;
 }
@@ -61,25 +81,35 @@
 }
 .cv-t1-tile i {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
   height: 11px;
+  border-radius: 1px;
   font: 700 8px/11px var(--font-mono);
   font-style: normal;
   text-align: center;
-  color: var(--slate);
+  color: var(--metal-ink);
+  box-shadow: inset 0 1px 0 var(--cv-hi), inset 0 -1px 0 var(--cv-lo), 0 0 0 1px var(--slate-groove);
 }
 .cv-t1-tile.s-gold i {
+  --cv-hi: var(--suit-gold-hi);
+  --cv-lo: var(--suit-gold-lo);
   background: var(--suit-gold);
 }
 .cv-t1-tile.s-silver i {
+  --cv-hi: var(--suit-silver-hi);
+  --cv-lo: var(--suit-silver-lo);
   background: var(--suit-silver);
 }
 .cv-t1-tile.s-bronze i {
+  --cv-hi: var(--suit-bronze-hi);
+  --cv-lo: var(--suit-bronze-lo);
   background: var(--suit-bronze);
 }
 .cv-t1-tile.s-dirt i {
+  --cv-hi: var(--suit-dirt-hi);
+  --cv-lo: var(--suit-dirt-lo);
   background: var(--suit-dirt);
   color: var(--house-tint);
 }
@@ -90,6 +120,7 @@
 }
 .cv-t1-res {
   margin-left: 6px;
+  white-space: nowrap;
 }
 .cv-t1-rule {
   width: 280px;

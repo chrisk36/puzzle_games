@@ -1,6 +1,13 @@
-// Twenty or One play screen. State only: the cards, operators, chips, pot and bets, the betting
-// controls, the equation builder and the reveal. Every rule lives in ../rules.js; the maths is
-// ./equation.js, the same file the engine uses, so the live result always matches the showdown.
+// Twenty or One play screen, laid out as one fixed board: the players' ledger across the top (each
+// row holds that player's cards), your side of the table below it (your hand and what you can do
+// now, or the equation builder), and the pot and log beside it. State only: every rule lives in
+// ../rules.js; the maths is ./equation.js, the same file the engine uses, so the live result
+// always matches the showdown.
+//
+// The look is a slate and chalk: number cards are slate tiles with a metal inlay band for the suit
+// (and the suit's letter in it), operators are chalk marks on bare slate, equations sit on chalk
+// ruling and results are written in chalk. At the showdown each result is written in, then a
+// marker slides along a 1-to-20 number line from the target to the result.
 
 import {
   isNumber,
@@ -12,6 +19,9 @@ import {
   OP_TEXT,
   OP_NAME,
   checkEquation,
+  evaluate,
+  termValue,
+  toFloat,
   distance,
   formatValue,
   formatDist,
@@ -23,10 +33,56 @@ const ICON_HIDDEN =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 8s2.4-4.2 6.5-4.2S14.5 8 14.5 8s-2.4 4.2-6.5 4.2S1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 const ICON_LOCK =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7.5" rx="1.2" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 015.6 0V7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+// Chalk marks: each stroke drawn twice, a full line and a thinner offset one, so the edge breaks
+// up like chalk on slate.
+const CHALK = {
+  '+': 'M4.6 12.4C8.7 11.9 14.9 12.3 19.5 11.8M12.3 4.6C11.9 9 12.3 15 11.9 19.4',
+  '-': 'M4.5 12.3C9 11.8 15 12.4 19.5 11.9',
+  '/': 'M4.5 12.3C9 11.8 15 12.4 19.5 11.9',
+  x: 'M6.1 6.2C9.6 9.8 14.2 14.5 17.9 18M18 6.1C14.6 9.7 9.7 14.4 6.1 18',
+  r: 'M3.4 13.4L6.6 12.1L10.1 19.6L14.5 4.7C16.9 4.5 19 4.6 21.1 4.4',
+};
+function chalkSvg(kind) {
+  const d = CHALK[kind];
+  const dots = kind === '/' ? '<circle cx="12.1" cy="6.5" r="1.6"/><circle cx="11.9" cy="17.6" r="1.6"/>' : '';
+  return `<svg class="to-chalk-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="c1" d="${d}"/><path class="c2" d="${d}"/>${dots ? `<g class="cd">${dots}</g>` : ''}</svg>`;
+}
+const OP_SVG = { '+': chalkSvg('+'), '-': chalkSvg('-'), '/': chalkSvg('/'), x: chalkSvg('x') };
+const ROOT_SVG = chalkSvg('r');
+// A root written over a number: the radical's tick, joined to a bar drawn over the number.
+const RAD_TICK = 'M0.9 12.4L3.2 11.3L5.8 18.8L9.6 1';
+const RAD_SVG = `<svg class="to-chalk-mark" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="c1" d="${RAD_TICK}"/><path class="c2" d="${RAD_TICK}"/></svg>`;
+const radical = (v) => `<span class="to-rad">${RAD_SVG}</span><span class="to-rad-n">${v}</span>`;
+/** A chalk underline, drawn under a result; `double` adds a second stroke for a winning result. */
+const underline = (double) =>
+  `<svg class="to-ul" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M1 4.2C24 3.1 52 5.1 99 3.6"/>${double ? '<path class="u2" pathLength="1" d="M4 8.4C30 7.4 61 8.9 97 7.8"/>' : ''}</svg>`;
+// The 1-to-20 number line: an uneven chalk axis with a tick at every whole number.
+const AXIS_SVG = (() => {
+  let ticks = '';
+  for (let i = 0; i < 20; i++) {
+    const x = i * 10;
+    const major = i === 0 || i === 19 || (i + 1) % 5 === 0;
+    ticks += `M${x} ${major ? 3 : 6}V10`;
+  }
+  return `<svg class="to-nl-axis" viewBox="0 0 190 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path vector-effect="non-scaling-stroke" class="ax" d="M0 10.2C40 9.6 90 10.7 130 9.9S176 9.7 190 10.3"/><path vector-effect="non-scaling-stroke" class="tk" d="${ticks}"/></svg>`;
+})();
+
 const SIDES = { high: 'High', low: 'Low' };
 const lastText = (l) => (!l ? '' : l.k === 'check' ? 'Check' : l.k === 'call' ? `Call ${l.amount}` : l.k === 'bet' ? `Bet ${l.to}` : l.k === 'raise' ? `Raise to ${l.to}` : l.k === 'fold' ? 'Fold' : '');
 const clone = (eq) => ({ nums: [...eq.nums], ops: [...eq.ops], sqrt: [...eq.sqrt] });
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const seatNo = (i) => String(i + 1).padStart(2, '0');
+/** The value of an equation as a float (for placing it on the number line), or null. */
+function eqFloat(eq) {
+  const root = new Set(eq.sqrt);
+  const r = evaluate(
+    eq.nums.map((id) => termValue(id, root.has(id))),
+    eq.ops,
+  );
+  return r.error ? null : toFloat(r.value);
+}
+const REVEAL_MS = 2600; // how long the showdown's written-in reveal runs
 
 export function mount(root, ctx) {
   const { h, raw } = ctx;
@@ -38,42 +94,41 @@ export function mount(root, ctx) {
     amountKey: null,
     seen: new Set(), // card ids already drawn on the table this hand (new ones slide in)
     seenHand: null,
-    shownHidden: new Set(), // players whose hidden card has been turned over
     showLast: false,
     locking: false,
     sending: false,
+    revealKey: null, // the showdown being revealed, and when it first appeared
+    revealAt: 0,
   };
 
   root.innerHTML = h`<div class="to">
-    <div class="to-main">
-      <section class="to-result panel" aria-live="polite" hidden></section>
-      <section class="to-seats" aria-label="Other players"></section>
-      <section class="to-me panel" aria-label="Your hand" hidden>
-        <div class="to-me-head"></div>
-        <div class="to-hand"></div>
-        <div class="to-zone">
-          <div class="to-x" hidden></div>
-          <div class="to-bet" hidden>
-            <button class="btn to-fold" type="button" data-bet="fold">Fold</button>
-            <button class="btn to-cc" type="button" data-bet="cc">Check</button>
-            <div class="to-amt" role="group" aria-label="Amount">
-              <button class="btn to-step" type="button" data-step="-1" aria-label="One less">${raw('&minus;')}</button>
-              <input class="input num to-amt-in" type="number" inputmode="numeric" min="1" step="1" aria-label="Amount" />
-              <button class="btn to-step" type="button" data-step="1" aria-label="One more">+</button>
-              <button class="btn ghost sm to-max" type="button" data-step="max">Max</button>
-            </div>
-            <button class="btn primary to-raise" type="button" data-bet="raise">Bet</button>
-            <span class="to-range num"></span>
-          </div>
-          <div class="to-eq" hidden></div>
-          <p class="to-note" hidden></p>
+    <section class="to-table" aria-label="Players">
+      <div class="to-cap" hidden></div>
+      <ul class="ledger to-ledger"></ul>
+    </section>
+    <section class="to-desk" aria-label="Your hand" hidden>
+      <div class="to-sum" aria-live="polite" hidden></div>
+      <div class="to-hand" hidden></div>
+      <div class="to-x" hidden></div>
+      <div class="to-bet" hidden>
+        <button class="btn to-fold" type="button" data-bet="fold">Fold</button>
+        <button class="btn to-cc" type="button" data-bet="cc">Check</button>
+        <div class="to-amt" role="group" aria-label="Amount">
+          <button class="btn to-step" type="button" data-step="-1" aria-label="One less">${raw('&minus;')}</button>
+          <input class="input num to-amt-in" type="number" inputmode="numeric" min="1" step="1" aria-label="Amount" />
+          <button class="btn to-step" type="button" data-step="1" aria-label="One more">+</button>
+          <button class="btn ghost sm to-max" type="button" data-step="max">Max</button>
         </div>
-      </section>
-    </div>
+        <button class="btn primary to-raise" type="button" data-bet="raise">Bet</button>
+        <span class="to-range num"></span>
+      </div>
+      <div class="to-eq" hidden></div>
+      <p class="to-note" hidden></p>
+    </section>
     <aside class="to-side">
-      <section class="to-pot panel" aria-label="Pot"></section>
-      <section class="to-log panel" aria-labelledby="to-log-h">
-        <h2 id="to-log-h">Table</h2>
+      <section class="to-pot" aria-label="Pot"></section>
+      <section class="to-log" aria-labelledby="to-log-h">
+        <h2 class="label" id="to-log-h">Log</h2>
         <ol class="to-log-list"></ol>
       </section>
     </aside>
@@ -81,10 +136,11 @@ export function mount(root, ctx) {
 
   const $ = (sel) => root.querySelector(sel);
   const el = {
-    result: $('.to-result'),
-    seats: $('.to-seats'),
-    me: $('.to-me'),
-    meHead: $('.to-me-head'),
+    board: $('.to'),
+    cap: $('.to-cap'),
+    ledger: $('.to-ledger'),
+    desk: $('.to-desk'),
+    sum: $('.to-sum'),
     hand: $('.to-hand'),
     x: $('.to-x'),
     bet: $('.to-bet'),
@@ -96,6 +152,7 @@ export function mount(root, ctx) {
     cc: $('.to-cc'),
     raise: $('.to-raise'),
     amt: $('.to-amt-in'),
+    amtBox: $('.to-amt'),
     steps: [...root.querySelectorAll('[data-step]')],
     range: $('.to-range'),
   };
@@ -108,6 +165,27 @@ export function mount(root, ctx) {
     node.innerHTML = html;
     node._html = html;
     if (key) node.querySelector(`[data-k="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  }
+  /** Keyed list rows: each row is only rewritten when its own markup changed. */
+  function patchRows(list, rows) {
+    const old = new Map([...list.children].map((li) => [li.dataset.key, li]));
+    let prev = null;
+    for (const r of rows) {
+      let li = old.get(r.key);
+      old.delete(r.key);
+      if (!li) {
+        li = document.createElement('li');
+        li.dataset.key = r.key;
+      }
+      if (li.className !== r.cls) li.className = r.cls;
+      if (r.i != null) li.style.setProperty('--i', r.i);
+      if (r.label) li.setAttribute('aria-label', r.label);
+      patch(li, r.html);
+      const want = prev ? prev.nextSibling : list.firstChild;
+      if (want !== li) list.insertBefore(li, want);
+      prev = li;
+    }
+    for (const li of old.values()) li.remove();
   }
   function disable(btn, why) {
     if (why) {
@@ -130,33 +208,42 @@ export function mount(root, ctx) {
   /** "You" for yourself, else the name. */
   const who = (id) => (isMe(id) ? 'You' : nameOf(id));
 
-  // ---- cards ---------------------------------------------------------------------------------------
+  // ---- pieces --------------------------------------------------------------------------------------
 
-  /** A card: a number tile (value, suit label, suit bar), a special, a back or an empty slot. */
-  function card(id, { size = 'md', mine = false, fresh = false, flip = false, k = null } = {}) {
-    const cls = ['pc', 'to-pc', size];
-    if (fresh) cls.push('to-new');
-    if (flip) cls.push('flip');
-    if (id === 'back') return h`<span class="${cls.join(' ')} back" role="img" aria-label="Hidden card" title="Hidden card"></span>`;
-    if (!id) return h`<span class="${cls.join(' ')} ghost" aria-hidden="true"></span>`;
+  /**
+   * A card. Number cards are slate tiles: a crisp chalk numeral over a metal inlay band in the
+   * suit's finish, with the suit's name (or letter) set into the band. The back is the same tile
+   * with an empty band: neither number nor suit is known. An empty slot is a chalk outline.
+   */
+  function tile(id, { size = 'md', mine = false, fresh = false, attrs = '', tag = 'span', rooted = false, cls = '' } = {}) {
+    const c = ['pc', 'to-t', `z-${size}`, cls];
+    if (fresh) c.push('to-new');
+    if (id === 'back') return h`<span class="${c.join(' ')} to-back" role="img" aria-label="Hidden card" title="Hidden card"><i></i></span>`;
+    if (!id) return h`<span class="${c.join(' ')} to-slot" aria-hidden="true"></span>`;
     if (isNumber(id)) {
       const suit = SUIT_NAME[cardSuit(id)];
       const label = `${cardValue(id)} ${suit}${mine ? ', your hidden card' : ''}`;
-      return h`<span class="${cls.join(' ')} to-num s-${suit.toLowerCase()} ${mine ? 'is-hidden' : ''}" role="img" aria-label="${label}" title="${label}" ${k ? raw(`data-k="${k}"`) : ''}>
-        <b>${cardValue(id)}</b><i>${size === 'xs' ? '' : size === 'sm' ? suit[0] : suit}</i>${mine ? raw(`<span class="to-eye">${ICON_HIDDEN}</span>`) : ''}</span>`;
+      c.push(`s-${suit.toLowerCase()}`);
+      if (mine) c.push('is-mine');
+      const band = size === 'lg' || size === 'md' ? suit : suit[0];
+      const num = rooted ? h`<b class="to-rt">${raw(radical(cardValue(id)))}</b>` : h`<b>${cardValue(id)}</b>`;
+      const body = h`${num}<i>${band}</i>${mine ? raw(`<span class="to-eye">${ICON_HIDDEN}</span>`) : ''}`;
+      if (tag === 'button') return h`<button type="button" class="${c.join(' ')}" ${raw(attrs)}>${body}</button>`;
+      return h`<span class="${c.join(' ')}" role="img" aria-label="${label}" title="${label}">${body}</span>`;
     }
-    const sym = isRoot(id) ? '√' : '×';
-    const label = isRoot(id) ? 'Square root card' : 'Multiply card';
-    return h`<span class="${cls.join(' ')} to-sp" role="img" aria-label="${label}" title="${label}">${sym}</span>`;
+    // A special card on its own: a chalk mark.
+    return isRoot(id) ? chalk('r', { cls: 'to-sp' }) : chalk('x', { cls: 'to-sp' });
   }
 
-  function opToken(op, { out = false, x = false } = {}) {
-    const name = out ? `${OP_NAME[op] || op} (discarded)` : OP_NAME[op] || op;
-    return h`<span class="to-op ${out ? 'out' : ''} ${x ? 'is-x' : ''}" role="img" aria-label="${name}" title="${name}">${OP_TEXT[op]}</span>`;
+  /** An operator or √ card: a chalk mark on bare slate. */
+  function chalk(kind, { out = false, pending = false, fresh = false, cls = '' } = {}) {
+    const name = kind === 'r' ? 'square root' : OP_NAME[kind];
+    const label = pending ? 'times, discard not chosen yet' : out ? `${name} (discarded)` : name;
+    return h`<span class="to-op ${kind === 'r' ? 'is-root' : ''} ${kind === 'x' ? 'is-x' : ''} ${out ? 'out' : ''} ${pending ? 'pending' : ''} ${fresh ? 'to-new' : ''} ${cls}" role="img" aria-label="${label}" title="${label}">${raw(kind === 'r' ? ROOT_SVG : OP_SVG[kind])}</span>`;
   }
 
-  /** The number cards of a seat: hidden first, then face up, then empty slots still to come. */
-  function numberRow(p, size, { mine = false } = {}) {
+  /** A seat's number cards: hidden first, then face up, then empty slots still to come. */
+  function numberTiles(p, size, { mine = false } = {}) {
     const g = ui.g;
     const ids = [];
     if (p.hidden) ids.push(p.hidden);
@@ -167,48 +254,68 @@ export function mount(root, ctx) {
     for (let i = 0; i < slots; i++) {
       const id = ids[i] || null;
       const isHidden = i === 0 && !!p.hidden;
-      const flip = isHidden && id !== 'back' && !mine && ui.flipNow?.has(p.id);
-      const fresh = id && id !== 'back' && !ui.seen.has(`${p.id}:${id}`) && !flip;
+      const fresh = id && id !== 'back' && !ui.seen.has(`${p.id}:${id}`);
       if (id) ui.seenNext.add(`${p.id}:${id}`);
-      out.push(card(id, { size, mine: mine && isHidden, fresh, flip }));
+      out.push(tile(id, { size, mine: mine && isHidden, fresh }));
     }
     return out;
   }
 
-  function extrasRow(p, size) {
+  /** √ cards, operators held, a × still waiting on its discard, then what was discarded. */
+  function chalkRow(p) {
     const roots = p.specials.filter(isRoot).map((id) => {
       const fresh = !ui.seen.has(`${p.id}:${id}`);
       ui.seenNext.add(`${p.id}:${id}`);
-      return card(id, { size, fresh });
+      return chalk('r', { fresh });
     });
-    return roots;
-  }
-
-  /** √ cards as small chalk marks, for the compact seats. */
-  function rootTokens(p) {
-    return p.specials.filter(isRoot).map((id) => {
-      const fresh = !ui.seen.has(`${p.id}:${id}`);
-      ui.seenNext.add(`${p.id}:${id}`);
-      return h`<span class="to-op to-op-root ${fresh ? 'to-new' : ''}" role="img" aria-label="Square root card" title="Square root card">√</span>`;
-    });
-  }
-
-  function opsRow(p) {
-    // A × whose owner is still choosing a discard is already face up: show it, waiting.
     const pending = p.specials.filter(isTimes).length - p.ops.filter((o) => o === 'x').length;
     return [
-      ...p.ops.map((op) => opToken(op, { x: op === 'x' })),
-      ...Array.from({ length: Math.max(0, pending) }, () => h`<span class="to-op is-x pending" role="img" aria-label="Multiply card, discard not chosen yet" title="Multiply card, discard not chosen yet">×</span>`),
-      ...p.opsOut.map((op) => opToken(op, { out: true })),
-      ...p.dropped.map(() => opToken('x', { out: true, x: true })),
+      ...roots,
+      ...p.ops.map((op) => chalk(op)),
+      ...Array.from({ length: Math.max(0, pending) }, () => chalk('x', { pending: true })),
+      ...p.opsOut.map((op) => chalk(op, { out: true })),
+      ...p.dropped.map(() => chalk('x', { out: true })),
     ];
+  }
+
+  /** High at the top, Low at the bottom; Swing lights both ends. */
+  function gauge(decl) {
+    const label = decl ? `Declared ${DECL_TEXT[decl]}` : 'No declaration';
+    return h`<span class="to-gauge ${decl ? `d-${decl}` : ''}" role="img" aria-label="${label}" title="${label}"><i class="hi"></i><i class="lo"></i></span>`;
+  }
+
+  /** The 1-to-20 number line: the target ringed at its end, a marker at the result, the gap between. */
+  function numberLine(value, side, label) {
+    const pos = (x) => ((Math.max(1, Math.min(20, x)) - 1) / 19) * 100;
+    const v = value == null ? pos(TARGET[side]) : pos(value);
+    const t = pos(TARGET[side]);
+    const off = value == null ? '' : value < 1 - 1e-9 ? 'off-lo' : value > 20 + 1e-9 ? 'off-hi' : '';
+    const style = `--v:${v.toFixed(2)}%;--t:${t}%;--a:${Math.min(v, t).toFixed(2)}%;--w:${Math.abs(v - t).toFixed(2)}%`;
+    return h`<span class="to-nl t-${side}" role="img" aria-label="${label}" title="${label}">
+      <b class="to-nl-end lo">1</b>
+      <span class="to-nl-in" style="${style}">${raw(AXIS_SVG)}<i class="to-nl-gap"></i><i class="to-nl-mark ${off}"></i></span>
+      <b class="to-nl-end hi">20</b>
+    </span>`;
+  }
+
+  /** A submitted equation, written in chalk: numbers in crisp mono, operators as chalk marks. */
+  function eqChalk(eq) {
+    const rooted = new Set(eq.sqrt);
+    const parts = [];
+    eq.nums.forEach((id, i) => {
+      parts.push(rooted.has(id) ? h`<span class="to-tk to-rt">${raw(radical(cardValue(id)))}</span>` : h`<span class="to-tk">${cardValue(id)}</span>`);
+      if (i < eq.ops.length) parts.push(h`<span class="to-tko">${raw(OP_SVG[eq.ops[i]])}</span>`);
+    });
+    return parts;
   }
 
   // ---- the pot ---------------------------------------------------------------------------------------
 
+  /** The last hand can be looked back at while the cards are dealt and bet on. */
+  const peekable = (g) => g.phase === 'deal' || g.phase.startsWith('betting');
+
   function renderPot() {
     const g = ui.g;
-    const prevResult = g.last;
     const betting = g.phase.startsWith('betting');
     patch(
       el.pot,
@@ -217,26 +324,11 @@ export function mount(root, ctx) {
         <div><dt>Cap ${raw(ctx.hint('actions', 'the-cap', 'The cap').s)}</dt><dd class="num">${g.cap ?? '–'}</dd></div>
         ${betting ? h`<div><dt>To match</dt><dd class="num">${g.high}</dd></div>` : ''}
         ${g.carried ? h`<div><dt>Carried in</dt><dd class="num">${g.carried}</dd></div>` : ''}
-      </dl>
-      ${prevResult && !g.result ? h`<button class="btn sm secondary to-last-btn" type="button" data-k="last" data-last aria-expanded="${ui.showLast ? 'true' : 'false'}">${ui.showLast ? 'Hide last hand' : `Hand ${prevResult.hand} result`}</button>` : ''}`.s,
+      </dl>`.s,
     );
   }
 
-  // ---- the reveal -------------------------------------------------------------------------------------
-
-  /** A revealed equation in chalk: each number underlined in its suit's metal. */
-  function eqHtml(eq) {
-    const root = new Set(eq.sqrt);
-    const parts = [];
-    eq.nums.forEach((id, i) => {
-      const suit = SUIT_NAME[cardSuit(id)];
-      parts.push(
-        h`<span class="to-tok s-${suit.toLowerCase()}" title="${root.has(id) ? 'square root of ' : ''}${cardValue(id)} ${suit}">${root.has(id) ? '√' : ''}${cardValue(id)}</span>`,
-      );
-      if (i < eq.ops.length) parts.push(h`<span class="to-eop">${OP_TEXT[eq.ops[i]]}</span>`);
-    });
-    return parts;
-  }
+  // ---- what happened ----------------------------------------------------------------------------------
 
   function summary(r) {
     if (r.kind === 'fold') return h`${who(r.winner)} ${isMe(r.winner) ? 'take' : 'takes'} the pot <b class="to-plus num">+${r.amount}</b>`;
@@ -249,151 +341,189 @@ export function mount(root, ctx) {
     }
     return h`No winner. The pot of <span class="num">${r.pot}</span> carries over`;
   }
+  const outLines = (r) => (r.out || []).map((id) => h`<span class="to-out-line">${who(id)} ${isMe(id) ? 'are' : 'is'} out of chips.</span>`);
 
-  function renderResult() {
+  // ---- the ledger ---------------------------------------------------------------------------------------
+
+  /** The result the ledger is showing: this hand's showdown, or the last one when asked for. */
+  function revealed() {
     const g = ui.g;
-    const r = g.result || (ui.showLast ? g.last : null);
-    el.result.hidden = !r;
-    if (!r) return patch(el.result, '');
-    const old = r !== g.result;
-    const outs = (r.out || []).map((id) => h`<p class="to-out-line">${who(id)} ${isMe(id) ? 'are' : 'is'} out of chips.</p>`);
-    if (r.kind === 'fold') {
-      patch(
-        el.result,
-        h`<header class="to-res-head"><h2>${old ? `Hand ${r.hand}` : 'Pot won'} ${raw(ctx.hint('round-flow', 'everyone-else-folds', 'Everyone else folds').s)}</h2><span class="to-res-pot">Pot <b class="num">${r.pot}</b></span></header>
-        <p class="to-res-sum">${summary(r)}</p>${outs}`.s,
-      );
-      return;
+    if (g.result?.kind === 'showdown') return g.result;
+    if (ui.showLast && g.last?.kind === 'showdown') return g.last;
+    return null;
+  }
+
+  function badge(text, cls = '') {
+    return h`<span class="badge ${cls}">${text}</span>`;
+  }
+  function presence(p) {
+    const s = ctx.seat(p.id);
+    return s && !s.connected ? badge(s.away ? 'Away' : 'Reconnecting') : '';
+  }
+  function whoCell(p, sub = '') {
+    return h`<span class="to-who"><span class="to-name"><span class="who-name">${p.name}</span>${isMe(p.id) ? h`<span class="to-you">you</span>` : ''}${
+      p.first && p.inHand && !p.out ? h`<span class="to-first" title="First to act this hand">1st</span>` : ''
+    }</span>${sub ? h`<span class="to-sub">${sub}</span>` : ''}</span>`;
+  }
+
+  /** A row at the table: the player's cards, operators, what they did last, what they have in. */
+  function tableRow(p, i) {
+    const g = ui.g;
+    // Whose turn it is. On your own turn the status bar and your controls say so already.
+    const acting = g.hud.actor === p.id && !isMe(p.id);
+    const won = g.result?.kind === 'fold' && g.result.winner === p.id;
+    let act = '';
+    if (p.out && !p.inHand) act = badge('Out');
+    else if (won) act = h`<span class="to-won num">+${g.result.amount}</span>`;
+    else if (p.folded) act = badge(p.eqFold ? 'Ran out of time' : 'Folded');
+    else if (p.locked) act = h`<span class="badge to-b-locked">${raw(ICON_LOCK)}Locked</span>`;
+    else if (p.last && (g.phase === 'deal' || g.phase.startsWith('betting'))) act = h`<span class="to-last">${lastText(p.last)}</span>`;
+    if (p.out && p.inHand) act = h`${act}${badge('Out')}`;
+    const html = h`<span class="seatno">${seatNo(i)}</span>
+      ${whoCell(p)}
+      <span class="to-cards">${p.inHand ? numberTiles(p, 'row', { mine: isMe(p.id) }) : ''}</span>
+      <span class="to-ops">${p.inHand ? chalkRow(p) : ''}</span>
+      <span class="to-act">${act}${presence(p)}</span>
+      <span class="to-in">${p.inHand && !p.out ? h`In <b class="num">${p.committed}</b>` : ''}</span>
+      <span class="score">${p.chips}</span>`.s;
+    const cls = ['to-p', acting ? 'acting' : '', isMe(p.id) ? 'me' : '', p.folded ? 'folded' : '', p.out ? 'out' : '', won ? 'winner' : ''];
+    return { key: `t:${p.id}`, cls: cls.filter(Boolean).join(' '), html, label: p.name };
+  }
+
+  /** A row at the showdown: hidden card turned over, declaration, each equation and its distance. */
+  function revealRow(p, i, r, anim) {
+    const e = r.entries.find((x) => x.id === p.id);
+    const won = e?.won || 0;
+    let sub = '';
+    let lines = '';
+    if (!e) sub = p.out && !p.inHand ? 'Out' : 'Folded';
+    else if (e.fold) sub = 'Ran out of time';
+    else {
+      if (e.decl === 'swing' && r.swing !== e.id) sub = 'Swing missed';
+      lines = e.eqs.map((x, j) => {
+        const paid = (r.outcome === 'swing' && r.swing === e.id) || r[x.side] === e.id;
+        const value = eqFloat(x.eq);
+        const label = `${x.value.text}, ${x.dist} from ${TARGET[x.side]}`;
+        return h`<span class="to-ln ${x.side} ${paid ? 'paid' : ''}" style="--j:${j}">
+          <span class="to-ln-eq">${eqChalk(x.eq)}</span>
+          <span class="to-ln-res"><span class="to-res-w">= ${x.value.text}</span>${raw(underline(paid))}</span>
+          ${numberLine(value, x.side, label)}
+          <span class="to-ln-dist num" title="${x.dist} from ${TARGET[x.side]}">${x.dist}</span>
+        </span>`;
+      });
     }
-    const order = [...r.entries].sort((a, b) => b.won - a.won);
-    const entries = order.map((e) => {
-      const lines = e.fold
-        ? h`<p class="to-entry-fold">Ran out of time</p>`
-        : e.eqs.map((x) => {
-            const paid = (r.outcome === 'swing' && r.swing === e.id) || r[x.side] === e.id;
-            const best = (x.side === 'high' ? r.bestHigh : r.bestLow) === e.id;
-            return h`<div class="to-line ${paid ? 'won' : ''}">
-              <span class="to-line-side">${SIDES[x.side]}</span>
-              <span class="to-eqs">${eqHtml(x.eq)}</span>
-              <span class="to-eqres">= ${x.value.text}</span>
-              <span class="to-eqdist"><b class="num">${x.dist}</b> from ${TARGET[x.side]}</span>
-              ${paid ? h`<span class="badge to-badge-win">Won</span>` : best ? h`<span class="badge">Closest</span>` : ''}
-            </div>`;
-          });
-      const swingMiss = e.decl === 'swing' && r.swing !== e.id;
-      return h`<li class="to-entry ${e.won ? 'winner' : ''} ${isMe(e.id) ? 'me' : ''}">
-        <div class="to-entry-head">
-          ${card(e.hidden, { size: 'sm' })}
-          <span class="to-entry-who"><span class="to-entry-name">${who(e.id)}</span>
-            <span class="to-entry-tags">${e.decl ? h`<span class="tag">${DECL_TEXT[e.decl]}</span>` : ''}${swingMiss ? h`<span class="badge to-badge-miss">Swing missed</span>` : ''}</span></span>
-          <span class="to-entry-won num">${e.won ? `+${e.won}` : ''}</span>
-        </div>
-        <div class="to-lines">${lines}</div>
-      </li>`;
-    });
+    if (p.out && e) sub = sub ? `${sub}, out` : 'Out of chips';
+    const html = h`<span class="seatno">${seatNo(i)}</span>
+      ${whoCell({ ...p, first: false }, sub)}
+      <span class="to-hid">${e ? tile(e.hidden, { size: 'row' }) : ''}</span>
+      <span class="to-gcell">${e && !e.fold ? gauge(e.decl) : ''}</span>
+      <span class="to-lines">${lines}</span>
+      <span class="to-won num">${won ? `+${won}` : ''}</span>
+      <span class="score">${won && anim ? h`<span class="to-sc-old">${p.chips - won}</span><span class="to-sc-new">${p.chips}</span>` : p.chips}</span>`.s;
+    const cls = ['to-p', 'sd', isMe(p.id) ? 'me' : '', won ? 'winner' : '', !e || e.fold ? 'folded' : '', e?.eqs.length === 2 ? 'two' : '', anim ? 'to-anim' : ''];
+    return { key: `r${r.hand}:${p.id}`, cls: cls.filter(Boolean).join(' '), html, i, label: p.name };
+  }
+
+  function renderLedger() {
+    const g = ui.g;
+    const r = revealed();
+    const n = g.players.length;
+    el.ledger.dataset.n = n;
+    el.ledger.style.setProperty('--n', n);
+    el.ledger.classList.toggle('is-reveal', !!r);
+    let anim = false;
+    if (r) {
+      const key = `${r.hand}`;
+      if (r === g.result && ui.revealKey !== key) {
+        ui.revealKey = key;
+        ui.revealAt = performance.now();
+      }
+      anim = r === g.result && performance.now() - ui.revealAt < REVEAL_MS;
+    }
+    ui.revealAnim = anim;
+    patchRows(
+      el.ledger,
+      g.players.map((p, i) => (r ? revealRow(p, i, r, anim) : tableRow(p, i))),
+    );
+    // While the next hand is dealt and bet on, the last hand's result stays in a line above the
+    // ledger, and its full reveal can be brought back.
+    const last = g.last && !g.result && peekable(g) ? g.last : null;
+    el.cap.hidden = !last;
     patch(
-      el.result,
-      h`<header class="to-res-head"><h2>${old ? `Hand ${r.hand} showdown` : 'Showdown'} ${raw(ctx.hint('scoring', null, 'Scoring').s)}</h2><span class="to-res-pot">Pot <b class="num">${r.pot}</b></span></header>
-      <p class="to-res-sum">${summary(r)}</p>${outs}
-      <ul class="to-entries">${entries}</ul>`.s,
+      el.cap,
+      last
+        ? h`<span class="label">Hand ${last.hand}</span><span class="to-cap-line">${summary(last)}</span>${
+            last.kind === 'showdown'
+              ? h`<button class="btn sm secondary to-last-btn" type="button" data-k="last" data-last aria-expanded="${ui.showLast ? 'true' : 'false'}">${ui.showLast ? 'Back to the table' : `Show hand ${last.hand}`}</button>`
+              : ''
+          }`.s
+        : '',
     );
   }
 
-  // ---- other players ----------------------------------------------------------------------------------
+  // ---- your side of the table ------------------------------------------------------------------------
 
-  function seatHtml(p) {
-    const g = ui.g;
-    const acting = g.hud.actor === p.id;
-    const status = p.out
-      ? h`<span class="badge to-b-out">Out</span>`
-      : p.folded
-        ? h`<span class="badge">Folded</span>`
-        : p.locked
-          ? h`<span class="badge to-b-locked">${raw(ICON_LOCK)}Locked</span>`
-          : '';
-    const away = ctx.seat(p.id);
-    const gone = away && !away.connected ? h`<span class="badge">${away.away ? 'Away' : 'Reconnecting'}</span>` : '';
-    // Dealt into this hand: a player who went out in it keeps their cards on view until the next hand.
-    const inHand = p.inHand;
-    return h`<article class="to-seat ${acting ? 'acting' : ''} ${p.folded ? 'folded' : ''} ${p.out ? 'out' : ''}" aria-label="${p.name}">
-      <header class="to-seat-head">
-        <span class="to-seat-name">${p.name}</span>
-        ${p.first && inHand ? h`<span class="to-first" title="First to act this hand" aria-label="First to act this hand">1st</span>` : ''}
-        ${status}${gone}
-        <span class="to-chips num" title="${plural(p.chips, 'chip')}">${p.chips}</span>
-      </header>
-      ${inHand
-        ? h`<div class="to-seat-cards">${numberRow(p, 'sm')}</div>
-          <div class="to-seat-foot"><span class="to-ops">${rootTokens(p)}${opsRow(p)}</span>
-            <span class="to-seat-bet">${p.last && !p.folded ? h`<span class="to-last">${lastText(p.last)}</span>` : ''}<span class="to-in">In <b class="num">${p.committed}</b></span></span></div>`
-        : ''}
-    </article>`;
-  }
-
-  function renderSeats() {
-    const g = ui.g;
-    const n = g.players.length;
-    const mine = g.players.findIndex((p) => isMe(p.id));
-    const others = mine < 0 ? g.players : Array.from({ length: n - 1 }, (_, k) => g.players[(mine + 1 + k) % n]);
-    patch(el.seats, h`${others.map(seatHtml)}`.s);
-  }
-
-  // ---- you ------------------------------------------------------------------------------------------------
-
-  function renderMe() {
+  function renderDesk() {
     const g = ui.g;
     const p = ctx.you ? player(ctx.you) : null;
-    el.me.hidden = !p;
-    if (!p) return;
     const you = g.you || {};
-    el.me.classList.toggle('my-turn', !!g.hud.yourTurn);
-    patch(
-      el.meHead,
-      h`<h2 class="to-me-title">Your hand</h2>
-      ${p.first && p.inHand && !p.out ? h`<span class="to-first" title="First to act this hand">1st</span>` : ''}
-      ${p.out ? h`<span class="badge to-b-out">Out</span>` : p.folded ? h`<span class="badge">Folded</span>` : ''}
-      <span class="to-me-stats">${p.inHand && !p.out ? h`<span class="to-in">In <b class="num">${p.committed}</b></span>` : ''}<span class="to-chips num" title="${plural(p.chips, 'chip')}">${p.chips}</span></span>`.s,
-    );
-    const inBuilder = g.phase === 'equation' && !!you.draft;
-    if (p.inHand && !inBuilder) {
+    const r = g.result;
+    // Watchers see the summary only.
+    el.desk.hidden = !p && !r;
+    el.board.classList.toggle('no-desk', el.desk.hidden);
+    el.sum.hidden = !r;
+    // While the showdown is being written in, the summary waits for the last row.
+    el.desk.classList.toggle('to-anim', !!ui.revealAnim && r?.kind === 'showdown');
+    el.desk.style.setProperty('--n', g.players.length);
+    if (r) {
+      patch(el.sum, h`<p class="to-sum-line">${summary(r)}</p>${(r.out || []).length ? h`<p class="to-outs">${outLines(r)}</p>` : ''}`.s);
+    } else patch(el.sum, '');
+    const inBuilder = !r && g.phase === 'equation' && !!you.draft;
+    // Looking back at the last showdown: the ledger needs the room, so your cards step aside
+    // (your actions stay).
+    const peeking = !r && !!revealed();
+    const showHand = !!p && !r && p.inHand && !inBuilder && !peeking;
+    el.hand.hidden = !showHand;
+    if (showHand) {
       patch(
         el.hand,
-        h`<div class="to-hand-group"><span class="label">Numbers</span><div class="to-hand-cards">${numberRow(p, 'md', { mine: true })}</div></div>
-        ${p.specials.some(isRoot) ? h`<div class="to-hand-group"><span class="label">Roots</span><div class="to-hand-cards">${extrasRow(p, 'md')}</div></div>` : ''}
-        <div class="to-hand-group"><span class="label">Operators</span><div class="to-hand-ops">${opsRow(p)}</div></div>`.s,
+        h`<span class="label to-desk-label">Your hand</span>
+        <div class="to-track"><span class="to-tiles">${numberTiles(p, 'lg', { mine: true })}</span><span class="to-chalks">${chalkRow(p)}</span></div>`.s,
       );
     } else patch(el.hand, '');
 
-    // What you can do now.
-    const xc = you.xChoice;
-    const betting = g.phase.startsWith('betting') && p.inHand && !p.folded && !p.out;
-    const building = g.phase === 'equation' && you.draft && !you.locked;
+    const xc = !r && you.xChoice;
+    const betting = !r && g.phase.startsWith('betting') && p && p.inHand && !p.folded && !p.out;
     el.x.hidden = !xc;
     el.bet.hidden = !betting;
-    el.eq.hidden = !(g.phase === 'equation' && you.draft);
+    el.eq.hidden = !inBuilder;
     if (xc) renderX(p);
     if (betting) renderBet(p, you.legal);
-    if (g.phase === 'equation' && you.draft) renderEq(you, building);
+    if (inBuilder) renderEq(you, !you.locked);
     else patch(el.eq, '');
 
     let note = '';
-    if (p.out) note = p.inHand ? '' : 'Out of chips';
-    else if (!p.inHand) note = 'Sitting out this hand';
-    else if (p.folded && !['showdown', 'won'].includes(g.phase)) note = p.eqFold ? 'Ran out of time' : 'Folded';
-    else if (g.phase === 'deal' && !xc && g.hud.actor) note = `${nameOf(g.hud.actor)} is choosing a discard`;
+    if (p && !r) {
+      if (p.out) note = p.inHand ? '' : 'Out of chips';
+      else if (!p.inHand) note = 'Sitting out this hand';
+      else if (p.folded) note = p.eqFold ? 'Ran out of time' : 'Folded';
+      else if (g.phase === 'deal' && !xc && g.hud.actor) note = `${nameOf(g.hud.actor)} is choosing a discard`;
+    }
     el.note.hidden = !note;
     el.note.textContent = note;
+    el.desk.classList.toggle('my-turn', !!g.hud.yourTurn);
+    el.desk.classList.toggle('is-sum', !!r);
+    el.desk.classList.toggle('is-peek', peeking);
   }
 
   function renderX(p) {
     const has = (op) => p.ops.includes(op);
     patch(
       el.x,
-      h`<div class="to-x-head">${card('x1', { size: 'sm' })}<span class="to-x-title">You drew a × ${raw(ctx.hint('round-flow', 'special-cards', 'Special cards').s)}</span></div>
-      <div class="to-x-btns">
-        <button class="btn primary lg" type="button" data-k="x+" data-x="+" ${disabledAttrs(!has('+') && 'Your + is already gone.')}>Discard +</button>
-        <button class="btn primary lg" type="button" data-k="x-" data-x="-" ${disabledAttrs(!has('-') && 'Your − is already gone.')}>Discard ${raw('&minus;')}</button>
-      </div>`.s,
+      h`<span class="to-x-card">${chalk('x', { pending: true })}</span>
+      <button class="btn lg" type="button" data-k="x+" data-x="+" ${disabledAttrs(!has('+') && 'Your + is already gone.')}>Discard +</button>
+      <button class="btn lg" type="button" data-k="x-" data-x="-" ${disabledAttrs(!has('-') && 'Your − is already gone.')}>Discard ${raw('&minus;')}</button>
+      ${raw(ctx.hint('round-flow', 'special-cards', 'Special cards').s)}`.s,
     );
   }
 
@@ -421,7 +551,7 @@ export function mount(root, ctx) {
     const lockAmt = notYet || capped;
     el.amt.disabled = !!lockAmt;
     for (const b of el.steps) disable(b, lockAmt);
-    root.querySelector('.to-amt').hidden = !range;
+    el.amtBox.hidden = !range;
     if (range) {
       el.amt.min = range.min;
       el.amt.max = range.max;
@@ -462,75 +592,71 @@ export function mount(root, ctx) {
     return '';
   }
 
+  /** The live result: written in chalk and underlined, with its distance from the target. */
   function resultHtml(hand, eq, side) {
     const c = checkEquation(hand, eq);
-    if (!c.ok) return h`<span class="to-res-bad">${c.reason === 'div0' ? 'Divides by 0' : c.error}</span>`;
+    if (!c.ok) return h`<span class="warn-box to-res-bad">${c.reason === 'div0' ? 'Divides by 0' : c.error}</span>`;
     const v = formatValue(c.value);
     const sides = side ? [side] : ['high', 'low'];
-    return h`<span class="to-res-val">= ${v.text}</span>${v.approx ? h`<span class="to-res-approx num">${raw('&asymp;')}${v.approx}</span>` : ''}
-      <span class="to-res-dist">${sides.map((sd) => h`<span><b class="num">${formatDist(distance(c.value, TARGET[sd]))}</b> from ${TARGET[sd]}</span>`)}</span>`;
+    return h`<span class="to-ln-res"><span class="to-res-w">= ${v.text}</span>${raw(underline(false))}</span>
+      <span class="to-res-dist">${v.approx ? h`<span class="num to-res-approx">${raw('&asymp;')}${v.approx}</span>` : ''}${sides.map(
+        (sd) => h`<span><b class="num">${formatDist(distance(c.value, TARGET[sd]))}</b> from ${TARGET[sd]}</span>`,
+      )}</span>`;
   }
 
   function rowHtml(hand, row, side, editable) {
     const s = ui.eq;
     const eq = s[row];
-    const root = new Set(eq.sqrt);
+    const rooted = new Set(eq.sqrt);
     const full = eq.sqrt.length >= hand.roots;
     const sel = s.sel && s.sel.row === row ? s.sel : null;
     const items = [];
     eq.nums.forEach((id, i) => {
-      const on = root.has(id);
+      const on = rooted.has(id);
       const selN = sel && sel.kind === 'n' && sel.i === i;
       const suit = SUIT_NAME[cardSuit(id)];
-      items.push(h`<div class="to-term-col">
-        <button type="button" class="pc to-pc md to-num s-${suit.toLowerCase()} to-slot-n ${selN ? 'sel' : ''} ${id === hand.numbers[0] ? 'is-hidden' : ''}" data-k="${row}-n-${i}" data-slot="${row}:n:${i}"
-          aria-pressed="${selN ? 'true' : 'false'}" aria-label="${on ? 'square root of ' : ''}${cardValue(id)} ${suit}" ${editable ? '' : 'disabled'}>
-          ${on ? h`<span class="to-rt-in">√</span>` : ''}<b>${cardValue(id)}</b><i>${suit}</i></button>
+      const attrs = `data-k="${row}-n-${i}" data-slot="${row}:n:${i}" aria-pressed="${selN ? 'true' : 'false'}" aria-label="${on ? 'square root of ' : ''}${cardValue(id)} ${suit}" ${editable ? '' : 'disabled'}`;
+      items.push(h`<span class="to-term">
         ${hand.roots
           ? h`<button type="button" class="to-root ${on ? 'on' : ''}" data-k="${row}-r-${i}" data-root="${row}:${i}" aria-pressed="${on ? 'true' : 'false'}"
-              aria-label="Square root on ${cardValue(id)}" ${editable ? disabledAttrs(!on && full && 'Every √ is already on a number.') : 'disabled'}>√</button>`
+              aria-label="Square root on ${cardValue(id)}" ${editable ? disabledAttrs(!on && full && 'Every √ is already on a number.') : 'disabled'}>${raw(ROOT_SVG)}</button>`
           : ''}
-      </div>`);
+        ${tile(id, { size: 'lg', tag: 'button', attrs, cls: `to-slot-n ${selN ? 'sel' : ''} ${id === hand.numbers[0] ? 'is-mine' : ''}`, rooted: on })}
+      </span>`);
       if (i < eq.ops.length) {
         const op = eq.ops[i];
         const selO = sel && sel.kind === 'o' && sel.i === i;
         items.push(h`<button type="button" class="to-op to-slot-o ${op === 'x' ? 'is-x' : ''} ${selO ? 'sel' : ''}" data-k="${row}-o-${i}" data-slot="${row}:o:${i}"
-          aria-pressed="${selO ? 'true' : 'false'}" aria-label="${OP_NAME[op]}" ${editable ? '' : 'disabled'}>${OP_TEXT[op]}</button>`);
+          aria-pressed="${selO ? 'true' : 'false'}" aria-label="${OP_NAME[op]}" ${editable ? '' : 'disabled'}>${raw(OP_SVG[op])}</button>`);
       }
     });
-    return h`<div class="to-row" data-row="${row}">
-      <div class="to-row-head"><span class="to-row-side">${side ? `${SIDES[side]} · ${TARGET[side]}` : 'Your equation'}</span><span class="to-row-res">${resultHtml(hand, eq, side)}</span></div>
-      <div class="to-row-eq" role="group" aria-label="${side ? `${SIDES[side]} equation` : 'Equation'}">${items}</div>
+    const name = side ? `${SIDES[side]} equation` : 'Equation';
+    return h`<div class="to-row ${side ? `t-${side}` : ''} ${hand.roots ? 'has-roots' : ''}" data-row="${row}">
+      <div class="to-row-eq to-track" role="group" aria-label="${name}">${items}</div>
+      <div class="to-row-res">${resultHtml(hand, eq, side)}</div>
     </div>`;
   }
 
   function renderEq(you, editable) {
     const s = ui.eq;
     const hand = you.hand;
-    if (!editable) {
-      // Locked in: what you submitted, read-only.
-      const decl = you.sub?.decl || s.decl;
-      patch(
-        el.eq,
-        h`<div class="to-locked"><span class="to-locked-tag">${raw(ICON_LOCK)}Locked in</span><span class="tag">${DECL_TEXT[decl]}</span></div>
-        <div class="to-rows">${rowsFor(decl).map(({ row, side }) => rowHtml(hand, row, side, false))}</div>`.s,
-      );
-      return;
-    }
+    const decl = editable ? s.decl : you.sub?.decl || s.decl;
     const why = ui.locking ? 'Locking in…' : lockReason(hand);
+    const declBtn = (d) =>
+      h`<button type="button" class="btn to-decl-btn d-${d}" data-k="decl-${d}" data-decl="${d}" aria-pressed="${decl === d ? 'true' : 'false'}" ${editable ? '' : 'disabled'}>${DECL_TEXT[d]}${
+        d === 'swing' ? '' : h`<span class="to-decl-t num">${TARGET[d]}</span>`
+      }</button>`;
     patch(
       el.eq,
-      h`<div class="to-decl" role="group" aria-label="Declaration">
-        <span class="label">Declare</span>
-        ${['high', 'low', 'swing'].map(
-          (d) => h`<button type="button" class="btn to-decl-btn" data-k="decl-${d}" data-decl="${d}" aria-pressed="${s.decl === d ? 'true' : 'false'}">${DECL_TEXT[d]}<span class="to-decl-t num">${d === 'swing' ? '20 + 1' : TARGET[d]}</span></button>`,
-        )}
-        ${raw(ctx.hint('building-equations', 'declare', 'Declare').s)}
-      </div>
-      <div class="to-rows">${rowsFor(s.decl).map(({ row, side }) => rowHtml(hand, row, side, true))}</div>
-      <div class="to-lock-row">
-        <button type="button" class="btn primary lg to-lock" data-k="lock" data-lock ${disabledAttrs(why)}>Lock in</button>
-        ${raw(ctx.hint('building-equations', 'building-and-locking-in', 'Building and locking in').s)}
+      h`<div class="to-build ${decl ? `d-${decl}` : ''}">
+        <div class="to-decl" role="group" aria-label="Declaration">
+          <span class="to-rail" aria-hidden="true"><i class="hi"></i><i class="lo"></i></span>
+          ${declBtn('high')}${declBtn('swing')}${declBtn('low')}
+          ${editable
+            ? h`<span class="to-lock-row"><button type="button" class="btn primary to-lock" data-k="lock" data-lock ${disabledAttrs(why)}>Lock in</button>${raw(ctx.hint('building-equations', 'declare', 'Declare').s)}</span>`
+            : h`<span class="to-lock-row to-locked">${raw(ICON_LOCK)}Locked in</span>`}
+        </div>
+        <div class="to-rows">${rowsFor(decl).map(({ row, side }) => rowHtml(hand, row, side, editable))}</div>
       </div>`.s,
     );
   }
@@ -642,7 +768,22 @@ export function mount(root, ctx) {
   function renderLog() {
     const items = [...ui.g.log].reverse().map((e) => h`<li class="${e.k === 'hand' ? 'to-log-hand' : ''}">${logLine(e)}</li>`);
     patch(el.log, h`${items}`.s);
+    fitLog();
   }
+  /** The log shows the newest lines that fit whole; older ones wait out of sight. */
+  function fitLog() {
+    const room = el.log.clientHeight;
+    let full = false;
+    for (const li of el.log.children) {
+      li.hidden = false;
+      if (full || li.offsetTop + li.offsetHeight > room) {
+        li.hidden = true;
+        full = true;
+      }
+    }
+  }
+  const logSize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => fitLog()) : null;
+  logSize?.observe(el.log);
 
   // ---- render --------------------------------------------------------------------------------------------
 
@@ -652,21 +793,12 @@ export function mount(root, ctx) {
     if (ui.seenHand !== g.hand) {
       ui.seenHand = g.hand;
       ui.seen = new Set();
-      ui.shownHidden = new Set();
     }
-    // Hidden cards turning over at the showdown flip once.
-    ui.flipNow = new Set();
-    for (const p of g.players) {
-      if (p.hidden && p.hidden !== 'back' && !isMe(p.id) && !ui.shownHidden.has(p.id)) {
-        ui.shownHidden.add(p.id);
-        ui.flipNow.add(p.id);
-      }
-    }
+    if (!g.last || !peekable(g)) ui.showLast = false;
     ui.seenNext = new Set(ui.seen);
     renderPot();
-    renderResult();
-    renderSeats();
-    renderMe();
+    renderLedger();
+    renderDesk();
     renderLog();
     ui.seen = ui.seenNext;
   }
@@ -748,6 +880,8 @@ export function mount(root, ctx) {
   root.addEventListener('input', onInput);
   root.addEventListener('focusout', onBlur);
   root.addEventListener('keydown', onKey);
+  // The reveal is written in over a couple of seconds; drop its animation classes once it's done.
+  let revealTimer = null;
 
   return {
     update(game, room) {
@@ -759,8 +893,16 @@ export function mount(root, ctx) {
       } else if (ui.eq && game.phase !== 'equation') ui.eq = null;
       if (game.result) ui.showLast = false;
       render();
+      if (game.result?.kind === 'showdown' && !revealTimer) {
+        revealTimer = setTimeout(() => {
+          revealTimer = null;
+          render();
+        }, REVEAL_MS + 50);
+      }
     },
     unmount() {
+      clearTimeout(revealTimer);
+      logSize?.disconnect();
       root.removeEventListener('click', onClick);
       root.removeEventListener('input', onInput);
       root.removeEventListener('focusout', onBlur);

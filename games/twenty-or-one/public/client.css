@@ -1,132 +1,145 @@
-/* Twenty or One play screen: "The Slate". Number cards are slate tiles with crisp chalk numerals
- * and a strip of suit metal; specials and operators are chalk marks; the equation result is
- * written in the chalk hand. Colours and fonts come from the site theme (theme.css) and this
- * game's identity (identity.css); no colour is defined here. */
+/* Twenty or One play screen: one fixed board on the slate. The ledger of players runs across the
+ * top, each row holding that player's cards; your side of the table (your hand and actions, or the
+ * equation builder) sits under it, with the pot and the log beside it.
+ * Pieces: number cards are slate tiles with a metal inlay band (the suit's finish, and its letter);
+ * operators and square roots are chalk marks on bare slate; equations sit on chalk ruling; results
+ * are written in the chalk hand and underlined. Colours and fonts come from the site theme
+ * (theme.css) and this game's identity (identity.css); no colour is defined here. */
 
 .g-twenty-or-one .to {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 20px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px 16px;
 }
-.g-twenty-or-one .to-main,
-.g-twenty-or-one .to-side {
+/* Desktop: the board is exactly the space under the status bar. */
+@media (min-width: 981px) {
+  .g-twenty-or-one .to {
+    height: calc(100dvh - var(--hud-h, 61px) - 45px);
+    min-height: 520px;
+  }
+}
+.g-twenty-or-one .to-table {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  gap: 6px;
 }
-.g-twenty-or-one .panel {
-  padding: 16px 18px;
+.g-twenty-or-one .to-desk {
+  grid-column: 1;
+  grid-row: 2;
 }
-.g-twenty-or-one .panel > h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+.g-twenty-or-one .to-side {
+  grid-column: 2;
+  grid-row: 2;
 }
 
-/* ---- cards --------------------------------------------------------------------------------------- */
+/* ---- tiles: slate with a metal inlay band ---------------------------------------------------- */
 
-.g-twenty-or-one .to-pc {
+.g-twenty-or-one .to-t {
+  --tw: 50px;
+  --th: 70px;
+  --tf: 26px;
+  --band: 14px;
+  --bf: 8px;
+  --inset: 3px;
+  width: var(--tw);
+  height: var(--th);
+  padding: 0 0 calc(var(--band) + var(--inset));
+  border-radius: 3px;
+  background: var(--piece-face);
+  border: 1px solid var(--piece-edge);
+  box-shadow: inset 0 1px 0 var(--slate-hi);
+  color: var(--piece-ink);
   overflow: hidden;
 }
-.g-twenty-or-one .to-pc.md {
-  width: 52px;
-  height: 72px;
-}
-.g-twenty-or-one .to-pc.sm {
-  width: 38px;
-  height: 52px;
-}
-.g-twenty-or-one .to-pc.xs {
-  width: 26px;
-  height: 36px;
-  border-radius: var(--r-chip);
-}
-.g-twenty-or-one .to-num {
-  --strip: 13px;
-  padding-bottom: var(--strip);
-}
-.g-twenty-or-one .to-pc.sm.to-num {
-  --strip: 11px;
-}
-.g-twenty-or-one .to-pc.xs.to-num {
-  --strip: 6px;
-}
-.g-twenty-or-one .to-num b {
-  font: 600 26px/1 var(--font-mono);
+.g-twenty-or-one .to-t b {
+  font: 600 var(--tf)/1 var(--font-mono);
   color: var(--piece-ink);
 }
-.g-twenty-or-one .to-pc.sm.to-num b {
-  font-size: 19px;
-}
-.g-twenty-or-one .to-pc.xs.to-num b {
-  font-size: 14px;
-}
-/* the suit: a strip of its metal along the bottom, with its name (or letter) printed in it */
-.g-twenty-or-one .to-num i {
+/* the inlay: a band of the suit's metal set into the slate, its letter cut into it */
+.g-twenty-or-one .to-t i {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--strip);
-  background: var(--suit-metal);
-  color: var(--suit-ink);
-  font: 700 8px/13px var(--font-mono);
+  left: var(--inset);
+  right: var(--inset);
+  bottom: var(--inset);
+  height: var(--band);
+  border-radius: 1px;
+  background: var(--metal);
+  box-shadow: inset 0 1px 0 var(--metal-hi), inset 0 -1px 0 var(--metal-lo), 0 0 0 1px var(--slate-groove);
+  color: var(--metal-ink);
+  font: 700 var(--bf) / var(--band) var(--font-mono);
   font-style: normal;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.1em;
   text-align: center;
-}
-.g-twenty-or-one .to-pc.sm.to-num i {
-  font-size: 9px;
-  line-height: 11px;
-  letter-spacing: 0;
+  text-transform: uppercase;
 }
 .g-twenty-or-one .s-gold {
-  --suit-metal: var(--suit-gold);
-  --suit-ink: var(--black);
+  --metal: var(--suit-gold);
+  --metal-hi: var(--suit-gold-hi);
+  --metal-lo: var(--suit-gold-lo);
 }
 .g-twenty-or-one .s-silver {
-  --suit-metal: var(--suit-silver);
-  --suit-ink: var(--black);
+  --metal: var(--suit-silver);
+  --metal-hi: var(--suit-silver-hi);
+  --metal-lo: var(--suit-silver-lo);
 }
 .g-twenty-or-one .s-bronze {
-  --suit-metal: var(--suit-bronze);
-  --suit-ink: var(--black);
+  --metal: var(--suit-bronze);
+  --metal-hi: var(--suit-bronze-hi);
+  --metal-lo: var(--suit-bronze-lo);
 }
 .g-twenty-or-one .s-dirt {
-  --suit-metal: var(--suit-dirt);
-  --suit-ink: var(--house-tint);
+  --metal: var(--suit-dirt);
+  --metal-hi: var(--suit-dirt-hi);
+  --metal-lo: var(--suit-dirt-lo);
 }
-/* specials: drawn in chalk on the bare table, not on a tile */
-.g-twenty-or-one .to-sp {
-  background: transparent;
-  border: 1px solid var(--house-tint);
+.g-twenty-or-one .s-dirt i {
   color: var(--house-tint);
-  font: 600 28px/1 var(--font-mono);
 }
-.g-twenty-or-one .to-pc.sm.to-sp {
-  font-size: 21px;
+/* face down: the same slate, its inlay groove empty (no number, no suit) */
+.g-twenty-or-one .to-t.to-back i {
+  background: var(--slate-groove);
+  box-shadow: none;
+}
+/* still to come: a chalk outline on the bare slate */
+.g-twenty-or-one .to-t.to-slot {
+  background: transparent;
+  border: 1px dashed var(--chalk-faint);
+  box-shadow: none;
 }
 /* your hidden card: only you see it */
-.g-twenty-or-one .to-num.is-hidden {
+.g-twenty-or-one .to-t.is-mine {
   border-style: dashed;
-  border-color: var(--house-tint);
+  border-color: var(--chalk-dim);
 }
 .g-twenty-or-one .to-eye {
   position: absolute;
   top: 3px;
   right: 3px;
-  width: 13px;
-  height: 13px;
-  color: var(--house-tint);
+  width: 12px;
+  height: 12px;
+  color: var(--chalk-dim);
 }
 .g-twenty-or-one .to-eye svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+.g-twenty-or-one .to-t.z-row {
+  --tw: var(--rt-w, 30px);
+  --th: var(--rt-h, 42px);
+  --tf: var(--rt-f, 17px);
+  --band: var(--rt-b, 10px);
+  --bf: 8px;
+  --inset: 2px;
+  border-radius: 2px;
+}
+.g-twenty-or-one .to-t.z-row .to-eye {
+  display: none;
 }
 .g-twenty-or-one .to-new {
   animation: to-deal var(--t-slow) var(--ease);
@@ -138,201 +151,219 @@
   }
 }
 
-/* operators: chalk marks in a square */
+/* ---- chalk marks: operators and square roots, drawn on bare slate ----------------------------- */
+
 .g-twenty-or-one .to-op {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  flex: none;
+  width: var(--ow, 24px);
+  height: var(--ow, 24px);
+  padding: 0;
+  border: 0;
   border-radius: var(--r-chip);
-  border: 1px solid var(--slate-edge);
   background: transparent;
   color: var(--house-tint);
-  font: 600 18px/1 var(--font-mono);
+}
+.g-twenty-or-one .to-op svg,
+.g-twenty-or-one .to-rad svg,
+.g-twenty-or-one .to-tko svg,
+.g-twenty-or-one .to-root svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.g-twenty-or-one .to-chalk-mark .c1,
+.g-twenty-or-one .to-chalk-mark .c2 {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.g-twenty-or-one .to-chalk-mark .c1 {
+  stroke-width: 2.1;
+}
+/* the second, thinner pass: the broken edge of chalk */
+.g-twenty-or-one .to-chalk-mark .c2 {
+  stroke-width: 0.9;
+  opacity: 0.5;
+  transform: translate(0.55px, 0.65px);
+}
+.g-twenty-or-one .to-chalk-mark .cd {
+  fill: currentColor;
+}
+/* a root on a number: the radical's tick, and a bar drawn over the number */
+.g-twenty-or-one .to-rt {
+  display: inline-flex;
+  align-items: stretch;
+}
+.g-twenty-or-one .to-rad {
+  display: block;
   flex: none;
-  padding: 0;
+  width: 0.46em;
+  margin-right: -0.02em;
 }
-.g-twenty-or-one .to-op.is-x,
-.g-twenty-or-one .to-op-root {
-  border-color: var(--house-tint);
+.g-twenty-or-one .to-rad-n {
+  display: block;
+  padding: 0.08em 0.04em 0;
+  border-top: max(1.5px, 0.075em) solid currentColor;
 }
-.g-twenty-or-one .to-op-root {
-  margin-right: 4px;
-}
-.g-twenty-or-one .to-op.pending {
-  border-style: dashed;
-  border-color: var(--red-text);
-  color: var(--white);
-}
+/* discarded: rubbed out, a smear across it */
 .g-twenty-or-one .to-op.out {
   position: relative;
-  color: var(--grey-300);
-  border-style: dashed;
-  border-color: var(--grey-500);
+  isolation: isolate;
+  color: var(--grey-400);
 }
-.g-twenty-or-one .to-op.out::after {
+/* the eraser's swipe: a smudge of chalk dust under the ghost of the mark */
+.g-twenty-or-one .to-op.out::before {
   content: '';
   position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 50%;
-  height: 1.5px;
-  background: var(--grey-200);
-  transform: rotate(-35deg);
+  z-index: -1;
+  left: -3px;
+  right: -3px;
+  top: 26%;
+  height: 48%;
+  border-radius: 50%;
+  background: var(--chalk-faint);
+  opacity: 0.7;
+  transform: rotate(-10deg);
 }
-
-/* ---- the pot --------------------------------------------------------------------------------------- */
-
-.g-twenty-or-one .to-pot {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.g-twenty-or-one .to-pot-main {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.g-twenty-or-one .to-pot-n {
-  font: 600 44px/1 var(--font-mono);
-  color: var(--gold);
-}
-.g-twenty-or-one .to-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 0;
-}
-.g-twenty-or-one .to-facts div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.g-twenty-or-one .to-facts dt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--grey-300);
-}
-.g-twenty-or-one .to-facts dd {
-  margin: 0;
-  font: 600 20px/1 var(--font-mono);
-  color: var(--white);
-}
-.g-twenty-or-one .to-last-btn {
-  align-self: flex-start;
-  min-height: 44px;
-}
-
-/* ---- seats ------------------------------------------------------------------------------------------- */
-
-.g-twenty-or-one .to-seats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
-  gap: 10px;
-}
-.g-twenty-or-one .to-seats:empty {
+.g-twenty-or-one .to-op.out .c2 {
   display: none;
 }
-.g-twenty-or-one .to-seat {
+/* a × still waiting on its discard: ringed in chalk */
+.g-twenty-or-one .to-op.pending {
+  margin: 0 3px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--chalk-dim);
+}
+
+/* ---- the ledger: one row per player, their pieces in it ------------------------------------ */
+
+.g-twenty-or-one .to-ledger {
+  /* row tiles: as large as the board allows for this many players (40 to 56px tall) */
+  --rt-h: 44px;
+  --rt-w: calc(var(--rt-h) * 0.72);
+  --rt-f: calc(var(--rt-h) * 0.4);
+  --rt-b: calc(var(--rt-h) * 0.23);
+  display: grid;
+  grid-template-columns: 22px minmax(150px, 220px) auto auto minmax(0, 1fr) 64px 48px;
+  column-gap: 16px;
+  border-top: 1px solid var(--grey-600);
+  border-bottom: 1px solid var(--grey-600);
+}
+@media (min-width: 981px) {
+  .g-twenty-or-one .to-ledger {
+    --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 322px) / var(--n, 8) - 9px), 68px);
+  }
+  /* the chalk operators keep their size against the tiles */
+  .g-twenty-or-one .to-ledger .to-ops {
+    --ow: clamp(22px, calc(var(--rt-h) * 0.5), 32px);
+  }
+}
+.g-twenty-or-one .to-ledger > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+}
+.g-twenty-or-one .to-ledger > li.me:not(.acting) {
+  background: var(--grey-800);
+}
+.g-twenty-or-one .to-who {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--r-panel);
-  border: 1px solid var(--grey-600);
-  background: var(--grey-900);
-  box-shadow: inset 2px 0 0 transparent;
+  gap: 3px;
   min-width: 0;
 }
-.g-twenty-or-one .to-seat.acting {
-  background: var(--grey-800);
-  box-shadow: inset 3px 0 0 var(--red);
-}
-.g-twenty-or-one .to-seat.folded .to-seat-cards,
-.g-twenty-or-one .to-seat.folded .to-ops {
-  opacity: 0.4;
-}
-.g-twenty-or-one .to-seat.out {
-  opacity: 0.6;
-}
-.g-twenty-or-one .to-seat-head {
+.g-twenty-or-one .to-name {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 24px;
-}
-.g-twenty-or-one .to-seat-name {
-  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.g-twenty-or-one .to-name .who-name {
+  flex: 0 1 auto;
   font-weight: 600;
   color: var(--white);
 }
-.g-twenty-or-one .to-chips {
-  font: 600 18px/1 var(--font-mono);
-  color: var(--gold);
+.g-twenty-or-one .to-you {
+  flex: none;
+  font-size: 13px;
+  color: var(--grey-300);
+}
+.g-twenty-or-one .to-sub {
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--grey-300);
+  white-space: nowrap;
 }
 .g-twenty-or-one .to-first {
+  flex: none;
   display: inline-grid;
   place-items: center;
-  min-width: 30px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: 28px;
+  height: 18px;
+  padding: 0 4px;
   border-radius: var(--r-chip);
   background: var(--house-tint);
   color: var(--black);
-  font: 600 11px/1 var(--font-mono);
+  font: 600 10px/1 var(--font-mono);
 }
-.g-twenty-or-one .to-seat-cards {
+.g-twenty-or-one .to-cards {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
-  min-height: 52px;
-}
-.g-twenty-or-one .to-seat-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 .g-twenty-or-one .to-ops {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
 }
-.g-twenty-or-one .to-seat .to-op {
-  width: 26px;
-  height: 26px;
-  font-size: 15px;
-}
-.g-twenty-or-one .to-seat-bet {
+.g-twenty-or-one .to-act {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  color: var(--grey-200);
+  min-width: 0;
+  white-space: nowrap;
 }
 .g-twenty-or-one .to-last {
+  font-size: 14px;
   font-weight: 600;
-  color: var(--white);
+  color: var(--grey-100);
+}
+.g-twenty-or-one .to-in {
+  justify-self: end;
+  font-size: 13px;
+  color: var(--grey-300);
+  white-space: nowrap;
 }
 .g-twenty-or-one .to-in b {
-  font: 600 14px/1 var(--font-mono);
+  font: 600 15px/1 var(--font-mono);
   color: var(--white);
 }
-.g-twenty-or-one .to-b-out {
-  color: var(--warn);
-  border-color: var(--warn);
+.g-twenty-or-one .to-ledger .score {
+  justify-self: end;
+}
+.g-twenty-or-one .to-won {
+  justify-self: end;
+  font: 600 16px/1 var(--font-mono);
+  color: var(--gold);
+}
+.g-twenty-or-one .to-p.folded .to-cards,
+.g-twenty-or-one .to-p.folded .to-ops,
+.g-twenty-or-one .to-p.out .to-cards,
+.g-twenty-or-one .to-p.out .to-ops {
+  opacity: 0.4;
+}
+.g-twenty-or-one .to-p.out .who-name {
+  color: var(--grey-300);
 }
 .g-twenty-or-one .to-b-locked {
   gap: 4px;
-  color: var(--white);
+  color: var(--grey-100);
   border-color: var(--grey-300);
 }
 .g-twenty-or-one .badge svg {
@@ -340,75 +371,427 @@
   height: 11px;
 }
 
-/* ---- you ---------------------------------------------------------------------------------------------- */
+/* ---- the showdown: the ledger's rows become each player's working --------------------------- */
 
-.g-twenty-or-one .to-me {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  border-top: 2px solid var(--grey-600);
+.g-twenty-or-one .to-ledger.is-reveal {
+  /* the working's scale: roomier with fewer players */
+  --ln-h: 28px;
+  --tk-f: 14px;
+  --tko: 16px;
+  --res-f: 22px;
+  --hid-h: 36px;
+  /* seat, name, hidden card, gauge, then each line's equation, result, number line and distance
+     (lined up across every row), what was won, chips */
+  grid-template-columns: 22px minmax(110px, 200px) auto auto auto auto minmax(var(--nl-min, 160px), 1fr) auto 44px 48px;
+  column-gap: 14px;
 }
-.g-twenty-or-one .to-me.my-turn {
-  border-top-color: var(--red);
+.g-twenty-or-one .to-ledger.is-reveal[data-n='5'],
+.g-twenty-or-one .to-ledger.is-reveal[data-n='6'] {
+  --ln-h: 32px;
+  --tk-f: 15px;
+  --tko: 17px;
+  --res-f: 24px;
+  --hid-h: 40px;
 }
-.g-twenty-or-one .to-me-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
+.g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
+.g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+  --ln-h: 40px;
+  --tk-f: 17px;
+  --tko: 19px;
+  --res-f: 28px;
+  --hid-h: 46px;
 }
-.g-twenty-or-one .to-me-title {
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+/* desktop, up to four players: the working is written large, the reveal is the moment of the hand */
+@media (min-width: 981px) {
+  .g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
+  .g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
+  .g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+    --ln-h: 46px;
+    --tk-f: 19px;
+    --tko: 21px;
+    --res-f: 32px;
+    --hid-h: 54px;
+    --dist-f: 16px;
+    --nl-dot: 12px;
+    --nl-min: 120px;
+  }
+}
+.g-twenty-or-one .to-ledger.is-reveal > li {
+  min-height: 40px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.g-twenty-or-one .to-ledger.is-reveal > li.two {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.g-twenty-or-one .to-p.sd.folded .who-name {
   color: var(--grey-300);
 }
-.g-twenty-or-one .to-me-stats {
-  margin-left: auto;
+.g-twenty-or-one .to-hid {
+  display: flex;
+}
+.g-twenty-or-one .to-ledger.is-reveal .to-t.z-row {
+  --th: var(--hid-h);
+  --tw: calc(var(--hid-h) * 0.72);
+  --tf: calc(var(--hid-h) * 0.42);
+  --band: calc(var(--hid-h) * 0.24);
+  --bf: 7px;
+}
+.g-twenty-or-one .to-gcell {
+  align-self: stretch;
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 13px;
-  color: var(--grey-200);
 }
-.g-twenty-or-one .to-me-stats .to-chips {
-  font-size: 24px;
+/* High at the top, Low at the bottom: the declared end lit in chalk; Swing lights both */
+.g-twenty-or-one .to-gauge {
+  position: relative;
+  display: block;
+  width: 10px;
+  height: calc(var(--ln-h) + 2px);
 }
-.g-twenty-or-one .to-hand {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  align-items: flex-end;
+.g-twenty-or-one .to-p.two .to-gauge {
+  height: calc(var(--ln-h) + 12px);
 }
-.g-twenty-or-one .to-hand:empty {
-  display: none;
+.g-twenty-or-one .to-gauge::before {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--chalk-dim);
 }
-.g-twenty-or-one .to-hand-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.g-twenty-or-one .to-gauge i {
+  position: absolute;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--chalk-dim);
+  background: var(--table-bg);
 }
-.g-twenty-or-one .to-hand-cards,
-.g-twenty-or-one .to-hand-ops {
-  display: flex;
-  gap: 6px;
+.g-twenty-or-one .to-gauge .hi {
+  top: 0;
+}
+.g-twenty-or-one .to-gauge .lo {
+  bottom: 0;
+}
+.g-twenty-or-one .to-gauge.d-high .hi,
+.g-twenty-or-one .to-gauge.d-low .lo,
+.g-twenty-or-one .to-gauge.d-swing i {
+  background: var(--house-tint);
+  border-color: var(--house-tint);
+}
+.g-twenty-or-one .to-lines {
+  grid-column: 5 / 9;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-auto-rows: var(--ln-h);
+  row-gap: 2px;
   align-items: center;
+  min-width: 0;
 }
-.g-twenty-or-one .to-hand-ops {
-  min-height: 72px;
+.g-twenty-or-one .to-ln {
+  display: contents;
 }
-.g-twenty-or-one .to-hand-ops .to-op {
-  width: 40px;
-  height: 40px;
-  font-size: 22px;
+.g-twenty-or-one .to-ln-eq {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
 }
-.g-twenty-or-one .to-zone {
+.g-twenty-or-one .to-tk {
+  display: inline-flex;
+  align-items: center;
+  font: 600 var(--tk-f)/1 var(--font-mono);
+  color: var(--house-tint);
+}
+.g-twenty-or-one .to-tko {
+  width: var(--tko);
+  height: var(--tko);
+  color: var(--house-tint);
+}
+.g-twenty-or-one .to-ln-res {
+  position: relative;
+  justify-self: start;
+  padding-bottom: 2px;
+}
+/* the result, written in the chalk hand */
+.g-twenty-or-one .to-res-w {
+  display: inline-block;
+  font: var(--display-weight) var(--res-f, 22px)/1 var(--display-font);
+  letter-spacing: var(--display-tracking);
+  color: var(--house-tint);
+  white-space: nowrap;
+}
+/* the chalk underline beneath it (doubled under a winning result) */
+.g-twenty-or-one .to-ul {
+  position: absolute;
+  left: -3px;
+  bottom: -7px;
+  width: calc(100% + 6px);
+  height: 9px;
+  overflow: visible;
+}
+.g-twenty-or-one .to-ul path {
+  fill: none;
+  stroke: var(--house-tint);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.g-twenty-or-one .to-ln.paid .to-ul path {
+  opacity: 1;
+}
+.g-twenty-or-one .to-ln-dist {
+  justify-self: end;
+  font: 600 var(--dist-f, 14px)/1 var(--font-mono);
+  color: var(--white);
+}
+/* the 1-to-20 number line */
+.g-twenty-or-one .to-nl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 24px;
+}
+.g-twenty-or-one .to-nl-end {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font: 600 10px/1 var(--font-mono);
+  color: var(--grey-300);
+}
+/* the target end, ringed in chalk */
+.g-twenty-or-one .to-nl.t-high .to-nl-end.hi,
+.g-twenty-or-one .to-nl.t-low .to-nl-end.lo {
+  color: var(--house-tint);
+  box-shadow: inset 0 0 0 1px var(--house-tint);
+}
+.g-twenty-or-one .to-nl-in {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.g-twenty-or-one .to-nl-axis {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 12px;
+  margin-top: -10px;
+  overflow: visible;
+  color: var(--grey-400);
+}
+.g-twenty-or-one .to-nl-axis path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.g-twenty-or-one .to-nl-gap {
+  position: absolute;
+  top: 50%;
+  left: var(--a);
+  width: var(--w);
+  height: 2px;
+  margin-top: -1px;
+  background: var(--house-tint);
+  opacity: 0.55;
+}
+.g-twenty-or-one .to-nl-mark {
+  position: absolute;
+  top: 50%;
+  left: var(--v);
+  width: var(--nl-dot, 10px);
+  height: var(--nl-dot, 10px);
+  margin: calc(var(--nl-dot, 10px) / -2) 0 0 calc(var(--nl-dot, 10px) / -2);
+  border-radius: 50%;
+  background: var(--house-tint);
+}
+/* off the line: an arrowhead at the end it ran past */
+.g-twenty-or-one .to-nl-mark.off-lo,
+.g-twenty-or-one .to-nl-mark.off-hi {
+  width: 0;
+  height: 0;
+  margin-top: -6px;
+  border-radius: 0;
+  background: transparent;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+.g-twenty-or-one .to-nl-mark.off-lo {
+  margin-left: -4px;
+  border-right: 9px solid var(--house-tint);
+}
+.g-twenty-or-one .to-nl-mark.off-hi {
+  margin-left: -5px;
+  border-left: 9px solid var(--house-tint);
+}
+
+/* The signature: each hidden card turns over, each result is written in with a quick chalk stroke
+   and underlined, then a marker slides from the target to the result. Row after row. */
+.g-twenty-or-one .to-anim .to-hid .to-t {
+  animation: flip var(--t-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+.g-twenty-or-one .to-anim .to-res-w {
+  animation: to-write 300ms linear both;
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 200ms);
+}
+.g-twenty-or-one .to-anim .to-ul path {
+  stroke-dasharray: 1;
+  animation: to-stroke 180ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 480ms);
+}
+.g-twenty-or-one .to-anim .to-ul path.u2 {
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 600ms);
+}
+.g-twenty-or-one .to-anim .to-nl-mark {
+  animation: to-slide 460ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 560ms);
+}
+.g-twenty-or-one .to-anim .to-nl-gap {
+  animation: to-gap 460ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 560ms);
+}
+.g-twenty-or-one .to-anim .to-ln-dist,
+.g-twenty-or-one .to-anim .to-won,
+.g-twenty-or-one .to-anim .to-sc-new {
+  animation: fade-in var(--t) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 900ms);
+}
+/* a winner's chips: the old count gives way to the new one as the winnings come in */
+.g-twenty-or-one .to-sc-old,
+.g-twenty-or-one .to-sc-new {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+.g-twenty-or-one .to-p .score:has(.to-sc-new) {
+  display: grid;
+}
+.g-twenty-or-one .to-anim .to-sc-old {
+  animation: to-gone var(--t) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms + var(--j, 0) * 150ms + 900ms);
+}
+@keyframes to-gone {
+  to {
+    opacity: 0;
+  }
+}
+/* without motion the reveal is simply there, finished */
+@media (prefers-reduced-motion: reduce) {
+  .g-twenty-or-one .to-sc-old {
+    display: none;
+  }
+}
+@keyframes to-write {
+  from {
+    clip-path: inset(-30% 100% -30% 0);
+  }
+  to {
+    clip-path: inset(-30% -4% -30% 0);
+  }
+}
+@keyframes to-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes to-slide {
+  from {
+    left: var(--t);
+  }
+}
+@keyframes to-gap {
+  from {
+    left: var(--t);
+    width: 0;
+  }
+}
+
+/* the last hand's result, above the ledger while the next one is dealt and bet on */
+.g-twenty-or-one .to-cap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+}
+.g-twenty-or-one .to-cap-line {
+  flex: 1;
+  min-width: 0;
+  font: 600 16px/1.2 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--grey-100);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g-twenty-or-one .to-cap .to-plus {
+  font-size: 15px;
+}
+.g-twenty-or-one .to-cap .to-dot {
+  margin: 0 10px;
+}
+
+/* ---- your side of the table ----------------------------------------------------------------- */
+
+.g-twenty-or-one .to-desk {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 12px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-panel);
+  background: var(--grey-900);
 }
-.g-twenty-or-one .to-zone > :not([hidden]) {
-  border-top: 1px solid var(--grey-600);
-  padding-top: 14px;
+.g-twenty-or-one .to-desk-label {
+  display: block;
+  margin-bottom: 8px;
+}
+/* chalk ruling: the line your cards and your equation sit on */
+.g-twenty-or-one .to-track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-bottom: 14px;
+}
+.g-twenty-or-one .to-track::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: 0;
+  height: var(--motif-height);
+  background: var(--chalk-dim);
+  -webkit-mask: var(--motif-url) repeat-x 0 0 / var(--motif-size);
+  mask: var(--motif-url) repeat-x 0 0 / var(--motif-size);
+  opacity: 0.7;
+}
+.g-twenty-or-one .to-tiles {
+  display: flex;
+  gap: 6px;
+}
+.g-twenty-or-one .to-chalks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 70px;
+  margin-left: 18px;
+  --ow: 34px;
 }
 .g-twenty-or-one .to-note {
   font-size: 14px;
@@ -418,33 +801,20 @@
 /* the × choice */
 .g-twenty-or-one .to-x {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 14px 20px;
+  gap: 12px;
 }
-.g-twenty-or-one .to-x-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.g-twenty-or-one .to-x-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 18px/1.1 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--white);
-}
-.g-twenty-or-one .to-x-btns {
-  display: flex;
-  gap: 10px;
+.g-twenty-or-one .to-x-card {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  --ow: 34px;
 }
 
 /* betting */
 .g-twenty-or-one .to-bet {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -463,7 +833,7 @@
   font: 600 18px/1 var(--font-mono);
 }
 .g-twenty-or-one .to-amt-in {
-  width: 72px;
+  width: 68px;
   text-align: center;
   font: 600 18px/1 var(--font-mono);
   -moz-appearance: textfield;
@@ -481,128 +851,145 @@
   min-height: 44px;
 }
 .g-twenty-or-one .to-raise {
-  min-width: 140px;
+  min-width: 136px;
 }
 .g-twenty-or-one .to-range {
-  flex-basis: 100%;
+  min-width: 44px;
   text-align: right;
   font-size: 12px;
   color: var(--grey-300);
 }
-.g-twenty-or-one .to-range:empty {
-  display: none;
+
+/* ---- the equation builder ------------------------------------------------------------------- */
+
+.g-twenty-or-one .to-build {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
-
-/* ---- the equation builder -------------------------------------------------------------------------------- */
-
-.g-twenty-or-one .to-eq {
+/* the declaration as a gauge: High at the top, Low at the bottom, Swing lights both ends */
+.g-twenty-or-one .to-decl {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 6px;
+  padding-left: 18px;
 }
-.g-twenty-or-one .to-decl {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.g-twenty-or-one .to-rail {
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: 10px;
+  height: 102px;
 }
-.g-twenty-or-one .to-decl .label {
-  margin-right: 4px;
+.g-twenty-or-one .to-rail::before {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: var(--chalk-dim);
+}
+.g-twenty-or-one .to-rail i {
+  position: absolute;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--chalk-dim);
+  background: var(--grey-900);
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.g-twenty-or-one .to-rail .hi {
+  top: 0;
+}
+.g-twenty-or-one .to-rail .lo {
+  bottom: 0;
+}
+.g-twenty-or-one .to-build.d-high .to-rail .hi,
+.g-twenty-or-one .to-build.d-low .to-rail .lo,
+.g-twenty-or-one .to-build.d-swing .to-rail i {
+  background: var(--house-tint);
+  border-color: var(--house-tint);
 }
 .g-twenty-or-one .to-decl-btn {
-  gap: 10px;
-  min-width: 112px;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 12px;
 }
 .g-twenty-or-one .to-decl-t {
   font: 600 13px/1 var(--font-mono);
   letter-spacing: 0;
   color: var(--grey-300);
 }
-.g-twenty-or-one .to-decl-btn[aria-pressed='true'] {
-  border-color: var(--red-text);
-  box-shadow: inset 0 0 0 1px var(--red-text);
-}
 .g-twenty-or-one .to-decl-btn[aria-pressed='true'] .to-decl-t {
   color: var(--white);
+}
+/* locked in: the declaration stays lit, the others step back */
+.g-twenty-or-one .to-decl-btn:disabled {
+  background: transparent;
+  border-color: var(--grey-600);
+  color: var(--grey-300);
+  cursor: default;
+}
+.g-twenty-or-one .to-decl-btn:disabled[aria-pressed='true'] {
+  background: var(--grey-700);
+  border-color: var(--grey-300);
+  color: var(--white);
+}
+.g-twenty-or-one .to-lock-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.g-twenty-or-one .to-lock {
+  flex: 1;
+}
+.g-twenty-or-one .to-locked {
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 600 13px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.g-twenty-or-one .to-locked svg {
+  width: 14px;
+  height: 14px;
 }
 .g-twenty-or-one .to-rows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 .g-twenty-or-one .to-row {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px 14px;
-  border-radius: var(--r-panel);
-  background: var(--table-bg);
-  border: 1px solid var(--slate-edge);
-}
-.g-twenty-or-one .to-row-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 16px;
-}
-.g-twenty-or-one .to-row-side {
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--grey-300);
-}
-.g-twenty-or-one .to-row-res {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-}
-/* the result: written in the chalk hand */
-.g-twenty-or-one .to-res-val,
-.g-twenty-or-one .to-eqres {
-  font: var(--display-weight) 30px/1 var(--display-font);
-  letter-spacing: var(--display-tracking);
-  color: var(--house-tint);
-}
-.g-twenty-or-one .to-res-approx {
-  font-size: 14px;
-  color: var(--grey-200);
-}
-.g-twenty-or-one .to-res-dist {
-  display: flex;
-  gap: 12px;
-  font-size: 14px;
-  color: var(--grey-200);
-}
-.g-twenty-or-one .to-res-dist b {
-  font: 600 16px/1 var(--font-mono);
-  color: var(--white);
-}
-.g-twenty-or-one .to-res-bad {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--warn);
+  align-items: flex-end;
+  gap: 28px;
+  min-width: 0;
 }
 .g-twenty-or-one .to-row-eq {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  gap: 4px;
+  padding-bottom: 12px;
 }
-.g-twenty-or-one .to-term-col {
+.g-twenty-or-one .to-term {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .g-twenty-or-one .to-slot-n {
   appearance: none;
-  padding: 0;
   font: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: transform var(--t-fast) var(--ease);
+  transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
 .g-twenty-or-one .to-slot-n:disabled,
 .g-twenty-or-one .to-slot-o:disabled,
@@ -610,30 +997,25 @@
   cursor: default;
 }
 .g-twenty-or-one .to-slot-n:not(:disabled):hover {
+  border-color: var(--house-tint);
   transform: translateY(-2px);
 }
-.g-twenty-or-one .to-slot-n .to-rt-in {
-  position: absolute;
-  top: 4px;
-  left: 5px;
-  font: 600 14px/1 var(--font-mono);
-  color: var(--house-tint);
-}
 .g-twenty-or-one .to-slot-o {
-  width: 44px;
+  --ow: 30px;
+  width: 38px;
   height: 44px;
-  margin-top: 14px;
-  font-size: 22px;
+  margin-bottom: 13px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 .g-twenty-or-one .to-slot-o:not(:disabled):hover {
-  border-color: var(--house-tint);
+  box-shadow: inset 0 0 0 1px var(--chalk-faint);
 }
-.g-twenty-or-one .sel,
-.g-twenty-or-one .pc.sel {
-  outline: 2px solid var(--red-text);
+/* a picked piece, waiting for the one it swaps with: ringed in chalk */
+.g-twenty-or-one .to-slot-n.sel,
+.g-twenty-or-one .to-slot-o.sel {
+  outline: 2px solid var(--house-tint);
   outline-offset: 3px;
 }
 .g-twenty-or-one .to-slot-n.sel {
@@ -641,315 +1023,299 @@
 }
 .g-twenty-or-one .to-root {
   position: relative;
-  width: 36px;
-  height: 26px;
-  padding: 0;
+  width: 34px;
+  height: 22px;
+  padding: 2px 8px;
   border-radius: var(--r-chip);
-  border: 1px dashed var(--grey-500);
+  border: 1px dashed var(--chalk-faint);
   background: transparent;
-  color: var(--grey-300);
-  font: 600 15px/1 var(--font-mono);
+  color: var(--grey-400);
   cursor: pointer;
 }
 .g-twenty-or-one .to-root::before {
   content: '';
   position: absolute;
-  inset: -9px -4px;
+  inset: -10px -5px -4px;
+}
+.g-twenty-or-one .to-root:not(:disabled):not([aria-disabled='true']):hover {
+  color: var(--house-tint);
+  border-color: var(--chalk-dim);
 }
 .g-twenty-or-one .to-root.on {
   border-style: solid;
   border-color: var(--house-tint);
-  background: var(--house-tint);
-  color: var(--table-bg);
+  color: var(--house-tint);
 }
 .g-twenty-or-one .to-root[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.g-twenty-or-one .to-lock-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.g-twenty-or-one .to-lock {
-  min-width: 180px;
-}
-.g-twenty-or-one .to-locked {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.g-twenty-or-one .to-locked-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 600 18px/1 var(--font-display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--white);
-}
-.g-twenty-or-one .to-locked-tag svg {
-  width: 15px;
-  height: 15px;
-}
-
-/* ---- the reveal -------------------------------------------------------------------------------------------- */
-
-.g-twenty-or-one .to-result {
+.g-twenty-or-one .to-row-res {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-top: 2px solid var(--house-tint);
-  animation: fade-in var(--t) var(--ease);
+  min-width: 0;
+  padding-bottom: 16px;
 }
-.g-twenty-or-one .to-res-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.g-twenty-or-one .to-row-res .to-ln-res {
+  align-self: flex-start;
 }
-.g-twenty-or-one .to-res-head h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--grey-300);
+.g-twenty-or-one .to-row-res .to-res-w {
+  font-size: 30px;
 }
-.g-twenty-or-one .to-res-pot {
-  font-size: 13px;
-  color: var(--grey-300);
-}
-.g-twenty-or-one .to-res-pot b {
-  font: 600 18px/1 var(--font-mono);
-  color: var(--gold);
-}
-.g-twenty-or-one .to-res-sum {
+.g-twenty-or-one .to-res-dist {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 8px;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--grey-300);
+  white-space: nowrap;
+}
+.g-twenty-or-one .to-res-dist b {
+  font: 600 15px/1 var(--font-mono);
+  color: var(--white);
+}
+.g-twenty-or-one .to-res-approx {
+  font-size: 13px;
+  color: var(--grey-200);
+}
+.g-twenty-or-one .to-res-bad {
+  align-self: flex-start;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ---- the summary at the end of a hand -------------------------------------------------------- */
+
+.g-twenty-or-one .to-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: fade-in var(--t) var(--ease);
+}
+.g-twenty-or-one .to-desk.is-sum.to-anim {
+  animation: fade-in var(--t-slow) var(--ease) both;
+  animation-delay: calc(var(--n, 8) * 110ms + 1000ms);
+}
+.g-twenty-or-one .to-sum-line {
   font: 600 22px/1.2 var(--font-display);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--white);
 }
 .g-twenty-or-one .to-plus {
-  font: 600 20px/1 var(--font-mono);
+  margin-left: 4px;
+  font: 600 0.9em/1 var(--font-mono);
+  letter-spacing: 0;
   color: var(--gold);
 }
 .g-twenty-or-one .to-dot {
+  display: inline-block;
+  vertical-align: middle;
   width: 5px;
   height: 5px;
+  margin: 0 14px;
   border-radius: 50%;
   background: var(--grey-400);
-  align-self: center;
-  margin: 0 6px;
 }
-.g-twenty-or-one .to-out-line {
+.g-twenty-or-one .to-outs {
+  display: flex;
+  gap: 16px;
   font-size: 14px;
-  color: var(--warn);
+  color: var(--grey-200);
 }
-.g-twenty-or-one .to-entries {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 8px;
-}
-.g-twenty-or-one .to-entry {
+
+/* ---- the pot and the log ---------------------------------------------------------------------- */
+
+.g-twenty-or-one .to-side {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--r-panel);
-  border: 1px solid var(--grey-600);
-  background: var(--grey-800);
+  gap: 10px;
+  min-height: 0;
   min-width: 0;
 }
-.g-twenty-or-one .to-entry.winner {
-  border-color: var(--gold);
+.g-twenty-or-one .to-pot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 22px;
+  padding: 12px 16px;
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-panel);
+  background: var(--grey-900);
 }
-.g-twenty-or-one .to-entry-head {
+.g-twenty-or-one .to-pot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.g-twenty-or-one .to-pot-n {
+  font: 600 40px/1 var(--font-mono);
+  color: var(--gold);
+}
+.g-twenty-or-one .to-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding-top: 1px;
+}
+.g-twenty-or-one .to-facts div {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
 }
-.g-twenty-or-one .to-entry-who {
+.g-twenty-or-one .to-facts dt {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.g-twenty-or-one .to-entry-tags {
-  display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
-}
-.g-twenty-or-one .to-entry-name {
-  font-weight: 600;
-  color: var(--white);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-.g-twenty-or-one .to-entry-won {
-  margin-left: auto;
-  font: 600 20px/1 var(--font-mono);
-  color: var(--gold);
-}
-.g-twenty-or-one .to-badge-miss {
-  color: var(--warn);
-  border-color: var(--warn);
-}
-.g-twenty-or-one .to-badge-win {
-  color: var(--gold);
-  border-color: var(--gold);
-}
-.g-twenty-or-one .to-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.g-twenty-or-one .to-entry-fold {
-  font-size: 14px;
-  color: var(--grey-200);
-}
-.g-twenty-or-one .to-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  padding: 6px 8px;
-  border-radius: var(--r-chip);
-  background: var(--table-bg);
-}
-.g-twenty-or-one .to-line-side {
-  width: 34px;
-  font: 600 10px/1.2 var(--font-body);
-  letter-spacing: 0.12em;
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--grey-300);
-}
-.g-twenty-or-one .to-eqs {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 2px;
   white-space: nowrap;
 }
-/* a number in chalk, underlined in its suit's metal */
-.g-twenty-or-one .to-tok {
-  padding: 0 2px 2px;
-  border-bottom: 3px solid var(--suit-metal);
+.g-twenty-or-one .to-facts dd {
+  margin: 0;
   font: 600 16px/1 var(--font-mono);
-  color: var(--house-tint);
-}
-.g-twenty-or-one .to-eop {
-  min-width: 14px;
-  text-align: center;
-  font: 600 15px/1 var(--font-mono);
-  color: var(--grey-200);
-}
-.g-twenty-or-one .to-eqres {
-  font-size: 22px;
-  white-space: nowrap;
-}
-.g-twenty-or-one .to-eqdist {
-  font-size: 12px;
-  color: var(--grey-200);
-  white-space: nowrap;
-}
-.g-twenty-or-one .to-eqdist b {
-  font: 600 13px/1 var(--font-mono);
   color: var(--white);
 }
-.g-twenty-or-one .to-line .badge {
-  margin-left: auto;
-  align-self: center;
+.g-twenty-or-one .to-log {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 1px solid var(--grey-600);
+  border-radius: var(--r-panel);
+  background: var(--grey-900);
 }
-.g-twenty-or-one .to-line.won {
-  box-shadow: inset 2px 0 0 var(--gold);
-}
-
-/* ---- the log ----------------------------------------------------------------------------------------------- */
-
 .g-twenty-or-one .to-log-list {
-  list-style: none;
+  position: absolute;
+  left: 16px;
+  right: 10px;
+  top: 32px;
+  bottom: 6px;
   margin: 0;
-  padding: 0;
-  max-height: 420px;
-  overflow-y: auto;
+  padding: 0 6px 0 0;
+  list-style: none;
+  overflow: hidden;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--grey-200);
 }
 .g-twenty-or-one .to-log-list li {
-  padding: 4px 0;
+  padding: 3px 0;
   border-bottom: 1px solid var(--grey-800);
 }
 .g-twenty-or-one .to-log-list li.to-log-hand {
   color: var(--white);
   border-bottom-color: var(--grey-600);
-  padding-bottom: 8px;
-  margin-bottom: 6px;
+}
+/* watching: no hand of your own, so the log takes that place, beside the pot */
+.g-twenty-or-one .to.no-desk .to-side {
+  grid-column: 1 / -1;
+  flex-direction: row;
+}
+.g-twenty-or-one .to.no-desk .to-pot {
+  order: 2;
+  flex: none;
+  width: 272px;
+}
+.g-twenty-or-one .to.no-desk .to-log {
+  flex: 1 1 auto;
+  min-height: 132px;
+}
+/* at the end of a hand, and while looking back at one, the log steps aside for the reveal */
+.g-twenty-or-one .to:has(.to-desk.is-sum) .to-log,
+.g-twenty-or-one .to:has(.to-desk.is-peek) .to-log {
+  display: none;
 }
 
-/* ---- narrower screens ------------------------------------------------------------------------------------------ */
+/* ---- narrower screens --------------------------------------------------------------------------- */
 
 @media (max-width: 980px) {
   .g-twenty-or-one .to {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
   }
-  .g-twenty-or-one .to-main,
-  .g-twenty-or-one .to-side {
-    display: contents;
-  }
-  .g-twenty-or-one .to-pot {
-    order: -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 22px;
-    padding: 12px 16px;
-  }
-  .g-twenty-or-one .to-pot-n {
-    font-size: 34px;
-  }
-  .g-twenty-or-one .to-pot-main {
-    gap: 10px;
-  }
-  .g-twenty-or-one .to-result {
-    order: 0;
-  }
-  .g-twenty-or-one .to-seats {
-    order: 1;
-  }
-  .g-twenty-or-one .to-me {
-    order: 2;
+  .g-twenty-or-one .to-table {
+    overflow: visible;
   }
   .g-twenty-or-one .to-log {
-    order: 3;
+    flex: none;
+    height: 220px;
   }
-  .g-twenty-or-one .to-log-list {
-    max-height: 260px;
+  .g-twenty-or-one .to-ledger,
+  .g-twenty-or-one .to-ledger.is-reveal {
+    display: block;
+  }
+  .g-twenty-or-one .to-ledger > li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto auto;
+    grid-auto-flow: row dense;
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .g-twenty-or-one .to-ledger > li > .seatno {
+    grid-column: 1;
+  }
+  .g-twenty-or-one .to-ledger > li > .to-who {
+    grid-column: 2 / 4;
+  }
+  .g-twenty-or-one .to-ledger > li > .score {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .g-twenty-or-one .to-ledger > li > .to-cards,
+  .g-twenty-or-one .to-ledger > li > .to-lines {
+    grid-column: 2 / -1;
+  }
+  .g-twenty-or-one .to-ledger > li > .to-ops {
+    grid-column: 2 / 4;
+  }
+  .g-twenty-or-one .to-ledger > li > .to-act,
+  .g-twenty-or-one .to-ledger > li > .to-in,
+  .g-twenty-or-one .to-ledger > li > .to-won {
+    grid-column: auto;
+  }
+  .g-twenty-or-one .to-lines {
+    display: flex;
+    flex-direction: column;
+  }
+  .g-twenty-or-one .to-ln {
+    display: grid;
+    grid-template-columns: auto auto minmax(80px, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    min-height: var(--ln-h);
+  }
+  .g-twenty-or-one .to-gcell {
+    display: none;
+  }
+  .g-twenty-or-one .to-bet {
+    flex-wrap: wrap;
+  }
+  .g-twenty-or-one .to-build {
+    grid-template-columns: 1fr;
+  }
+  .g-twenty-or-one .to-row {
+    flex-wrap: wrap;
   }
 }
 
 @media (max-width: 640px) {
-  .g-twenty-or-one .to-seats {
-    grid-template-columns: 1fr;
-  }
-  .g-twenty-or-one .panel {
+  .g-twenty-or-one .to-desk {
     padding: 14px;
   }
-  .g-twenty-or-one .to-hand {
-    gap: 10px 18px;
+  .g-twenty-or-one .to-track {
+    flex-wrap: wrap;
+  }
+  .g-twenty-or-one .to-chalks {
+    margin-left: 0;
+    min-height: 0;
   }
   .g-twenty-or-one .to-amt {
     margin-left: 0;
@@ -964,58 +1330,49 @@
   .g-twenty-or-one .to-range {
     text-align: left;
   }
-  .g-twenty-or-one .to-decl {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .g-twenty-or-one .to-decl .label {
-    grid-column: 1 / 3;
-  }
-  .g-twenty-or-one .to-decl .hint {
-    justify-self: end;
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .g-twenty-or-one .to-decl-btn {
-    min-width: 0;
-    padding: 4px 6px;
-    flex-direction: column;
-    gap: 4px;
-    min-height: 52px;
-  }
-  .g-twenty-or-one .to-row {
-    padding: 10px;
-  }
   .g-twenty-or-one .to-row-eq {
-    gap: 4px;
-    justify-content: space-between;
+    gap: 2px;
   }
-  .g-twenty-or-one .to-slot-n.md {
-    width: 40px;
-    height: 62px;
-  }
-  .g-twenty-or-one .to-slot-n.md i {
-    font-size: 7px;
-    letter-spacing: 0;
+  .g-twenty-or-one .to-row-eq .to-t {
+    --tw: 40px;
+    --th: 60px;
+    --tf: 22px;
+    --bf: 7px;
   }
   .g-twenty-or-one .to-slot-o {
     width: 30px;
-    height: 44px;
-    margin-top: 9px;
   }
-  .g-twenty-or-one .to-hand-ops {
-    min-height: 0;
+  .g-twenty-or-one .to-x {
+    flex-wrap: wrap;
   }
-  .g-twenty-or-one .to-entries {
-    grid-template-columns: 1fr;
-  }
-  .g-twenty-or-one .to-res-sum {
+  .g-twenty-or-one .to-sum-line {
     font-size: 19px;
   }
-  .g-twenty-or-one .to-x-btns {
-    width: 100%;
+  .g-twenty-or-one .to-ln {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 4px;
   }
-  .g-twenty-or-one .to-x-btns .btn {
-    flex: 1;
+  .g-twenty-or-one .to-ln-eq {
+    grid-column: 1;
+    grid-row: 1;
+    flex-wrap: wrap;
+  }
+  .g-twenty-or-one .to-ln-res {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .g-twenty-or-one .to-ln-dist {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .g-twenty-or-one .to-nl {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .g-twenty-or-one .to-cap {
+    flex-wrap: wrap;
+  }
+  .g-twenty-or-one .to-cap-line {
+    white-space: normal;
   }
 }
