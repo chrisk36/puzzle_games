@@ -471,8 +471,7 @@
 .bullets li {
   counter-increment: brief;
   position: relative;
-  padding-left: 44px;
-  padding: 10px 0;
+  padding: 10px 0 10px 44px;
   border-bottom: 1px solid var(--grey-600);
   color: var(--grey-100);
 }
@@ -739,7 +738,7 @@
   body.rules-open {
     padding-right: min(440px, 100vw);
   }
-  .drawer-body .rb-tabs {
+  .rb-tabs {
     flex-wrap: wrap;
     row-gap: 0;
   }
@@ -1204,8 +1203,11 @@ body.in-match .site-foot {
     font-size: 17px;
   }
   .bullets li {
-    padding: 7px 0;
+    padding: 7px 0 7px 44px;
     font-size: 15px;
+  }
+  .bullets li::before {
+    top: 7px;
   }
   .intro-actions .btn {
     flex: 1 1 auto;
