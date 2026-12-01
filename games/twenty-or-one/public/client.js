@@ -33,6 +33,9 @@ const ICON_HIDDEN =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 8s2.4-4.2 6.5-4.2S14.5 8 14.5 8s-2.4 4.2-6.5 4.2S1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/><path d="M2.5 13.5l11-11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 const ICON_LOCK =
   '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3" y="7" width="10" height="7.5" rx="1.2" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 015.6 0V7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+// The amount stepper's marks: thin drawn strokes, as in every game's stepper.
+const ICON_MINUS = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICON_PLUS = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // Chalk marks: each stroke drawn twice, a full line and a thinner offset one, so the edge breaks
 // up like chalk on slate.
@@ -73,6 +76,9 @@ const lastText = (l) => (!l ? '' : l.k === 'check' ? 'Check' : l.k === 'call' ? 
 const clone = (eq) => ({ nums: [...eq.nums], ops: [...eq.ops], sqrt: [...eq.sqrt] });
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const seatNo = (i) => String(i + 1).padStart(2, '0');
+/** A result as written after the equation: "= 15", or "≈22.136" alone when it is approximate
+ *  (one relation sign, never two). */
+const equals = (text) => (text.startsWith('≈') ? text : `= ${text}`);
 /** The value of an equation as a float (for placing it on the number line), or null. */
 function eqFloat(eq) {
   const root = new Set(eq.sqrt);
@@ -102,10 +108,13 @@ export function mount(root, ctx) {
   };
 
   root.innerHTML = h`<div class="to">
-    <section class="to-table" aria-label="Players">
+    <div class="to-table">
       <div class="to-cap" hidden></div>
-      <ul class="ledger to-ledger"></ul>
-    </section>
+      <section class="panel to-players" aria-label="Players">
+        <div class="ledger-head to-head" aria-hidden="true"></div>
+        <ul class="ledger to-ledger"></ul>
+      </section>
+    </div>
     <section class="to-desk" aria-label="Your hand" hidden>
       <div class="to-sum" aria-live="polite" hidden></div>
       <div class="to-hand" hidden></div>
@@ -114,13 +123,15 @@ export function mount(root, ctx) {
         <button class="btn to-fold" type="button" data-bet="fold">Fold</button>
         <button class="btn to-cc" type="button" data-bet="cc">Check</button>
         <div class="to-amt" role="group" aria-label="Amount">
-          <button class="btn to-step" type="button" data-step="-1" aria-label="One less">${raw('&minus;')}</button>
-          <input class="input num to-amt-in" type="number" inputmode="numeric" min="1" step="1" aria-label="Amount" />
-          <button class="btn to-step" type="button" data-step="1" aria-label="One more">+</button>
-          <button class="btn ghost sm to-max" type="button" data-step="max">Max</button>
+          <div class="to-stepper">
+            <button class="btn to-step" type="button" data-step="-1" aria-label="One less">${raw(ICON_MINUS)}</button>
+            <input class="input num to-amt-in" type="number" inputmode="numeric" min="1" step="1" aria-label="Amount" />
+            <button class="btn to-step" type="button" data-step="1" aria-label="One more">${raw(ICON_PLUS)}</button>
+          </div>
+          <button class="btn ghost to-mm" type="button" data-set="min">Min</button>
+          <button class="btn ghost to-mm" type="button" data-set="max">Max</button>
         </div>
         <button class="btn primary to-raise" type="button" data-bet="raise">Bet</button>
-        <span class="to-range num"></span>
       </div>
       <div class="to-eq" hidden></div>
       <p class="to-note" hidden></p>
@@ -138,6 +149,8 @@ export function mount(root, ctx) {
   const el = {
     board: $('.to'),
     cap: $('.to-cap'),
+    players: $('.to-players'),
+    head: $('.to-head'),
     ledger: $('.to-ledger'),
     desk: $('.to-desk'),
     sum: $('.to-sum'),
@@ -153,8 +166,9 @@ export function mount(root, ctx) {
     raise: $('.to-raise'),
     amt: $('.to-amt-in'),
     amtBox: $('.to-amt'),
-    steps: [...root.querySelectorAll('[data-step]')],
-    range: $('.to-range'),
+    less: $('.to-step[data-step="-1"]'),
+    more: $('.to-step[data-step="1"]'),
+    sets: [...root.querySelectorAll('[data-set]')],
   };
 
   /** Replace a container's markup only when it changed, keeping keyboard focus on the same control. */
@@ -330,16 +344,20 @@ export function mount(root, ctx) {
 
   // ---- what happened ----------------------------------------------------------------------------------
 
+  /** The hand's result as a heading in display caps (so no full stop). Two parts sit on one line,
+   *  a dot between them, and each keeps its words together when the line runs short. */
   function summary(r) {
-    if (r.kind === 'fold') return h`${who(r.winner)} ${isMe(r.winner) ? 'take' : 'takes'} the pot <b class="to-plus num">+${r.amount}</b>`;
+    const part = (x) => h`<span class="to-part">${x}</span>`;
+    const two = (a, b) => h`${part(a)}<span class="sr-only">, </span>${part(b)}`;
+    if (r.kind === 'fold') return part(h`${who(r.winner)} ${isMe(r.winner) ? 'take' : 'takes'} the pot <b class="to-plus num">+${r.amount}</b>`);
     const pay = (id) => h`<b class="to-plus num">+${r.pay[id]}</b>`;
-    if (r.outcome === 'swing') return h`${who(r.swing)} ${isMe(r.swing) ? 'win' : 'wins'} both sides with Swing ${pay(r.swing)}`;
-    if (r.outcome === 'split') return h`${who(r.high)} ${isMe(r.high) ? 'win' : 'wins'} High ${pay(r.high)} <span class="to-dot" aria-hidden="true"></span> ${who(r.low)} ${isMe(r.low) ? 'win' : 'wins'} Low ${pay(r.low)}`;
+    if (r.outcome === 'swing') return part(h`${who(r.swing)} ${isMe(r.swing) ? 'win' : 'wins'} both sides with Swing ${pay(r.swing)}`);
+    if (r.outcome === 'split') return two(h`${who(r.high)} ${isMe(r.high) ? 'win' : 'wins'} High ${pay(r.high)}`, h`${who(r.low)} ${isMe(r.low) ? 'win' : 'wins'} Low ${pay(r.low)}`);
     if (r.outcome === 'high' || r.outcome === 'low') {
       const id = r[r.outcome];
-      return h`${who(id)} ${isMe(id) ? 'win' : 'wins'} ${SIDES[r.outcome]} and the whole pot ${pay(id)}`;
+      return part(h`${who(id)} ${isMe(id) ? 'win' : 'wins'} ${SIDES[r.outcome]} and the whole pot ${pay(id)}`);
     }
-    return h`No winner. The pot of <span class="num">${r.pot}</span> carries over.`;
+    return two('No winner', h`The pot of <span class="num">${r.pot}</span> carries over`);
   }
   const outLines = (r) => (r.out || []).map((id) => h`<span class="to-out-line">${who(id)} ${isMe(id) ? 'are' : 'is'} out of chips.</span>`);
 
@@ -360,10 +378,12 @@ export function mount(root, ctx) {
     const s = ctx.seat(p.id);
     return s && !s.connected ? badge(s.away ? 'Away' : 'Reconnecting') : '';
   }
+  /** The name (the shared ledger's name, with "(you)" on your own row), the first-to-act badge
+   *  and any line under the name. */
   function whoCell(p, sub = '') {
-    return h`<span class="to-who"><span class="to-name"><span class="who-name">${p.name}</span>${isMe(p.id) ? h`<span class="to-you">(you)</span>` : ''}${
-      p.first && p.inHand && !p.out ? h`<span class="to-first" title="First to act this hand">1st</span>` : ''
-    }</span>${sub ? h`<span class="to-sub">${sub}</span>` : ''}</span>`;
+    return h`<span class="to-who"><span class="to-name"><span class="who-name"><span class="nm">${p.name}</span>${isMe(p.id) ? h`<span class="you">(you)</span>` : ''}</span>${
+      p.first && p.inHand && !p.out ? h`<span class="badge to-first" title="First to act this hand">1st</span>` : ''
+    }</span>${sub ? h`<span class="sub">${sub}</span>` : ''}</span>`;
   }
 
   /** A row at the table: the player's cards, operators, what they did last, what they have in. */
@@ -406,7 +426,7 @@ export function mount(root, ctx) {
         const label = `${x.value.text}, ${x.dist} from ${TARGET[x.side]}`;
         return h`<span class="to-ln ${x.side} ${paid ? 'paid' : ''}" style="--j:${j}">
           <span class="to-ln-eq">${eqChalk(x.eq)}</span>
-          <span class="to-ln-res"><span class="to-res-w">= ${x.value.text}</span>${raw(underline(paid))}</span>
+          <span class="to-ln-res"><span class="to-res-w">${equals(x.value.text)}</span>${raw(underline(paid))}</span>
           ${numberLine(value, x.side, label)}
           <span class="to-ln-dist num" title="${x.dist} from ${TARGET[x.side]}">${x.dist}</span>
         </span>`;
@@ -426,21 +446,20 @@ export function mount(root, ctx) {
 
   /** The ledger's column heads, lined up over the rows (the rows carry their own labels for
    *  screen readers, so the heads are hidden from them). */
-  function headRow(reveal) {
-    const col = (text, cls = '') => h`<span class="label ${cls}">${text}</span>`;
-    const html = reveal
+  function headHtml(reveal) {
+    const col = (text, cls = '') => h`<span class="${cls}">${text}</span>`;
+    return reveal
       ? h`<span></span>${col('Player')}${col('Hidden', 'to-h-hid')}${col('Equation', 'to-h-eq')}${col('Result')}<span></span>${col('Distance', 'r')}${col('Won', 'r')}${col('Chips', 'r')}`.s
       : h`<span></span>${col('Player')}${col('Cards', 'to-h-cards')}<span></span>${col('In pot', 'r')}${col('Chips', 'r')}`.s;
-    return { key: reveal ? 'h:reveal' : 'h:table', cls: 'to-head', html };
   }
 
   function renderLedger() {
     const g = ui.g;
     const r = revealed();
     const n = g.players.length;
-    el.ledger.dataset.n = n;
-    el.ledger.style.setProperty('--n', n);
-    el.ledger.classList.toggle('is-reveal', !!r);
+    el.players.dataset.n = n;
+    el.players.style.setProperty('--n', n);
+    el.players.classList.toggle('is-reveal', !!r);
     let anim = false;
     if (r) {
       const key = `${r.hand}`;
@@ -451,8 +470,11 @@ export function mount(root, ctx) {
       anim = r === g.result && performance.now() - ui.revealAt < REVEAL_MS;
     }
     ui.revealAnim = anim;
-    patchRows(el.ledger, [headRow(!!r), ...g.players.map((p, i) => (r ? revealRow(p, i, r, anim) : tableRow(p, i)))]);
-    el.ledger.firstElementChild.setAttribute('aria-hidden', 'true');
+    patch(el.head, headHtml(!!r));
+    patchRows(
+      el.ledger,
+      g.players.map((p, i) => (r ? revealRow(p, i, r, anim) : tableRow(p, i))),
+    );
     // While the next hand is dealt and bet on, the last hand's result stays in a line above the
     // ledger, and its full reveal can be brought back.
     const last = g.last && !g.result && peekable(g) ? g.last : null;
@@ -561,18 +583,22 @@ export function mount(root, ctx) {
     disable(el.raise, why);
     const lockAmt = notYet || capped;
     el.amt.disabled = !!lockAmt;
-    for (const b of el.steps) disable(b, lockAmt);
+    for (const b of el.sets) disable(b, lockAmt);
     el.amtBox.hidden = !range;
     if (range) {
       el.amt.min = range.min;
       el.amt.max = range.max;
       if (document.activeElement !== el.amt) el.amt.value = Number.isInteger(amt) ? amt : '';
-      el.range.textContent = range.min === range.max ? `${range.max}` : `${range.min}–${range.max}`;
+      // The stepper stops at the bounds, and says what they are.
+      const n = Number.isInteger(amt) ? amt : range.min;
+      const verb = L?.bet ? 'bet' : 'raise to';
+      disable(el.less, lockAmt || (n <= range.min ? `The least you can ${verb} is ${range.min}.` : ''));
+      disable(el.more, lockAmt || (n >= range.max ? `The most you can ${verb} is ${range.max}.` : ''));
     } else {
       el.amt.value = '';
-      el.range.textContent = '';
+      disable(el.less, lockAmt);
+      disable(el.more, lockAmt);
     }
-    el.range.title = range ? 'Amount you can bet now' : '';
   }
 
   // ---- the equation builder ------------------------------------------------------------------------------
@@ -609,7 +635,7 @@ export function mount(root, ctx) {
     if (!c.ok) return h`<span class="warn-box to-res-bad">${c.reason === 'div0' ? 'Divides by 0' : c.error}</span>`;
     const v = formatValue(c.value);
     const sides = side ? [side] : ['high', 'low'];
-    return h`<span class="to-ln-res"><span class="to-res-w">= ${v.text}</span>${raw(underline(false))}</span>
+    return h`<span class="to-ln-res"><span class="to-res-w">${equals(v.text)}</span>${raw(underline(false))}</span>
       <span class="to-res-dist">${v.approx ? h`<span class="num to-res-approx">${raw('&asymp;')}${v.approx}</span>` : ''}${sides.map(
         (sd) => h`<span><b class="num">${formatDist(distance(c.value, TARGET[sd]))}</b> from ${TARGET[sd]}</span>`,
       )}</span>`;
@@ -848,12 +874,13 @@ export function mount(root, ctx) {
       ui.showLast = !ui.showLast;
       return render();
     }
-    if (t.dataset.step) {
+    if (t.dataset.step || t.dataset.set) {
       const L = ui.g?.you?.legal;
       const range = L ? L.bet || L.raise : null;
       if (!range) return;
       const cur = Number.isInteger(ui.amount) ? ui.amount : range.min;
-      ui.amount = t.dataset.step === 'max' ? range.max : clampAmount(cur + Number(t.dataset.step));
+      if (t.dataset.set) ui.amount = t.dataset.set === 'max' ? range.max : range.min;
+      else ui.amount = clampAmount(cur + Number(t.dataset.step));
       el.amt.value = ui.amount;
       return render();
     }

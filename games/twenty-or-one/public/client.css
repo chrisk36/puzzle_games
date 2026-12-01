@@ -245,49 +245,47 @@
   box-shadow: 0 0 0 1px var(--chalk-dim);
 }
 
-/* ---- the ledger: one row per player, their pieces in it ------------------------------------ */
+/* ---- the ledger: the shared one, in a panel; one row per player, their pieces in it ----------- */
 
-.g-twenty-or-one .to-ledger {
-  /* row tiles: as large as the board allows for this many players (40 to 56px tall) */
+/* The panel is the grid: the column heads and every row sit on the same columns (subgrid). The
+   name column comes first: it widens to the longest name before the free column takes the rest,
+   so the free column is the one that gives way on a narrower board. */
+.g-twenty-or-one .to-players {
+  /* row tiles: as large as the board allows for this many players (40 to 68px tall) */
   --rt-h: 44px;
   --rt-w: calc(var(--rt-h) * 0.72);
   --rt-f: calc(var(--rt-h) * 0.4);
   --rt-b: calc(var(--rt-h) * 0.23);
   --row-pad: 4px;
+  --cg: 12px;
   display: grid;
-  grid-template-columns: 22px minmax(150px, 220px) auto auto minmax(0, 1fr) 72px 64px;
-  column-gap: 16px;
-  border-bottom: 1px solid var(--grey-600);
+  grid-template-columns: auto minmax(96px, max-content) auto auto minmax(min-content, 1fr) auto auto;
+  column-gap: var(--cg);
+  padding: 12px 0 0;
+  /* the last row's marker and shade stay inside the panel's rounded corners */
+  overflow: hidden;
 }
 @media (min-width: 981px) {
-  .g-twenty-or-one .to-ledger {
-    --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 352px) / var(--n, 8) - 9px), 68px);
+  .g-twenty-or-one .to-players {
+    --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 372px) / var(--n, 8) - 9px), 68px);
     /* with few players the rows breathe a little */
-    --row-pad: clamp(4px, calc((100dvh - var(--hud-h, 61px) - 352px) / var(--n, 8) / 2 - 50px), 12px);
+    --row-pad: clamp(4px, calc((100dvh - var(--hud-h, 61px) - 372px) / var(--n, 8) / 2 - 50px), 12px);
   }
   /* the chalk operators keep their size against the tiles */
   .g-twenty-or-one .to-ledger .to-ops {
     --ow: clamp(22px, calc(var(--rt-h) * 0.5), 32px);
   }
 }
+.g-twenty-or-one .to-head,
+.g-twenty-or-one .to-ledger,
 .g-twenty-or-one .to-ledger > li {
-  display: grid;
   grid-column: 1 / -1;
+  display: grid;
   grid-template-columns: subgrid;
-  align-items: center;
-  min-height: 44px;
-  padding: var(--row-pad) 12px;
+  column-gap: var(--cg);
 }
-.g-twenty-or-one .to-ledger > li.me:not(.acting) {
-  background: var(--grey-800);
-}
-/* the column heads: the shared small-caps label, over a full-width rule */
-.g-twenty-or-one .to-ledger > li.to-head {
-  min-height: 0;
-  padding: 0 12px 8px;
+.g-twenty-or-one .to-head {
   align-items: end;
-}
-.g-twenty-or-one .to-head .label {
   white-space: nowrap;
 }
 .g-twenty-or-one .to-head .r {
@@ -297,46 +295,29 @@
 .g-twenty-or-one .to-h-hid {
   grid-column: span 2;
 }
+/* a row is as tall as its cards, with a little air above and below them */
+.g-twenty-or-one .to-ledger > li {
+  align-items: center;
+  min-height: calc(var(--rt-h) + 2 * var(--row-pad));
+}
 .g-twenty-or-one .to-who {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
+  white-space: nowrap;
 }
+/* the name, then the first-to-act badge right after it (the line is only as wide as both) */
 .g-twenty-or-one .to-name {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
-}
-.g-twenty-or-one .to-name .who-name {
-  flex: 0 1 auto;
-  font-weight: 600;
-  color: var(--white);
-}
-.g-twenty-or-one .to-you {
-  flex: none;
-  font-size: 13px;
-  color: var(--grey-300);
-}
-.g-twenty-or-one .to-sub {
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--grey-300);
-  white-space: nowrap;
 }
 .g-twenty-or-one .to-first {
   flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: 28px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: var(--r-chip);
-  background: var(--house-tint);
-  color: var(--black);
-  font: 600 10px/1 var(--font-mono);
 }
 .g-twenty-or-one .to-cards {
   display: flex;
@@ -379,9 +360,6 @@
 .g-twenty-or-one .to-p.out .to-ops {
   opacity: 0.4;
 }
-.g-twenty-or-one .to-p.out .who-name {
-  color: var(--grey-300);
-}
 .g-twenty-or-one .to-b-locked {
   gap: 4px;
   color: var(--grey-100);
@@ -394,7 +372,7 @@
 
 /* ---- the showdown: the ledger's rows become each player's working --------------------------- */
 
-.g-twenty-or-one .to-ledger.is-reveal {
+.g-twenty-or-one .to-players.is-reveal {
   /* the working's scale: roomier with fewer players */
   --ln-h: 28px;
   --tk-f: 14px;
@@ -403,20 +381,19 @@
   --hid-h: 36px;
   /* seat, name, hidden card, gauge, then each line's equation, result, number line and distance
      (lined up across every row), what was won, chips */
-  grid-template-columns: 22px minmax(110px, max-content) auto auto auto auto minmax(var(--nl-min, 160px), 1fr) auto 56px 64px;
-  column-gap: 14px;
+  grid-template-columns: auto minmax(96px, max-content) auto auto auto auto minmax(var(--nl-min, 160px), 1fr) auto auto auto;
 }
-.g-twenty-or-one .to-ledger.is-reveal[data-n='5'],
-.g-twenty-or-one .to-ledger.is-reveal[data-n='6'] {
+.g-twenty-or-one .to-players.is-reveal[data-n='5'],
+.g-twenty-or-one .to-players.is-reveal[data-n='6'] {
   --ln-h: 32px;
   --tk-f: 15px;
   --tko: 17px;
   --res-f: 24px;
   --hid-h: 40px;
 }
-.g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
-.g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
-.g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+.g-twenty-or-one .to-players.is-reveal[data-n='2'],
+.g-twenty-or-one .to-players.is-reveal[data-n='3'],
+.g-twenty-or-one .to-players.is-reveal[data-n='4'] {
   --ln-h: 40px;
   --tk-f: 17px;
   --tko: 19px;
@@ -425,9 +402,9 @@
 }
 /* desktop, up to four players: the working is written large, the reveal is the moment of the hand */
 @media (min-width: 981px) {
-  .g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
-  .g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
-  .g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+  .g-twenty-or-one .to-players.is-reveal[data-n='2'],
+  .g-twenty-or-one .to-players.is-reveal[data-n='3'],
+  .g-twenty-or-one .to-players.is-reveal[data-n='4'] {
     --ln-h: 46px;
     --tk-f: 19px;
     --tko: 21px;
@@ -439,9 +416,9 @@
   }
   /* and with the whole board's width to itself (no drawer beside it), larger still */
   @container to (min-width: 1001px) {
-    .g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
-    .g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
-    .g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+    .g-twenty-or-one .to-players.is-reveal[data-n='2'],
+    .g-twenty-or-one .to-players.is-reveal[data-n='3'],
+    .g-twenty-or-one .to-players.is-reveal[data-n='4'] {
       --ln-h: 54px;
       --tk-f: 21px;
       --tko: 23px;
@@ -452,26 +429,17 @@
     }
   }
 }
-.g-twenty-or-one .to-ledger.is-reveal > li {
-  min-height: 40px;
-  padding-top: var(--row-pad);
-  padding-bottom: var(--row-pad);
+/* a row is as tall as its working (one line or two), with a little air above and below it */
+.g-twenty-or-one .to-players.is-reveal .to-ledger > li {
+  min-height: calc(max(var(--hid-h), var(--ln-h) + 2px) + 2 * var(--row-pad));
 }
-.g-twenty-or-one .to-ledger.is-reveal > li.to-head {
-  min-height: 0;
-  padding: 0 12px 8px;
-}
-.g-twenty-or-one .to-ledger.is-reveal > li.two {
-  padding-top: max(2px, calc(var(--row-pad) - 2px));
-  padding-bottom: max(2px, calc(var(--row-pad) - 2px));
-}
-.g-twenty-or-one .to-p.sd.folded .who-name {
-  color: var(--grey-300);
+.g-twenty-or-one .to-players.is-reveal .to-ledger > li.two {
+  min-height: calc(2 * var(--ln-h) + 2px + 2 * max(2px, var(--row-pad) - 2px));
 }
 .g-twenty-or-one .to-hid {
   display: flex;
 }
-.g-twenty-or-one .to-ledger.is-reveal .to-t.z-row {
+.g-twenty-or-one .to-players.is-reveal .to-t.z-row {
   --th: var(--hid-h);
   --tw: calc(var(--hid-h) * 0.72);
   --tf: calc(var(--hid-h) * 0.42);
@@ -772,15 +740,35 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--grey-100);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  --part-gap: 24px;
 }
 .g-twenty-or-one .to-cap .to-plus {
   font-size: 15px;
 }
-.g-twenty-or-one .to-cap .to-dot {
-  margin: 0 10px;
+/* A result in two parts ("Bo wins High +8", "Cy wins Low +8"): one line with a dot between them;
+   when the line runs short the second part moves under the first, whole, and its dot (now outside
+   the line's box) is cut away. */
+.g-twenty-or-one .to-sum-line,
+.g-twenty-or-one .to-cap-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--part-gap, 32px);
+  overflow: hidden;
+}
+.g-twenty-or-one .to-part {
+  position: relative;
+  white-space: nowrap;
+}
+.g-twenty-or-one .to-part ~ .to-part::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(var(--part-gap, 32px) / -2 - 2.5px);
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--grey-400);
 }
 
 /* ---- your side of the table ----------------------------------------------------------------- */
@@ -875,21 +863,35 @@
 .g-twenty-or-one .to-cc {
   min-width: 112px;
 }
+/* the amount: a stepper (thin drawn − and +), then Min and Max, as in every game's bet controls */
 .g-twenty-or-one .to-amt {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   margin-left: auto;
+}
+.g-twenty-or-one .to-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .g-twenty-or-one .to-step {
   width: 44px;
   padding: 0;
-  font: 600 18px/1 var(--font-mono);
+}
+/* at a bound: the step steps back (its reason says the bound) */
+.g-twenty-or-one .to-step[aria-disabled='true'] {
+  background: transparent;
+  border-color: var(--grey-600);
+  color: var(--grey-500);
+  cursor: default;
 }
 .g-twenty-or-one .to-amt-in {
-  width: 68px;
+  width: 64px;
+  min-height: 44px;
+  padding: 6px 4px;
   text-align: center;
-  font: 600 18px/1 var(--font-mono);
+  font: 600 20px/1 var(--font-mono);
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -901,17 +903,11 @@
 .g-twenty-or-one .to-amt-in:disabled {
   color: var(--grey-300);
 }
-.g-twenty-or-one .to-max {
-  min-height: 44px;
+.g-twenty-or-one .to-mm {
+  padding: 0 10px;
 }
 .g-twenty-or-one .to-raise {
   min-width: 136px;
-}
-.g-twenty-or-one .to-range {
-  min-width: 44px;
-  text-align: right;
-  font-size: 12px;
-  color: var(--grey-300);
 }
 
 /* ---- the equation builder ------------------------------------------------------------------- */
@@ -1163,15 +1159,6 @@
   letter-spacing: 0;
   color: var(--gold);
 }
-.g-twenty-or-one .to-dot {
-  display: inline-block;
-  vertical-align: middle;
-  width: 5px;
-  height: 5px;
-  margin: 0 14px;
-  border-radius: 50%;
-  background: var(--grey-400);
-}
 .g-twenty-or-one .to-outs {
   display: flex;
   gap: 16px;
@@ -1301,6 +1288,11 @@
 @media (min-width: 981px) {
   /* up to 1000px (1440 wide with the drawer open): the builder's pieces come down a size */
   @container to (max-width: 1000px) {
+    /* the showdown's number lines give way before the names do */
+    .g-twenty-or-one .to-players.is-reveal,
+    .g-twenty-or-one .to-players.is-reveal[data-n] {
+      --nl-min: 64px;
+    }
     .g-twenty-or-one .to-build {
       grid-template-columns: 120px minmax(0, 1fr);
       gap: 16px;
@@ -1336,10 +1328,20 @@
       grid-template-columns: minmax(0, 1fr) 164px;
       column-gap: 12px;
     }
+    /* the pot as a column of facts, the pot itself first and largest */
     .g-twenty-or-one .to-pot {
       flex: 1;
       grid-template-columns: minmax(0, 1fr);
       align-content: start;
+      gap: 8px;
+    }
+    .g-twenty-or-one .to-pot-main {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .g-twenty-or-one .to-pot-n {
+      font-size: 32px;
     }
     .g-twenty-or-one .to-facts {
       margin-top: 0;
@@ -1352,21 +1354,31 @@
     .g-twenty-or-one .to-x-btn {
       min-width: 0;
     }
+    .g-twenty-or-one .to-bet {
+      gap: 8px;
+    }
+    .g-twenty-or-one .to-amt {
+      gap: 6px;
+    }
     .g-twenty-or-one .to-amt-in {
       width: 56px;
     }
-    .g-twenty-or-one .to-range {
-      display: none;
+    /* the table: smaller tiles; the names keep their room and the free column gives way */
+    .g-twenty-or-one .to-players {
+      --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 372px) / var(--n, 8) - 9px), 52px);
+      --cg: 10px;
     }
-    /* the table: smaller tiles and tighter columns, so a row's last action keeps its place */
-    .g-twenty-or-one .to-ledger {
-      --rt-h: clamp(40px, calc((100dvh - var(--hud-h, 61px) - 352px) / var(--n, 8) - 9px), 52px);
-      column-gap: 12px;
-      grid-template-columns: 22px minmax(110px, 150px) auto auto minmax(86px, 1fr) 56px 52px;
+    .g-twenty-or-one .to-players.is-reveal {
+      --cg: 8px;
     }
-    .g-twenty-or-one .to-ledger.is-reveal {
-      column-gap: 10px;
-      grid-template-columns: 22px minmax(96px, 128px) auto auto auto auto minmax(64px, 1fr) auto 48px 52px;
+    /* eight players' working brought back while the next hand is bet on: the last hand's line and
+       your controls take room too, so the working is written a size smaller */
+    .g-twenty-or-one .to:has(.to-desk.is-peek) .to-players.is-reveal[data-n='8'] {
+      --ln-h: 25px;
+      --tk-f: 13px;
+      --tko: 15px;
+      --res-f: 20px;
+      --hid-h: 34px;
     }
     /* the number line keeps only its target end, so the line itself has room */
     .g-twenty-or-one .to-nl {
@@ -1376,14 +1388,14 @@
     .g-twenty-or-one .to-nl.t-low .to-nl-end.hi {
       display: none;
     }
-    .g-twenty-or-one .to-ledger.is-reveal[data-n='2'],
-    .g-twenty-or-one .to-ledger.is-reveal[data-n='3'],
-    .g-twenty-or-one .to-ledger.is-reveal[data-n='4'] {
+    .g-twenty-or-one .to-players.is-reveal[data-n='2'],
+    .g-twenty-or-one .to-players.is-reveal[data-n='3'],
+    .g-twenty-or-one .to-players.is-reveal[data-n='4'] {
       --ln-h: 40px;
-      --tk-f: 16px;
-      --tko: 18px;
-      --res-f: 26px;
-      --hid-h: 46px;
+      --tk-f: 15px;
+      --tko: 17px;
+      --res-f: 24px;
+      --hid-h: 44px;
       --dist-f: 14px;
       --nl-dot: 10px;
     }
@@ -1404,12 +1416,12 @@
     flex: none;
     height: 220px;
   }
-  .g-twenty-or-one .to-ledger,
-  .g-twenty-or-one .to-ledger.is-reveal {
+  .g-twenty-or-one .to-players,
+  .g-twenty-or-one .to-ledger {
     display: block;
   }
   /* rows stack here, so the column heads go and the stake keeps its word */
-  .g-twenty-or-one .to-ledger > li.to-head {
+  .g-twenty-or-one .to-head {
     display: none;
   }
   .g-twenty-or-one .to-in:not(:empty)::before {
@@ -1419,10 +1431,11 @@
   }
   .g-twenty-or-one .to-ledger > li {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto auto;
+    grid-template-columns: 20px minmax(0, 1fr) auto auto;
     grid-auto-flow: row dense;
     gap: 6px 10px;
-    padding: 8px 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
   .g-twenty-or-one .to-ledger > li > .seatno {
     grid-column: 1;
@@ -1492,9 +1505,6 @@
   .g-twenty-or-one .to-raise {
     flex: 1 1 100%;
   }
-  .g-twenty-or-one .to-range {
-    text-align: left;
-  }
   .g-twenty-or-one .to-row-eq {
     gap: 2px;
   }
@@ -1537,7 +1547,7 @@
   .g-twenty-or-one .to-cap {
     flex-wrap: wrap;
   }
-  .g-twenty-or-one .to-cap-line {
+  .g-twenty-or-one .to-part {
     white-space: normal;
   }
 }
