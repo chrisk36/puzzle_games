@@ -13,12 +13,17 @@
 .g-hold-out {
   container-type: inline-size;
 }
+/* The empty room uses the whole window, so the clock and button can sit dead centre with full-size
+   side columns either side. */
+.g-hold-out.wrap {
+  max-width: none;
+}
 .g-hold-out .ho {
   /* the table's height under the status bar (the table pads 20px above and 24px below, plus its rule) */
   --H: calc(100dvh - var(--hud-h, 0px) - 45px);
   --clock: clamp(96px, calc(var(--H) * 0.235), 196px); /* the round clock's size */
   --clock-row: calc(var(--clock) * 0.9 + 40px);
-  --side-w: 300px; /* the tokens on the right: a 16-character name and "(you)" */
+  --side-w: 360px; /* the tokens on the right: a 16-character name, "(you)" and a tally in full */
   /* the button and its rings: as tall as the height allows, and as wide as leaves two equal side
      columns, so the clock and the button sit dead centre */
   --S: clamp(
