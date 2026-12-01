@@ -28,7 +28,9 @@
 
 .g-overload .h13 {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 384px;
+  /* The side column widens when the board has room to spare (the full-width table), so the ledger's
+     names show in full; beside the rulebook it keeps the 384px the balances can spare. */
+  grid-template-columns: minmax(0, 1fr) clamp(384px, calc(100% - 592px), 480px);
   gap: 20px;
   height: calc(100dvh - var(--hud-h, 61px) - 45px);
   min-height: 560px;
@@ -649,63 +651,65 @@
   font-weight: 600;
 }
 
-/* ---- players: the ledger ----------------------------------------------------------------------- */
+/* ---- players: the ledger (the site's, as is) ------------------------------------------------- */
 
 .g-overload .h13-players {
   flex: none;
+  container-type: inline-size;
+}
+/* The rows and their heads share one set of columns: seat, Priority marker, name, then what this phase
+   shows (status words; each play and what came of it; the outcome), the pass and the score. The
+   columns beside the name are only as wide as their phase needs, so the name gets the rest. */
+.g-overload .h13-lrow,
+.g-overload .h13-ledger {
+  --cols: 20px 10px minmax(0, 1fr) 66px 34px 44px;
+}
+.g-overload [data-ph='up'] .h13-lrow,
+.g-overload [data-ph='up'] .h13-ledger {
+  --cols: 20px 10px minmax(0, 1fr) 90px 34px 44px;
+}
+.g-overload [data-ph='over'] .h13-lrow,
+.g-overload [data-ph='over'] .h13-ledger {
+  --cols: 20px 10px minmax(0, 1fr) 62px 44px;
+}
+.g-overload [data-ph='over'] .h13-lhead-ps {
+  display: none;
+}
+/* A narrow ledger (the rulebook open beside the board) gives its room to the names first: each play
+   keeps its token and weight, and the word after it steps aside (a placed row is greyed anyway). */
+@container (max-width: 400px) {
+  .g-overload [data-ph='choose'] .h13-lrow,
+  .g-overload [data-ph='choose'] .h13-ledger {
+    --cols: 20px 10px minmax(0, 1fr) 58px 34px 44px;
+  }
+  .g-overload [data-ph='up'] .h13-lrow,
+  .g-overload [data-ph='up'] .h13-ledger {
+    --cols: 20px 10px minmax(0, 1fr) 34px 34px 44px;
+  }
+  .g-overload [data-ph='up'] .h13-st .h13-stt {
+    display: none;
+  }
 }
 .g-overload .h13-lrow,
 .g-overload .h13-ledger > li {
   display: grid;
-  grid-template-columns: 20px 10px minmax(0, 1fr) 90px 38px 48px;
-  column-gap: 8px;
+  grid-template-columns: var(--cols);
   align-items: center;
 }
-.g-overload .h13-lhead {
-  padding: 0 8px 6px;
-  border-bottom: 1px solid var(--grey-600);
+.g-overload .h13-lrow > span {
   white-space: nowrap;
 }
 .g-overload .h13-r {
   text-align: right;
 }
+/* A long table packs its rows closer so everyone fits on one screen (client.js sets --row). */
 .g-overload .h13-ledger > li {
-  min-height: var(--row, 36px);
-  padding: 0 8px;
+  min-height: var(--row, 42px);
 }
-.g-overload .h13-ledger .score {
-  font-size: 16px;
-}
-.g-overload .h13-ledger .who-name {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  font-size: 14px;
-}
-.g-overload .h13-nm {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.g-overload .h13-ledger .h13-me .h13-nm {
-  color: var(--white);
-  font-weight: 600;
-}
-.g-overload .h13-you {
-  flex: none;
-  font-size: 13px;
+.g-overload .h13-ledger .h13-off .who-name {
   color: var(--grey-300);
 }
-/* mono digits sit a pixel high against the names beside them */
-.g-overload .h13-ledger .seatno {
-  position: relative;
-  top: 1px;
-}
-.g-overload .h13-ledger .h13-off .h13-nm {
-  color: var(--grey-300);
-}
-.g-overload .h13-ledger > li.h13-done .h13-nm,
+.g-overload .h13-ledger > li.h13-done .who-name,
 .g-overload .h13-ledger > li.h13-done .score,
 .g-overload .h13-ledger > li.h13-done .h13-pass {
   color: var(--grey-300);
@@ -717,6 +721,13 @@
 .g-overload .h13-pri {
   display: flex;
   align-items: center;
+}
+/* a name outside the ledger (a scale's foot, a token button): cut short rather than spill over */
+.g-overload .h13-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .g-overload .h13-st {
   display: flex;
@@ -1015,17 +1026,6 @@
     font-size: 12px;
   }
   .g-overload .h13-dc {
-    display: none;
-  }
-  .g-overload .h13-lhead {
-    letter-spacing: 0.06em;
-  }
-  .g-overload .h13-lrow,
-  .g-overload .h13-ledger > li {
-    grid-template-columns: 18px 10px minmax(0, 1fr) 84px 30px 32px;
-    column-gap: 6px;
-  }
-  .g-overload .h13-you {
     display: none;
   }
 }

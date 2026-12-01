@@ -404,8 +404,8 @@ describe('choosing', () => {
     ok(t.m.act('s0', { type: 'play', token: 'green', card: 4 }));
     t.clock.advance(CHOOSE);
     assert.deepEqual(P(v(t), 's0').play, { token: 'green', card: 4 });
-    const fate = logs(t).filter((l) => /fate chooses/.test(l));
-    assert.deepEqual(fate, ['P1 ran out of time — fate chooses for them', 'P2 ran out of time — fate chooses for them']);
+    const fate = logs(t).filter((l) => /a random token and weight are played/.test(l));
+    assert.deepEqual(fate, ['P1 is out of time: a random token and weight are played.', 'P2 is out of time: a random token and weight are played.']);
   });
 
   test('locking in twice replaces the play; the last lock-in starts the reveal at once', () => {
@@ -473,10 +473,10 @@ describe('hurry, counted at each press', () => {
     const t = toStudy(4);
     t.m.presence('s3', 'away');
     ok(t.m.act('s0', { type: 'hurry' }));
-    assert.match(logs(t).at(-1), /\(1\/3\)$/);
+    assert.match(logs(t).at(-1), /\(1\/3\)\.$/);
     t.m.presence('s3', 'here');
     ok(t.m.act('s1', { type: 'hurry' }));
-    assert.match(logs(t).at(-1), /\(2\/4\)$/);
+    assert.match(logs(t).at(-1), /\(2\/4\)\.$/);
     ok(t.m.act('s2', { type: 'hurry' }));
     assert.equal(v(t).phase, 'study', 's3 is back and has not hurried');
     ok(t.m.act('s3', { type: 'hurry' }));

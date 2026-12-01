@@ -205,8 +205,8 @@ describe('choosing', () => {
     assert.equal(s.phase, 'reveal');
     // tokens with any left: red, blue, green, rainbow -> index 3; cards [0..6] -> index 2
     assert.deepEqual(P(s, 's0').play, { token: 'rainbow', card: 2 });
-    assert.ok(logs(t).includes('P0 ran out of time — fate chooses for them'));
-    assert.ok(!logs(t).includes('P1 ran out of time — fate chooses for them'));
+    assert.ok(logs(t).includes('P0 is out of time: a random token and weight are played.'));
+    assert.ok(!logs(t).includes('P1 is out of time: a random token and weight are played.'));
   });
 });
 
@@ -290,7 +290,7 @@ describe('turn order', () => {
     toTurns(t);
     assert.equal(v(t).current, 's0');
     ok(t.m.act('s0', { type: 'pass' }));
-    assert.equal(lastLog(t), 'P0 passes');
+    assert.equal(lastLog(t), 'P0 passes.');
     assert.equal(v(t).current, 's1');
     ok(t.m.act('s1', { type: 'pass' }));
     assert.deepEqual(v(t).passStack, ['s0', 's1']);
@@ -351,7 +351,7 @@ describe('hurry', () => {
     const start = t.clock.now();
     t.clock.advance(10_000);
     ok(t.m.act('s0', { type: 'hurry' }));
-    assert.equal(lastLog(t), 'P0 hurries (1/4)');
+    assert.equal(lastLog(t), 'P0 hurries (1/4).');
     assert.equal(v(t).deadline, start + 67_500);
     assert.deepEqual(v(t).hurryCount, { hurried: 1, of: 4 });
     t.clock.advance(10_000);
@@ -390,7 +390,7 @@ describe('hurry', () => {
     t.m.presence('s2', 'gone');
     t.m.presence('s3', 'away');
     ok(t.m.act('s0', { type: 'hurry' }));
-    assert.equal(lastLog(t), 'P0 hurries (1/2)');
+    assert.equal(lastLog(t), 'P0 hurries (1/2).');
     assert.equal(v(t).deadline, start + 45_000);
     assert.deepEqual(v(t).hurryCount, { hurried: 1, of: 2 });
     ok(t.m.act('s1', { type: 'hurry' }));
@@ -406,11 +406,11 @@ describe('dropping and breaking', () => {
       { v: 6, by: 's0' },
       { v: 5, by: 's1' },
     ]);
-    assert.ok(logs(t).includes('P1 drops 5 on RED → 11'));
+    assert.ok(logs(t).includes('P1 drops 5 on red → 11.'));
     playRound(t, { s0: ['red', 2], s1: ['blue', 0] });
     const s = v(t);
-    assert.ok(logs(t).includes('P0 drops 2 on RED → 13. THE SCALE BREAKS — 2 weights cleared, P0 takes -2'));
-    assert.equal(s.log.find((l) => /BREAKS/.test(l.t)).k, 'break');
+    assert.ok(logs(t).includes('P0 drops 2 on red → 13. The scale breaks: 2 weights cleared, P0 takes −2.'));
+    assert.equal(s.log.find((l) => /scale breaks/.test(l.t)).k, 'break');
     assert.deepEqual(s.scales.red, [{ v: 2, by: 's0' }]);
     assert.deepEqual(s.scales.blue, [{ v: 0, by: 's1' }]);
     assert.equal(P(s, 's0').score, -2);
@@ -437,7 +437,7 @@ describe('dropping and breaking', () => {
     const s = v(t);
     assert.deepEqual(s.scales.blue, [{ v: 3, by: 's0' }], 'red would break (cost 2); blue costs nothing and comes first');
     assert.deepEqual(s.scales.green, [{ v: 0, by: 's1' }]);
-    assert.ok(logs(t).includes('P0 ran out of time'));
+    assert.ok(logs(t).includes('P0 is out of time.'));
     assert.equal(P(s, 's0').score, 0);
   });
 
@@ -513,7 +513,7 @@ describe('the fresh hand and the end', () => {
       assert.equal(s.round, 14);
       assert.equal(lastLog(t), 'The game is over.');
       // Rebuild the docking order from the log and check the losers rule independently.
-      const order = s.log.filter((l) => l.k === 'break').map((l) => l.t.match(/, (P\d+) takes -\d+$/)[1]);
+      const order = s.log.filter((l) => l.k === 'break').map((l) => l.t.match(/, (P\d+) takes −\d+\.$/)[1]);
       const lastHit = (name) => order.lastIndexOf(name) + 1;
       const rows = s.players.map((p) => ({ id: p.id, score: p.score, hit: lastHit(p.name) }));
       const worst = [...rows].sort((a, b) => a.score - b.score || b.hit - a.hit);
@@ -612,7 +612,7 @@ describe('hud', () => {
     t.clock.advance(STUDY);
     h = v(t, 's0').hud;
     assert.equal(h.phase, 'resolve');
-    assert.equal(h.label, "P0's turn");
+    assert.equal(h.label, 'Turns');
     assert.equal(h.actor, 's0');
     assert.equal(h.yourTurn, true);
     assert.equal(v(t, 's1').hud.yourTurn, false);

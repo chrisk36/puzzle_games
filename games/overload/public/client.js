@@ -60,7 +60,7 @@ export function mount(root, ctx) {
     <aside class="h13-side">
       <section class="panel h13-players" aria-labelledby="h13-pl-h">
         <h2><span id="h13-pl-h"></span>${hint('turn-order', 'order-of-turns', 'Turn order')}</h2>
-        <div class="h13-lrow h13-lhead label" aria-hidden="true"><span>#</span><span></span><span>Player</span><span class="h13-lhead-st"></span><span class="h13-lhead-ps"></span><span class="h13-r">Score</span></div>
+        <div class="ledger-head h13-lrow" aria-hidden="true"><span></span><span></span><span>Player</span><span class="h13-lhead-st"></span><span class="h13-lhead-ps"></span><span class="h13-r">Score</span></div>
         <ul class="ledger h13-ledger"></ul>
       </section>
       <section class="panel h13-act" aria-label="Your move"></section>
@@ -72,6 +72,7 @@ export function mount(root, ctx) {
     scales: $('.h13-scales'),
     log: $('.h13-log-list'),
     live: $('.h13-board [role="status"]'),
+    players: $('.h13-players'),
     plHead: $('#h13-pl-h'),
     stHead: $('.h13-lhead-st'),
     psHead: $('.h13-lhead-ps'),
@@ -320,14 +321,15 @@ export function mount(root, ctx) {
     const flip = s.phase === 'reveal' && ui.flipRound !== s.round;
     return h`${ids.map((id) => {
       const p = player(id);
-      const acting = s.phase === 'resolve' && id === s.current;
-      const done = s.phase === 'resolve' && p.placed && !acting;
-      return h`<li class="${acting ? 'acting' : ''} ${done ? 'h13-done' : ''} ${id === s.you ? 'h13-me' : ''} ${p.connected ? '' : 'h13-off'}">
+      // Someone else's turn; on your own the status bar's turn bar says it.
+      const acting = s.phase === 'resolve' && id === s.current && id !== s.you;
+      const done = s.phase === 'resolve' && p.placed && id !== s.current;
+      return h`<li class="${acting ? 'acting' : ''} ${done ? 'h13-done' : ''} ${id === s.you ? 'me' : ''} ${p.connected ? '' : 'h13-off'}">
         <span class="seatno">${pad2(seat.get(id))}</span>
         <span class="h13-pri">${id === s.priority ? raw('<span class="h13-mark" role="img" aria-label="Priority marker" title="Priority marker"></span>') : ''}</span>
-        <span class="who-name"><span class="h13-nm">${p.name}</span>${id === s.you ? h`<span class="h13-you">(you)</span>` : ''}</span>
+        <span class="who-name"><span class="nm">${p.name}</span>${id === s.you ? h`<span class="you">(you)</span>` : ''}</span>
         <span class="h13-st">${statusHtml(p, flip)}</span>
-        <span class="h13-pass ${p.passes ? '' : 'h13-used'}">${over ? '' : p.passes ? 'Left' : 'Used'}</span>
+        ${over ? '' : h`<span class="h13-pass ${p.passes ? '' : 'h13-used'}">${p.passes ? 'Left' : 'Used'}</span>`}
         <span class="score">${signed(p.score)}</span>
       </li>`;
     })}`;
@@ -456,8 +458,10 @@ export function mount(root, ctx) {
     text(el.plHead, cardsUp() ? 'Turn order' : s.phase === 'over' ? 'Standings' : 'Players');
     text(el.psHead, s.phase === 'over' ? '' : 'Pass');
     text(el.stHead, s.phase === 'choose' ? 'Status' : s.phase === 'over' ? 'Outcome' : 'Play');
+    // The columns beside the names fit what each phase shows; the name takes the rest.
+    el.players.dataset.ph = s.phase === 'choose' || s.phase === 'over' ? s.phase : 'up';
     const n = s.players.length;
-    el.ledger.style.setProperty('--row', `${n <= 6 ? 36 : n <= 9 ? 32 : 27}px`);
+    el.ledger.style.setProperty('--row', `${n <= 6 ? 42 : n <= 9 ? 34 : 26}px`);
     put(el.ledger, ledgerHtml());
     if (s.phase === 'reveal') ui.flipRound = s.round;
 

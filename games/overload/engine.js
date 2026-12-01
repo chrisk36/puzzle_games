@@ -156,7 +156,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {} }, { env = 
         if (!p.play) {
           const toks = Object.keys(p.tokens).filter((k) => p.tokens[k] > 0);
           p.play = { token: toks[rand(toks.length)], card: p.cards[rand(p.cards.length)] };
-          log(g, `${p.name} ran out of time — fate chooses for them`);
+          log(g, `${p.name} is out of time: a random token and weight are played.`);
         }
       reveal(g);
     });
@@ -207,7 +207,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {} }, { env = 
       log(g, 'Everyone hurried. Turns begin.');
       return startTurns(g);
     }
-    log(g, `${p.name} hurries (${h}/${live.length})`);
+    log(g, `${p.name} hurries (${h}/${live.length}).`);
     const now = clock.now();
     const target = Math.max(g.studyStart + STUDY_MS * (1 - h / live.length), now + HURRY_FLOOR_MS);
     if (target < g.deadline) setTimer(g, target - now, () => startTurns(g));
@@ -221,7 +221,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {} }, { env = 
     // Out of time: the weight is dropped for them (a rainbow goes wherever hurts least).
     // Only 5 seconds when the pass is already spent, since dropping is the only option.
     setTimer(g, p.passes > 0 ? TURN_MS : NO_PASS_TURN_MS, () => {
-      log(g, `${p.name} ran out of time`);
+      log(g, `${p.name} is out of time.`);
       const cost = (c) => {
         const pile = g.scales[c];
         return pile.reduce((s, x) => s + x.v, 0) + p.play.card >= LIMIT ? pile.length : 0;
@@ -237,13 +237,13 @@ export function createMatch({ seats, clock, rng, onChange = () => {} }, { env = 
     const pile = g.scales[scale];
     pile.push(w);
     const total = pile.reduce((s, x) => s + x.v, 0);
-    let msg = `${p.name} drops ${w.v} on ${scale.toUpperCase()} → ${total}`;
+    let msg = `${p.name} drops ${w.v} on ${scale} → ${total}.`;
     if (total >= LIMIT) {
       const n = pile.length - 1;
       g.scales[scale] = [w];
       p.score -= n;
       p.lastHit = ++g.hitSeq;
-      msg += `. THE SCALE BREAKS — ${n} weight${n === 1 ? '' : 's'} cleared, ${p.name} takes -${n}`;
+      msg += ` The scale breaks: ${n} weight${n === 1 ? '' : 's'} cleared, ${p.name} takes −${n}.`;
       g.lastBreak = { seq: g.hitSeq, scale, by: p.id, n, round: g.round };
     }
     p.placed = true;
@@ -258,7 +258,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {} }, { env = 
     p.passes--;
     p.passed = true;
     g.passStack.push(p.id);
-    log(g, `${p.name} passes`);
+    log(g, `${p.name} passes.`);
     advance(g);
   }
 
@@ -327,11 +327,10 @@ export function createMatch({ seats, clock, rng, onChange = () => {} }, { env = 
 
   // ---------- views ----------
   function hudFor(g, me) {
-    const name = (id) => byId(g, id)?.name || 'Someone';
-    const labels = { choose: 'Choosing', reveal: 'Revealing', study: 'Study time', over: 'Main Match over' };
+    const labels = { choose: 'Choosing', reveal: 'Revealing', study: 'Study time', resolve: 'Turns', over: 'Main Match over' };
     return {
       phase: g.phase,
-      label: g.phase === 'resolve' ? `${name(g.current)}'s turn` : labels[g.phase],
+      label: labels[g.phase],
       round: `Round ${g.round} of ${TOTAL_ROUNDS}`,
       deadline: g.deadline || null,
       actor: g.phase === 'resolve' ? g.current : null,
