@@ -18,18 +18,18 @@
   --H: calc(100dvh - var(--hud-h, 0px) - 45px);
   --clock: clamp(96px, calc(var(--H) * 0.235), 196px); /* the round clock's size */
   --clock-row: calc(var(--clock) * 0.9 + 40px);
-  --side-w: 360px; /* the tokens on the right: a 16-character name, "(you)" and a tally in full */
-  --last-min: 160px; /* the last round on the left */
-  /* the button and its rings: as tall as the height allows, as wide as the side columns allow */
+  --side-w: 300px; /* the tokens on the right: a 16-character name and "(you)" */
+  /* the button and its rings: as tall as the height allows, and as wide as leaves two equal side
+     columns, so the clock and the button sit dead centre */
   --S: clamp(
     240px,
-    min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - var(--side-w) - var(--last-min) - 56px)),
+    min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - 2 * var(--side-w) - 56px)),
     480px
   );
   height: var(--H);
   min-height: calc(var(--clock-row) + var(--S) + 16px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--S) var(--side-w);
+  grid-template-columns: minmax(0, 1fr) var(--S) minmax(0, 1fr);
   /* the lower row is the button's height, or the token list's when that is taller (8 players beside a
    * small button) */
   grid-template-rows: var(--clock-row) minmax(var(--S), auto);
@@ -47,8 +47,7 @@
   grid-area: clock;
   justify-self: stretch;
   min-width: 0;
-  /* centred over the button, not the board: the tokens' column is wider than the last round's */
-  padding-right: max(0px, calc(2 * var(--side-w) + var(--S) + 56px - 100cqw));
+  /* centred over the button, which is centred on the board */
   display: flex;
   flex-direction: column;
   align-items: center;
