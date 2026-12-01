@@ -41,10 +41,32 @@ test('no emoji in the play screen', () => {
   assert.ok(!EMOJI.test(css) && !EMOJI.test(js));
 });
 
-test('the ledger is a shared panel and its head row uses the shared label style', () => {
+test('the ledger is the shared ledger in a shared panel, with the shared column heads', () => {
   assert.match(js, /<section class="panel la-side"/);
-  assert.match(js, /<div class="la-lhead label"/);
-  assert.ok(!/\.la-lhead\s*\{[^}]*letter-spacing/.test(css), 'the ledger head sets its own tracking instead of the shared label style');
+  assert.match(js, /<div class="ledger-head la-lhead"/);
+  assert.match(js, /<ul class="ledger la-ledger">/);
+  assert.ok(!/\.la-lhead\s*\{[^}]*(letter-spacing|font|color)/.test(css), 'the ledger head restyles the shared head');
+  assert.ok(!/>#</.test(js), 'a column head reads "#"');
+});
+
+test('ledger names use the shared name, "(you)" and sub-line styles, untouched', () => {
+  // the name in .nm, "(you)" on your own row only, lines under a name in .sub
+  assert.match(js, /<span class="who-name" title="\$\{p\.name\}"><span class="nm">\$\{p\.name\}<\/span>\$\{mine \? h`<span class="you">\(you\)<\/span>` : ''\}/);
+  assert.match(js, /<span class="sub">\$\{sub\}<\/span>/);
+  // the won amount under the winner's name in mono
+  assert.match(js, /Wins <span class="num la-gain">\+\$\{res\.number\}<\/span>/);
+  // no restyling of the shared name, "(you)" or score
+  for (const sel of ['.who-name', '.nm', '.you', '.score']) {
+    const re = new RegExp(`\\${sel}\\s*[,{][^}]*\\b(font|color|font-size|font-weight)\\b`);
+    assert.ok(!re.test(css), `client.css restyles the shared ${sel}`);
+  }
+  assert.ok(!/la-ledger > li\.me\s*\{/.test(css), 'your own row has a style of its own');
+  assert.ok(!/la-ledger > li\s*\{[^}]*padding/.test(css), 'the ledger rows add padding of their own');
+});
+
+test('result headings in display caps have no full stop', () => {
+  assert.match(js, /`\$\{nameOf\(res\.winner\)\} \$\{res\.winner === ctx\.you \? 'win' : 'wins'\}`/);
+  assert.match(js, /: 'No winner';/);
 });
 
 test('names under the count fall back to seat numbers instead of being cut short', () => {

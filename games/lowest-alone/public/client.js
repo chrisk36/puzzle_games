@@ -65,7 +65,7 @@ export function mount(root, ctx) {
       </div>
     </section>
     <section class="panel la-side" aria-label="Players">
-      <div class="la-lhead label" aria-hidden="true">
+      <div class="ledger-head la-lhead" aria-hidden="true">
         <span class="la-c-seat"></span><span class="la-c-who">Player</span><span class="la-c-dot"></span>
         <span class="la-c-slips">Placed</span><span class="la-c-box">Box</span><span class="la-c-held">Hand</span>
         <span class="la-c-tok">Tokens</span><span class="la-c-score">Score</span>
@@ -267,6 +267,8 @@ export function mount(root, ctx) {
     const me = you();
     const t = sigClock(s);
     const m = s.phase === 'result' && s.result ? marks(s.result) : null;
+    // the ledger's rows share the height under the status bar between the players (client.css)
+    root.style.setProperty('--la-n', String(s.players.length));
     // The winner's ledger line takes a line of its own, so it is added only once the stamp has
     // landed (held back but laid out, it would shift their row and give the result away).
     clearTimeout(ui.stampAt);
@@ -357,7 +359,8 @@ export function mount(root, ctx) {
     let verdict = '';
     if (res) {
       const l = lands(m, t);
-      const head = res.winner ? `${nameOf(res.winner)} ${res.winner === ctx.you ? 'win' : 'wins'}.` : 'No winner.';
+      // a heading in display caps: no full stop
+      const head = res.winner ? `${nameOf(res.winner)} ${res.winner === ctx.you ? 'win' : 'wins'}` : 'No winner';
       const sub = res.winner
         ? h`<span class="num">+${res.number}</span> ${res.number === 1 ? 'point' : 'points'}, <span class="num">+1</span> token`
         : h`Every number is cancelled.`;
@@ -435,7 +438,7 @@ export function mount(root, ctx) {
     const random = p.random.cards || p.random.choice;
     const l = landed ? lands(m, t) : null;
     const subs = [
-      landed && h`<span class="la-lands${l.cls}" style="${l.style}">Wins +${res.number}</span>`,
+      landed && h`<span class="la-lands${l.cls}" style="${l.style}">Wins <span class="num la-gain">+${res.number}</span></span>`,
       conn && h`<span>${conn}</span>`,
       random && h`<span>Random</span>`,
     ].filter(Boolean);
@@ -472,7 +475,9 @@ export function mount(root, ctx) {
 
     return h`<li class="${mine ? 'me' : ''}${landed ? ' won' : ''}${conn ? ' off' : ''}">
       <span class="seatno">${pad2(i + 1)}</span>
-      <span class="la-who"><span class="who-name" title="${p.name}">${p.name}</span>${subs.length ? h`<span class="la-sub">${sub}</span>` : ''}</span>
+      <span class="la-who"><span class="who-name" title="${p.name}"><span class="nm">${p.name}</span>${mine ? h`<span class="you">(you)</span>` : ''}</span>${
+        subs.length ? h`<span class="sub">${sub}</span>` : ''
+      }</span>
       <span class="la-c-dot">${done ? h`<span class="dot" title="${s.phase === 'select' ? 'Locked in' : 'Chosen'}"></span>` : ''}</span>
       <span class="la-c-slips la-slips" aria-label="${slipsLabel}">${slips}</span>
       <span class="la-c-box" aria-label="${p.box == null ? 'Box empty' : `Box ${p.box}`}"><span class="la-boxtray${p.box == null ? ' empty' : ''}">${
@@ -508,6 +513,7 @@ export function mount(root, ctx) {
       hudWatch?.disconnect();
       lineWatch?.disconnect();
       root.style.removeProperty('--la-top');
+      root.style.removeProperty('--la-n');
       root.innerHTML = '';
     },
   };

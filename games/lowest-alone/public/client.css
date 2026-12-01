@@ -7,7 +7,7 @@
 
 .g-lowest-alone .la {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 564px;
+  grid-template-columns: minmax(0, 1fr) 580px;
   gap: 24px;
   /* the board fills the table area under the status bar (.match-body: 20px + 24px padding and
      a 1px bottom border) */
@@ -42,6 +42,7 @@
    changes height between updates (e.g. it wraps when the rulebook drawer opens) */
 .g-lowest-alone {
   --la-top: var(--hud-h, 0px);
+  --la-n: 8; /* the number of players, kept current by the play screen */
 }
 
 /* ---- the material ---------------------------------------------------------------------------- */
@@ -571,32 +572,30 @@
 
 /* ---- the ledger ----------------------------------------------------------------------------- */
 
-/* a shared panel; its head row is in the shared label style */
+/* The shared ledger in a shared panel (names, "(you)", sub-lines, column heads and scores are the
+   shared styles). Its rows share the free height under the status bar between the players, so a
+   small table gets taller rows, never a scroll: 8 players fit at 1280x800 with the drawer open. */
 .g-lowest-alone .la-side {
   align-self: start;
   min-width: 0;
-  padding: 14px 8px 4px;
+  padding: 14px 6px 4px;
 }
 .g-lowest-alone .la-lhead,
 .g-lowest-alone .la-ledger > li {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 0 10px;
 }
 .g-lowest-alone .la-lhead {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--grey-600);
   white-space: nowrap;
 }
 .g-lowest-alone .la-ledger > li {
-  min-height: 50px;
+  min-height: clamp(64px, calc((100dvh - var(--la-top) - 45px - 64px) / var(--la-n)), 100px);
 }
 .g-lowest-alone .la-c-seat,
 .g-lowest-alone .la-ledger .seatno {
   flex: none;
   width: 20px;
 }
+/* the name column takes what the pieces leave: a 16-character name and "(you)" fit at 1440x900 */
 .g-lowest-alone .la-c-who,
 .g-lowest-alone .la-who {
   flex: 1;
@@ -606,30 +605,16 @@
   display: grid;
   gap: 3px;
 }
-.g-lowest-alone .la-ledger .who-name {
-  font-weight: 500;
-  color: var(--grey-100);
-}
-.g-lowest-alone .la-ledger li.me .who-name {
-  font-weight: 600;
-  color: var(--white);
-}
-.g-lowest-alone .la-ledger li.off .who-name {
-  color: var(--grey-300);
-}
-.g-lowest-alone .la-ledger > li.me {
-  background: var(--grey-800);
-}
-.g-lowest-alone .la-sub {
+.g-lowest-alone .la-who .sub {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  line-height: 1.2;
-  color: var(--grey-300);
 }
-.g-lowest-alone .la-ledger li.won .la-sub {
-  color: var(--grey-100);
+/* a won amount under the winner's name */
+.g-lowest-alone .la-gain {
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0;
+  color: var(--gold);
 }
 .g-lowest-alone .la-c-dot {
   flex: none;
@@ -641,19 +626,17 @@
   flex: none;
   display: flex;
   gap: 6px;
-  width: 56px;
+  width: 66px;
 }
 .g-lowest-alone .la-c-box {
   flex: none;
   display: flex;
   justify-content: center;
-  width: 34px;
+  width: 40px;
 }
 .g-lowest-alone .la-c-held {
   flex: none;
-  display: flex;
-  gap: 2px;
-  width: 94px;
+  width: 78px;
 }
 .g-lowest-alone .la-c-tok {
   flex: none;
@@ -661,27 +644,24 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  width: 58px;
+  width: 50px;
 }
 .g-lowest-alone .la-c-score {
   flex: none;
-  width: 46px;
+  width: 42px;
   text-align: right;
-}
-.g-lowest-alone .la-lhead .la-c-held {
-  display: block;
 }
 
 /* a player's two cards, in miniature */
 .g-lowest-alone .la-slip {
   flex: none;
-  width: 25px;
-  height: 35px;
+  width: 30px;
+  height: 42px;
   border-radius: var(--r-chip);
   box-shadow: 0 2px 0 var(--stock-side);
 }
 .g-lowest-alone .la-slip b {
-  font-size: 21px;
+  font-size: 26px;
 }
 .g-lowest-alone .la-slip.none {
   box-shadow: inset 0 2px 0 var(--tray-wall);
@@ -704,12 +684,12 @@
 }
 .g-lowest-alone .la-slip .la-strike {
   height: 3px;
-  margin-top: 3.5px;
+  margin-top: 4px;
   left: -12%;
   right: -12%;
 }
 .g-lowest-alone .la-slip .la-stamp {
-  width: 26px;
+  width: 31px;
   border-width: 2px;
 }
 /* the holding box: a small tray with a bar across it */
@@ -717,36 +697,40 @@
   position: relative;
   display: grid;
   place-items: end center;
-  width: 33px;
-  height: 44px;
+  width: 38px;
+  height: 52px;
   padding-bottom: 4px;
   border-radius: var(--r-chip);
 }
 .g-lowest-alone .la-boxtray .la-slip {
-  height: 32px;
+  height: 38px;
 }
 .g-lowest-alone .la-boxtray .la-bar {
   left: -3px;
   right: -3px;
   top: 4px;
-  height: 5px;
+  height: 6px;
 }
-/* what's still in their hand: the numbers they hold on chips of stock, the rest empty */
+/* what's still in their hand, 1 to 4 over 5 to 8: the numbers they hold on chips of stock, the rest
+   printed faintly on empty trays */
+.g-lowest-alone .la-held {
+  display: grid;
+  grid-template-columns: repeat(4, 18px);
+  grid-auto-rows: 26px;
+  gap: 3px 2px;
+}
 .g-lowest-alone .la-held i {
-  flex: none;
   display: grid;
   place-items: center;
-  width: 10px;
-  height: 17px;
-  border-radius: 1px;
-  font: 600 10px/1 var(--font-mono);
+  border-radius: var(--r-chip);
+  font: 400 18px/1 var(--display-font);
   font-style: normal;
-  color: transparent;
+  color: var(--grey-500);
 }
 .g-lowest-alone .la-held i.in {
   background: var(--piece-face);
   border-color: var(--piece-edge);
-  box-shadow: none;
+  box-shadow: 0 1px 0 var(--stock-side);
   color: var(--piece-ink);
 }
 .g-lowest-alone .la-ring {
@@ -756,9 +740,10 @@
   stroke: var(--house-tint);
   stroke-width: 1.5;
 }
+/* tokens: white mono, like the score */
 .g-lowest-alone .la-c-tok .num {
-  font: 600 15px/1 var(--font-mono);
-  color: var(--grey-100);
+  font: 600 16px/1 var(--font-mono);
+  color: var(--white);
 }
 
 /* ---- a narrower table: the rulebook drawer docked beside it narrows the table, not the window, so
@@ -773,10 +758,9 @@
   @container la (max-width: 1071px) {
     /* the ledger gives up its Hand strip and as much width as the pieces need */
     .g-lowest-alone .la {
-      grid-template-columns: minmax(0, 1fr) clamp(360px, 100cqw - 504px, 448px);
+      grid-template-columns: minmax(0, 1fr) clamp(360px, 100cqw - 488px, 464px);
     }
-    .g-lowest-alone .la-c-held,
-    .g-lowest-alone .la-lhead .la-c-held {
+    .g-lowest-alone .la-c-held {
       display: none;
     }
     .g-lowest-alone .la-lhead,
@@ -792,9 +776,6 @@
     }
     .g-lowest-alone .la-c-tok {
       display: none;
-    }
-    .g-lowest-alone .la-ledger .who-name {
-      font-size: 15px;
     }
     .g-lowest-alone .la-v-head {
       font-size: 28px;
@@ -946,7 +927,6 @@
     font-size: 26px;
   }
   .g-lowest-alone .la-c-held,
-  .g-lowest-alone .la-lhead .la-c-held,
   .g-lowest-alone .la-c-tok {
     display: none;
   }
