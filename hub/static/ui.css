@@ -721,6 +721,7 @@ button.pc:hover:not(:disabled) {
   border-bottom: 0;
 }
 .ledger .seatno {
+  flex: none;
   font: 500 12px/1 var(--font-mono);
   color: var(--grey-300);
   width: 20px;
@@ -776,6 +777,7 @@ button.pc:hover:not(:disabled) {
   color: var(--grey-300);
 }
 .ledger .score {
+  flex: none;
   font: 600 18px/1 var(--font-mono);
   color: var(--white);
   font-variant-numeric: tabular-nums;
