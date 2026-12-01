@@ -366,12 +366,18 @@
   letter-spacing: 0.02em;
   color: var(--white);
 }
-.g-called-shot .cs-cap {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+/* the cap and the target under the pot: labels in one column, numbers in the next */
+.g-called-shot .cs-pot-foot {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 8px 10px;
 }
-.g-called-shot .cs-cap dd {
+.g-called-shot .cs-pot-foot > div {
+  display: contents;
+}
+.g-called-shot .cs-pot-foot dd {
   font: 600 18px/1 var(--font-mono);
   color: var(--grey-100);
 }
@@ -508,7 +514,7 @@
   align-items: center;
   gap: 8px;
   flex: none;
-  width: 110px;
+  width: 88px;
 }
 .g-called-shot .cs-gauge-bar {
   position: relative;
@@ -534,6 +540,10 @@
 }
 .g-called-shot .cs-gauge.safe .cs-gauge-bar i {
   background: var(--ok);
+}
+/* on the acting row's lighter ground, the track a step lighter too */
+.g-called-shot .cs-ledger > li.acting .cs-gauge-bar {
+  background: var(--grey-600);
 }
 .g-called-shot .cs-gauge-n {
   flex: none;
@@ -570,6 +580,13 @@
   display: flex;
   align-items: center;
   gap: 14px;
+}
+/* a plain state word beside it ("Passed") */
+.g-called-shot .cs-st {
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--grey-300);
 }
 .g-called-shot .cs-target.big {
   font-size: 18px;
@@ -774,10 +791,11 @@
   padding: 5px 0;
   border-bottom: 1px solid var(--grey-600);
 }
+/* column heads in the ledger's head style */
 .g-called-shot .cs-split-list li.cs-split-cols {
   padding: 0 0 6px;
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: 0.16em;
+  font: 600 10px/1.2 var(--font-body);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--grey-300);
   white-space: nowrap;
@@ -805,11 +823,14 @@
 .g-called-shot .cs-result {
   padding: 16px 20px 18px;
 }
+/* the headline and how it was decided on one line; when the headline needs the room, the how
+   steps down a line rather than cutting the winner's name */
 .g-called-shot .cs-result-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
+  gap: 4px 16px;
 }
 .g-called-shot .cs-result > .cs-result-head > h2.cs-headline {
   display: flex;
@@ -883,6 +904,12 @@
   color: var(--white);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* with nobody calling it, the name has the line to itself */
+.g-called-shot .cs-tile-who b:only-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
 }
 .g-called-shot .cs-tile-by {
   flex: 0 1 auto;
@@ -1006,7 +1033,7 @@
 /* The previous hand, under the ledger: how it was won beside the heading, then each winner and
    their share, like a ledger row. */
 .g-called-shot .cs-last {
-  padding: 14px 16px 12px;
+  padding: 14px 20px 12px;
 }
 .g-called-shot .cs-last > h2 {
   justify-content: space-between;
@@ -1051,59 +1078,33 @@
   font-size: 16px;
 }
 
-/* ---- the ledger: one row per seat -------------------------------------------------------------- */
+/* ---- the ledger: the site's ledger, one row per seat ------------------------------------------ */
+/* The shared row (seat, name, score) with the starting player's button before the score, and a
+   second line under the name: what they did or called, and their gauge under the score. The name
+   comes first: the button and the score keep their width, the name gives way only after that. */
 
-.g-called-shot .cs-players-panel {
-  padding: 14px 0 0;
-  overflow: hidden;
+.g-called-shot .ledger-head .cs-h-seat {
+  flex: none;
+  width: 20px;
 }
-.g-called-shot .cs-players-panel > h2 {
-  justify-content: space-between;
-  padding: 0 16px;
-  margin-bottom: 10px;
-}
-.g-called-shot .cs-tgt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.g-called-shot .cs-tgt b {
-  font: 600 13px/1 var(--font-mono);
-  letter-spacing: 0;
-  color: var(--white);
-}
-.g-called-shot .cs-ledger {
-  border-top: 1px solid var(--grey-600);
+.g-called-shot .ledger-head .cs-h-who {
+  flex: 1;
+  min-width: 0;
 }
 .g-called-shot .cs-ledger > li {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto 40px;
-  column-gap: 10px;
-  row-gap: 1px;
-  min-height: 0;
-  padding: 6px 16px;
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 2px;
+  min-height: 56px;
 }
-.g-called-shot .cs-ledger .score {
-  text-align: right;
+.g-called-shot .cs-ledger .tag,
+.g-called-shot .cs-ledger .cs-button {
+  flex: none;
 }
-.g-called-shot .cs-ledger .who-name {
-  font-weight: 600;
-  color: var(--white);
-}
-.g-called-shot .cs-you {
-  font-weight: 400;
-  color: var(--grey-300);
-}
-.g-called-shot .cs-marks {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.g-called-shot .cs-marks:empty {
-  display: none;
-}
+/* the second line starts under the name (the seat number's width and the row's gap) */
 .g-called-shot .cs-p-sub {
-  grid-column: 2 / -1;
+  flex: 0 0 calc(100% - 32px);
+  margin-left: 32px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1119,21 +1120,12 @@
 }
 .g-called-shot .cs-status .cs-target {
   margin-left: -8px;
-  font-size: 13px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-size: 12px;
 }
-.g-called-shot .cs-st {
-  font: 600 11px/1.2 var(--font-body);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--grey-300);
-}
-.g-called-shot .cs-st.ok {
+.g-called-shot .cs-ledger .sub.ok {
   color: var(--ok);
-}
-.g-called-shot .cs-st.away {
-  padding: 3px 6px;
-  border: 1px solid var(--grey-600);
-  border-radius: var(--r-chip);
 }
 .g-called-shot .cs-ledger .cs-disc {
   min-width: 22px;
@@ -1161,33 +1153,7 @@
   border-radius: 50%;
   background: var(--steel-ink);
 }
-/* two plate backs, fanned: this player still holds cards */
-.g-called-shot .cs-held {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 3px;
-}
-.g-called-shot .cs-held i {
-  width: 11px;
-  height: 16px;
-  border-radius: 1px;
-  border: 1px solid var(--steel-edge);
-  background: var(--steel-back);
-  transform: rotate(-8deg);
-}
-.g-called-shot .cs-held i + i {
-  margin-left: -5px;
-  transform: rotate(8deg);
-}
-.g-called-shot .cs-p.folded .who-name,
-.g-called-shot .cs-p.bust .who-name,
-.g-called-shot .cs-p.safe .who-name {
-  color: var(--grey-200);
-}
-.g-called-shot .cs-p.folded .score,
-.g-called-shot .cs-p.bust .score {
-  color: var(--grey-300);
-}
+/* a safe player's place */
 .g-called-shot .cs-p.safe .score {
   font-size: 15px;
   color: var(--ok);
@@ -1247,16 +1213,15 @@
       gap: 10px;
       padding-left: 6px;
     }
-    /* the ledger */
-    .g-called-shot .cs-ledger > li {
-      column-gap: 8px;
-      padding: 6px 12px;
-    }
+    /* the ledger: a shorter gauge and smaller calls, so a long call still clears the gauge */
     .g-called-shot .cs-gauge {
-      width: 88px;
+      width: 72px;
+    }
+    .g-called-shot .cs-gauge-n {
+      width: 18px;
     }
     .g-called-shot .cs-status .cs-target {
-      font-size: 12px;
+      font-size: 11px;
     }
     /* your seat: plates and hand on one line, chips, pot and gauge on the next */
     .g-called-shot .cs-seat {
@@ -1350,6 +1315,20 @@
     .g-called-shot .cs-split-cols + .cs-split-cols {
       display: none;
     }
+    /* many players to give to, one to a row: the small control size, so the list fits */
+    .g-called-shot .cs-split-list.two li {
+      grid-template-columns: minmax(0, 1fr) 48px 136px;
+    }
+    .g-called-shot .cs-split-list.two .cs-step {
+      width: 36px;
+      min-height: 36px;
+    }
+    .g-called-shot .cs-split-list.two .cs-amt .input {
+      width: 56px;
+      min-height: 36px;
+      padding: 4px;
+      font-size: 18px;
+    }
     /* the showdown */
     .g-called-shot .cs-result {
       padding: 12px 14px 14px;
@@ -1372,8 +1351,13 @@
       height: 36px;
       font-size: 17px;
     }
+    /* the share moves up to the name line, so the hand has the tile's full width */
     .g-called-shot .cs-tile-won {
-      font-size: 20px;
+      grid-row: 1;
+      font-size: 18px;
+    }
+    .g-called-shot .cs-tile-hand {
+      grid-column: 1 / -1;
     }
   }
 }
@@ -1455,9 +1439,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   /* a narrow column has the height to spare: the headline and the safe lines wrap */
-  .g-called-shot .cs-result-head {
-    flex-wrap: wrap;
-  }
   .g-called-shot .cs-result > .cs-result-head > h2.cs-headline {
     flex-wrap: wrap;
     white-space: normal;

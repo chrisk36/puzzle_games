@@ -4,8 +4,8 @@
 //
 // Layout: a fixed board with no scrolling. Left, the table (the board plates inside corner
 // brackets, the pot beside its range ticks) above your seat and your actions, or the showdown.
-// Right, the ledger: one row per seat, with that player's chips, their progress to the target and
-// what they just did (a bet, a call, a pass).
+// Right, the site's ledger: one row per seat, with that player's chips, their progress to the
+// target and what they just did (a bet, a call, a pass).
 //
 // Signature: a call closes four corner brackets onto the named hand ("8 STRAIGHT"); at the
 // showdown a called hand gets one red line through it and its plates drop to grey.
@@ -63,8 +63,8 @@ export function mount(root, ctx) {
       </section>
     </div>
     <aside class="cs-side">
-      <section class="panel cs-players-panel" aria-labelledby="cs-players-h">
-        <h2 id="cs-players-h"></h2>
+      <section class="panel cs-players-panel" aria-label="Players">
+        <div class="ledger-head" aria-hidden="true"><span class="cs-h-seat"></span><span class="cs-h-who">Player</span><span>Chips</span></div>
         <ul class="ledger cs-ledger"></ul>
       </section>
       <section class="panel cs-last" aria-labelledby="cs-last-h" hidden>
@@ -82,7 +82,6 @@ export function mount(root, ctx) {
     seat: $('.cs-seat'),
     seatTop: $('.cs-seat-top'),
     act: $('.cs-act'),
-    playersH: $('#cs-players-h'),
     players: $('.cs-ledger'),
     last: $('.cs-last'),
     lastH: $('#cs-last-h'),
@@ -153,14 +152,17 @@ export function mount(root, ctx) {
       el.board.innerHTML = [0, 1, 2, 3].map((i) => (i < board.length ? plate(board[i], 'lg', i >= turned ? 'flip' : '').s : back('lg').s)).join('');
       ui.board = { hand: s.hand.no, n: board.length };
     }
-    // The range ticks beside the pot light up to the pot's share of the target.
+    // The range ticks beside the pot light up to the pot's share of the target, named under them.
     const lvl = Math.min(100, (s.hand.pot / s.target) * 100);
     set(
       el.pot,
       h`<span class="cs-ladder" aria-hidden="true"><i style="height:${lvl.toFixed(1)}%"></i></span>
         <dl class="cs-pot-nums">
           <div class="cs-pot-main"><dt>Pot</dt><dd class="cs-pot-n" aria-label="${chipsWord(s.hand.pot)}">${s.hand.pot}</dd></div>
-          <div class="cs-cap"><dt>Cap ${ctx.hint('actions', 'the-cap', 'The cap')}</dt><dd class="num">${s.hand.cap}</dd></div>
+          <div class="cs-pot-foot">
+            <div><dt>Cap ${ctx.hint('actions', 'the-cap', 'The cap')}</dt><dd class="num">${s.hand.cap}</dd></div>
+            <div><dt>Target ${ctx.hint('scoring', 'getting-safe', 'Getting safe')}</dt><dd class="num">${s.target}</dd></div>
+          </div>
         </dl>`,
     );
   }
@@ -175,19 +177,21 @@ export function mount(root, ctx) {
       const hit = hitters ? hitters.has(c.by) : (s.you?.calledBy || []).includes(c.by);
       return target(c, { lock: fresh(s, c.by), cls: hit ? 'hit' : hitters ? 'miss' : '' });
     }
-    if (p.status === 'safe') return h`<span class="cs-st ok">Safe</span>`;
-    if (p.status === 'bust') return h`<span class="cs-st">Bust</span>`;
-    if (p.folded) return h`<span class="cs-st">Folded</span>`;
-    if (c) return h`<span class="cs-st">Passed</span>`;
+    if (p.status === 'safe') return h`<span class="sub ok">Safe</span>`;
+    if (p.status === 'bust') return h`<span class="sub">Bust</span>`;
+    if (p.folded) return h`<span class="sub">Folded</span>`;
+    if (c) return h`<span class="sub">Passed</span>`;
     const x = p.said;
     if (!x) return '';
-    if (x.type === 'check') return h`<span class="cs-st">Checked</span>`;
-    if (x.type === 'bet') return h`<span class="cs-st">Bet</span>${disc(x.amount)}`;
-    if (x.type === 'match') return h`<span class="cs-st">Matched</span>${disc(x.amount)}`;
-    if (x.type === 'raise') return h`<span class="cs-st">Raised to</span>${disc(x.amount)}`;
+    if (x.type === 'check') return h`<span class="sub">Checked</span>`;
+    if (x.type === 'bet') return h`<span class="sub">Bet</span>${disc(x.amount)}`;
+    if (x.type === 'match') return h`<span class="sub">Matched</span>${disc(x.amount)}`;
+    if (x.type === 'raise') return h`<span class="sub">Raised to</span>${disc(x.amount)}`;
     return '';
   }
 
+  /** The site's ledger: seat, name, the starting player's button, chips (or a safe player's place);
+   *  under the name, what they did or called and their gauge to the target. */
   function renderPlayers(s) {
     const actor = s.hud.actor;
     const seatOf = (id) => ui.room?.seats.find((x) => x.id === id);
@@ -198,19 +202,14 @@ export function mount(root, ctx) {
       const seat = seatOf(p.id);
       const off = seat && !seat.connected;
       const mine = p.id === you();
-      // Two plate backs while the cards are still face down; at the showdown they are face up.
-      const holding = p.inHand && p.status === 'active' && !['over', 'showdown', 'safety'].includes(s.phase);
       const score = p.status === 'safe' ? ORD(p.safeNo) : p.chips;
       // Whose turn it is. On your own turn the status bar and your controls say so already.
       const acting = actor === p.id && !mine;
-      return h`<li class="cs-p ${p.status} ${p.folded ? 'folded' : ''} ${acting ? 'acting' : ''} ${mine ? 'me' : ''}">
+      return h`<li class="cs-p ${p.status} ${acting ? 'acting' : ''} ${mine ? 'me' : ''}">
         <span class="seatno">${pad2(i + 1)}</span>
-        <span class="who-name" title="${p.name}">${p.name}${mine ? h`<span class="cs-you"> (you)</span>` : ''}</span>
-        <span class="cs-marks">
-          ${p.away || off ? h`<span class="cs-st away">${p.away ? 'Away' : 'Reconnecting'}</span>` : ''}
-          ${p.starter && p.status === 'active' ? h`<span class="cs-button" role="img" title="Starting player" aria-label="Starting player"></span>` : ''}
-          ${holding ? h`<span class="cs-held" role="img" aria-label="Holding 2 cards"><i></i><i></i></span>` : ''}
-        </span>
+        <span class="who-name" title="${p.name}"><span class="nm">${p.name}</span>${mine ? h`<span class="you">(you)</span>` : ''}</span>
+        ${p.away || off ? h`<span class="tag">${p.away ? 'Away' : 'Reconnecting'}</span>` : ''}
+        ${p.starter && p.status === 'active' ? h`<span class="cs-button" role="img" title="Starting player" aria-label="Starting player"></span>` : ''}
         <span class="score" aria-label="${p.status === 'safe' ? `Safe ${score}` : chipsWord(p.chips)}">${score}</span>
         <span class="cs-p-sub">
           <span class="cs-status">${status(s, p, calls, hitters)}</span>
@@ -219,7 +218,6 @@ export function mount(root, ctx) {
       </li>`;
     });
     set(el.players, h`${rows}`);
-    set(el.playersH, h`<span>Players</span><span class="cs-tgt">Target <b class="num">${s.target}</b>${ctx.hint('scoring', 'getting-safe', 'Getting safe')}</span>`);
   }
 
   // ---- showdown -------------------------------------------------------------------------------------
