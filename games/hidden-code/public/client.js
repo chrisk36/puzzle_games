@@ -253,21 +253,22 @@ export function mount(root, ctx) {
       }
     }
 
-    // One line of state above the answer sheet
+    // State under the answer sheet, one line per thought, so a line never breaks mid-sentence
     const line = $('.sc-line');
-    let text = '';
+    let lines = [];
     let cls = '';
     if (inRound) {
       const first = s.round.firstGuesserName;
-      const firstText = first ? (you && first === you.name ? 'You guessed first' : `${first} guessed first`) : '';
+      const firstText = first ? (you && first === you.name ? 'You guessed first.' : `${first} guessed first.`) : '';
       if (you?.status === 'out') {
-        text = `Wrong guess. Out this round.${firstText ? ` ${firstText}.` : ''}`;
+        lines = ['Wrong guess. Out this round.', firstText];
         cls = 'warn-box';
-      } else if (you?.status === 'spectating') text = 'You play from the next round.';
-      else text = firstText && `${firstText}.`;
+      } else if (you?.status === 'spectating') lines = ['You play from the next round.'];
+      else lines = [firstText];
     }
-    line.hidden = !text;
-    line.textContent = text;
+    lines = lines.filter(Boolean);
+    line.hidden = !lines.length;
+    line.innerHTML = lines.map((l) => h`<span class="sc-ll">${l}</span>`.s).join(' ');
     line.className = `sc-line ${cls}`;
 
     // Result between rounds
@@ -305,12 +306,15 @@ export function mount(root, ctx) {
     $('#sc-players-h').textContent = `Players ${s.players.length}/${s.maxPlayers}`;
     $('.sc-players').innerHTML = list
       .map((p, i) => {
+        // A status (out, sitting out, offline) is a line under the name, so the name keeps the width.
         const tag = p.status === 'out' ? 'Out' : p.status === 'spectating' ? 'Next round' : !p.connected ? 'Offline' : '';
-        return h`<li class="${p.connected ? '' : 'off'} ${you && p.id === you.id ? 'me' : ''}">
+        const mine = you && p.id === you.id;
+        return h`<li class="${mine ? 'me' : ''}">
           <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
-          <span class="who-name" title="${p.name}">${p.name}${you && p.id === you.id ? h` <span class="sc-you">(you)</span>` : ''}</span>
-          ${tag ? h`<span class="badge">${tag}</span>` : ''}
-          <span class="score sc-score" title="${pieces(p.score)}">${p.score}</span></li>`.s;
+          <span class="sc-who"><span class="who-name" title="${p.name}"><span class="nm">${p.name}</span>${mine ? h`<span class="you">(you)</span>` : ''}</span>${
+            tag ? h`<span class="sub">${tag}</span>` : ''
+          }</span>
+          <span class="score" title="${pieces(p.score)}">${p.score}</span></li>`.s;
       })
       .join('');
 
@@ -325,17 +329,17 @@ export function mount(root, ctx) {
     const mine = (id) => you && id === you.id;
     switch (r.outcome) {
       case 'solved':
-        return [mine(r.winnerId) ? 'You cracked the code.' : `${r.winnerName} cracked the code.`];
+        return [mine(r.winnerId) ? 'You cracked the code' : `${r.winnerName} cracked the code`];
       case 'all-wrong':
-        return ['Everyone guessed wrong.', 'No piece this round.'];
+        return ['Everyone guessed wrong', 'No piece this round'];
       case 'timeout':
-        return ["Time's up.", 'Nobody cracked the code.'];
+        return ["Time's up", 'Nobody cracked the code'];
       case 'ended':
-        return [r.endedByName ? `${you && r.endedByName === you.name ? 'You' : r.endedByName} ended the round.` : 'Round ended.', 'No winner.'];
+        return [r.endedByName ? `${you && r.endedByName === you.name ? 'You' : r.endedByName} ended the round` : 'Round ended', 'No winner'];
       case 'abandoned':
-        return ['The round ended because everyone left.'];
+        return ['The round ended because everyone left'];
       default:
-        return ['Round over.'];
+        return ['Round over'];
     }
   }
 

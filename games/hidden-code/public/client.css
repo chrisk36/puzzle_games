@@ -73,9 +73,9 @@
 .g-hidden-code .sc-card:not(:disabled):hover {
   transform: translateY(-2px);
 }
-/* your picks: the active mark */
+/* your picks: lifted, with a white edge */
 .g-hidden-code .sc-card.selected {
-  outline: 2px solid var(--red-text);
+  outline: 2px solid var(--white);
   outline-offset: 2px;
   transform: translateY(-3px);
 }
@@ -124,6 +124,9 @@
   font-size: 14px;
   line-height: 1.4;
   color: var(--grey-100);
+}
+.g-hidden-code .sc-ll {
+  display: block;
 }
 .g-hidden-code .sc-result {
   display: flex;
@@ -365,38 +368,18 @@
   gap: 8px;
 }
 
-/* players: the ledger, compact; pieces in gold */
+/* players: the shared ledger; a status line sits under the name */
 .g-hidden-code .sc-side > h2 {
   margin-bottom: 6px;
 }
-.g-hidden-code .sc-players > li {
-  min-height: 36px;
-  gap: 10px;
-  padding: 0 6px;
+.g-hidden-code .sc-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .g-hidden-code .sc-players .score {
   min-width: 2ch;
-}
-.g-hidden-code .sc-players .sc-score {
-  color: var(--gold);
-}
-.g-hidden-code .sc-players .who-name {
-  font-size: 15px;
-  color: var(--grey-100);
-}
-.g-hidden-code .sc-players li.me .who-name {
-  font-weight: 600;
-  color: var(--white);
-}
-.g-hidden-code .sc-you {
-  font-weight: 400;
-  color: var(--grey-300);
-}
-.g-hidden-code .sc-players li.off .who-name {
-  color: var(--grey-300);
-}
-.g-hidden-code .sc-players .badge {
-  flex: none;
 }
 
 /* a wrong guess: a short, flat sideways settle (no bounce) */
@@ -462,7 +445,7 @@
       margin-top: 2px;
     }
     .g-hidden-code .sc-desk {
-      grid-template-columns: minmax(0, 1fr) 264px;
+      grid-template-columns: minmax(0, 1fr) 300px;
       grid-template-rows: auto 1fr;
       gap: 12px 20px;
     }
@@ -507,11 +490,9 @@
     .g-hidden-code .sc-act .btn.lg {
       min-height: 44px;
     }
-    .g-hidden-code .sc-players > li {
+    /* six or more players: tighter rows, so the whole ledger stays in view under the sheet */
+    .g-hidden-code .sc-players:has(> li:nth-child(6)) > li {
       min-height: 26px;
-    }
-    .g-hidden-code .sc-players .who-name {
-      font-size: 14px;
     }
   }
 }
