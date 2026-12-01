@@ -2,11 +2,11 @@
  * is the only colour, and only where something is at stake (the button you can press, the button
  * you are holding). Colours come from the site theme and the game's identity (identity.css).
  *
- * A fixed board that fills the table under the status bar, with no scrolling: the round clock
- * across the top, the button low and centred inside its rings, the last round to its left and the
- * players' tokens to its right. A narrower table (the rulebook drawer docked beside it) keeps the
- * button full size: the clock and the button share the left column, the last round and the tokens
- * stack on the right. */
+ * A fixed board that fills the table under the status bar, with no scrolling: the button low inside
+ * its rings with the round clock centred over it, the last round to its left and the players' tokens
+ * to its right (the wider column, so a 16-character name shows in full beside its tally). A narrower
+ * table (the rulebook drawer docked beside it) keeps the button full size: the clock and the button
+ * share the left column, the last round and the tokens stack on the right. */
 
 /* The board measures its own width, to choose three columns or two (the rules drawer docked beside
  * it) and keep the button full size either way. */
@@ -18,17 +18,18 @@
   --H: calc(100dvh - var(--hud-h, 0px) - 45px);
   --clock: clamp(96px, calc(var(--H) * 0.235), 196px); /* the round clock's size */
   --clock-row: calc(var(--clock) * 0.9 + 40px);
-  --side-min: 250px; /* the last round on the left, the tokens on the right */
+  --side-w: 360px; /* the tokens on the right: a 16-character name, "(you)" and a tally in full */
+  --last-min: 160px; /* the last round on the left */
   /* the button and its rings: as tall as the height allows, as wide as the side columns allow */
   --S: clamp(
     240px,
-    min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - 2 * var(--side-min) - 56px)),
+    min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - var(--side-w) - var(--last-min) - 56px)),
     480px
   );
   height: var(--H);
   min-height: calc(var(--clock-row) + var(--S) + 16px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--S) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--S) var(--side-w);
   /* the lower row is the button's height, or the token list's when that is taller (8 players beside a
    * small button) */
   grid-template-rows: var(--clock-row) minmax(var(--S), auto);
@@ -46,6 +47,8 @@
   grid-area: clock;
   justify-self: stretch;
   min-width: 0;
+  /* centred over the button, not the board: the tokens' column is wider than the last round's */
+  padding-right: max(0px, calc(2 * var(--side-w) + var(--S) + 56px - 100cqw));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -293,46 +296,41 @@
   color: var(--grey-300);
 }
 
-/* The players: the site's ledger in a panel, as in every room; rows run edge to edge. */
+/* The players: the site's ledger in a panel, as in every room, under its column heads. */
 .g-hold-out .ho-side {
   grid-area: side;
   align-self: center;
   min-width: 0;
-  padding: 14px 0 0;
-  overflow: hidden;
 }
-.g-hold-out .ho-side > h2 {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 0 14px;
-}
-.g-hold-out .ho-ledger {
-  border-top: 1px solid var(--grey-600);
-}
-.g-hold-out .ho-ledger > li {
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 14px;
-}
-.g-hold-out .ho-ledger .who-name {
-  font-size: 15px;
-  color: var(--grey-100);
-}
-.g-hold-out .ho-ledger li.me .who-name {
-  color: var(--white);
-  font-weight: 600;
-}
-.g-hold-out .ho-you {
-  font-weight: 400;
-  color: var(--grey-300);
-}
-/* The tally sits right-aligned against the count, so a name gives way only to its own row's marks. */
-.g-hold-out .ho-marks {
+/* The heads line up with the rows: the seat number's width, the name, then the tokens at the right. */
+.g-hold-out .ho-h-seat {
   flex: none;
+  width: 20px;
+}
+.g-hold-out .ho-h-who {
+  flex: 1;
+  min-width: 0;
+}
+/* The name comes first: it keeps its full width while the row has room, and the tally (right-aligned
+ * against the count) draws smaller, down to two thirds of its size (--tw is its full width), before
+ * a name gives way. */
+.g-hold-out .ho-ledger .who-name {
+  flex: 1 1 auto;
+}
+.g-hold-out .ho-ledger :is(.seatno, .score) {
+  flex: none;
+}
+.g-hold-out .ho-marks {
+  flex: 0 1000000 auto;
+  min-width: calc(var(--tw, 0px) * 0.67);
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+}
+.g-hold-out .ho-tally {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 .g-hold-out .ho-marks:empty {
   display: none;
@@ -384,21 +382,24 @@
 
 /* ---- a narrower table: the clock over the button on the left, the rest stacked on the right ---- */
 
-/* Below 1036px of table the three columns would shrink the button; two keep it full size. */
+/* Below 1056px of table the three columns would shrink the button; two keep it full size. */
 @media (min-width: 861px) {
-  @container (max-width: 1035px) {
+  @container (max-width: 1055px) {
     .g-hold-out .ho {
-      --side-min: 260px;
+      --side-min: 300px;
       --S: clamp(
         240px,
         min(calc(var(--H) - var(--clock-row) - 16px), calc(100cqw - var(--side-min) - 28px)),
         480px
       );
-      grid-template-columns: var(--S) minmax(var(--side-min), 320px);
+      grid-template-columns: var(--S) minmax(var(--side-min), var(--side-w));
       grid-template-areas:
         'clock .'
         'pad info';
       justify-content: center;
+    }
+    .g-hold-out .ho-clock {
+      padding-right: 0;
     }
     .g-hold-out .ho-info {
       grid-area: info;
@@ -406,12 +407,13 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 12px; /* eight players and the last round still fit beside the button at 1280 by 800 */
     }
     .g-hold-out .ho-last {
       align-self: stretch;
       align-items: flex-start;
-      padding: 0 14px;
+      gap: 6px;
+      padding: 0 31px; /* in line with the ledger's seat numbers: the panel's rule and padding, the row's */
       text-align: left;
     }
     .g-hold-out .ho-last:empty {
@@ -419,9 +421,6 @@
     }
     .g-hold-out .ho-side {
       align-self: stretch;
-    }
-    .g-hold-out .ho-ledger > li {
-      min-height: 36px;
     }
   }
 }
@@ -443,6 +442,9 @@
       'side';
     justify-items: center;
     row-gap: 20px;
+  }
+  .g-hold-out .ho-clock {
+    padding-right: 0;
   }
   .g-hold-out .ho-last,
   .g-hold-out .ho-side {

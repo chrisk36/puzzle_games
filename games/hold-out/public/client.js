@@ -31,6 +31,9 @@ const tenths = (t) => `${Math.floor(t / 10)}.${t % 10}`;
 const tokensText = (n) => `${n} ${n === 1 ? 'token' : 'tokens'}`;
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/** A tally's drawn width: 19px a group of five, less the last group's gap, plus the overhang. */
+const tallyWidth = (n) => (n ? Math.ceil(n / 5) * 19 + 1 : 0);
+
 /** Tally marks, grouped in fives: four uprights and a stroke across. `fresh` marks the newest.
  * The marks sit right-aligned against the count, like a figure: the first five next to it, each
  * later group further left, so full groups line up from row to row and the tally grows leftward. */
@@ -94,8 +97,8 @@ export function mount(root, ctx) {
     </div>
     <div class="ho-info">
       <section class="ho-last" aria-label="Last round" role="status"></section>
-      <section class="panel ho-side" aria-labelledby="ho-players-h">
-        <h2><span id="ho-players-h">Players</span><span>Tokens</span></h2>
+      <section class="panel ho-side" aria-label="Players">
+        <div class="ledger-head" aria-hidden="true"><span class="ho-h-seat"></span><span class="ho-h-who">Player</span><span class="ho-h-tok">Tokens</span></div>
         <ul class="ledger ho-ledger"></ul>
       </section>
     </div>
@@ -448,8 +451,8 @@ export function mount(root, ctx) {
           const mine = p.id === ctx.you;
           return h`<li class="${mine ? 'me' : ''}">
             <span class="seatno">${String(i + 1).padStart(2, '0')}</span>
-            <span class="who-name" title="${p.name}">${p.name}${mine ? h` <span class="ho-you">(you)</span>` : ''}</span>
-            <span class="ho-marks">${raw(tally(p.tokens, p.id === justWon))}</span>
+            <span class="who-name" title="${p.name}"><span class="nm">${p.name}</span>${mine ? h`<span class="you">(you)</span>` : ''}</span>
+            <span class="ho-marks" style="--tw:${tallyWidth(p.tokens)}px">${raw(tally(p.tokens, p.id === justWon))}</span>
             <span class="score" title="${tokensText(p.tokens)}">${p.tokens}</span>
           </li>`.s;
         })
