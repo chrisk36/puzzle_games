@@ -15,6 +15,10 @@ Lowest Alone. The brief below is kept as written, so it uses the earlier names.
 - Heavy 13 and Secret Code (existing games, tagged Season 3) keep their game logic exactly.
 - Every game is a free-for-all: each player competes alone. No teams.
 - Vocabulary: "Main Match" for a game session. "Pieces" for score/currency only where a game has no chips or tokens of its own.
+- **Called Shot change from the owner (2026-12-02): the board comes out 2, then 1, then 1, with a betting round after each (three betting rounds), replacing HAND FLOW steps 3-6 below.** Rounds 2 and 3 start like round 2 did; a round skipped at the cap still turns its board card.
+- **Called Shot target raised by the owner (2026-12-02), +25 at every table size: 100 for 2-5 players, then floor(60N / (N-1)) + 23 (95, 93, 91 for 6, 7, 8), replacing COMPONENTS' target T below.** Above 75, not everyone but one can get safe any more, so more players finish bust; that is accepted.
+- **Twenty or One from the owner (2026-12-02): the play screen never works out an equation's result before the showdown (not while building, not after locking in); players calculate it themselves. The showdown shows every result as before.**
+- **Called Shot call timer set by the owner (2026-12-02): 30 s per call or pass (timeout: pass), replacing the SNIPE PHASE's 20s below.** The surplus split stays 20 s.
 - **Called Shot fix from the owner: high-card calls start at 7, not 6.** (Only offer combinations that can actually exist with 6 cards; with 6 cards a high-card hand needs 6 distinct values and no 5 in a row, so its highest card is at least 7.)
 
 ### Approved assumptions

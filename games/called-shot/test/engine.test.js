@@ -9,11 +9,13 @@ import { mulberry32 } from '../../../lib/random.js';
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
 /** A match with n players (a, b, c, …). `deal(hand)` fixes cards: { starter, hole, board }. */
-function setup({ n = 3, seed = 1, deal = null, chips = null } = {}) {
+// Safety tests pass `target: 75`: their stacks are written against it, and what they prove (the
+// surplus, the order of safe players, busts) does not depend on the target's value.
+function setup({ n = 3, seed = 1, deal = null, chips = null, target = null } = {}) {
   const clock = new FakeClock();
   const seats = IDS.slice(0, n).map((id) => ({ id, name: id.toUpperCase() }));
   let changes = 0;
-  const m = createMatch({ seats, settings: {}, clock, rng: mulberry32(seed), onChange: () => changes++, rig: deal, chips });
+  const m = createMatch({ seats, settings: {}, clock, rng: mulberry32(seed), onChange: () => changes++, rig: deal, chips, target });
   return { m, clock, ids: IDS.slice(0, n), changes: () => changes };
 }
 const pub = (m) => m.view(null);
@@ -48,8 +50,8 @@ const hand1 = (x) => (no) => (no === 1 ? x : null);
 
 // ---- setup ---------------------------------------------------------------------------------------
 
-test('target: 75 for 2–5 players, floor(60N/(N-1)) - 2 for 6+', () => {
-  assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map(targetFor), [75, 75, 75, 75, 70, 68, 66]);
+test('target: 100 for 2–5 players, then 95, 93, 91 for 6, 7, 8', () => {
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8].map(targetFor), [100, 100, 100, 100, 95, 93, 91]);
   for (const n of [2, 5, 6, 8]) assert.equal(setup({ n }).m.view(null).target, targetFor(n));
 });
 
@@ -120,7 +122,7 @@ test('betting order is clockwise; check, bet, match, raise, fold', () => {
   act(m, 'b', { type: 'fold' });
   assert.equal(phase(m), 'betting-2', 'everyone still in has matched: the round ends');
   assert.equal(pub(m).hand.pot, 1 + 4 + 4);
-  assert.equal(pub(m).hand.board.length, 4, 'two more board cards');
+  assert.equal(pub(m).hand.board.length, 3, 'one more board card');
   assert.equal(actor(m), 'c', 'round 2 starts with the starting player, or the next one still in');
   m.dispose();
 });
@@ -158,17 +160,59 @@ test('cap: nobody puts in more than the smallest stack at hand start (ante inclu
   refuse(m, 'c', { type: 'raise', amount: 9 }, /capped/);
   act(m, 'c', { type: 'match' });
   act(m, 'a', { type: 'match' });
-  // Everyone is in for the cap: round 2 has nothing to decide and is skipped.
+  // Everyone is in for the cap: rounds 2 and 3 have nothing to decide and are skipped.
   assert.equal(phase(m), 'calls');
   assert.equal(pub(m).hand.board.length, 4);
   assert.equal(pub(m).hand.pot, 30);
   m.dispose();
 });
 
-test('a table where the smallest stack is 1 skips both betting rounds', () => {
+test('a table where the smallest stack is 1 skips every betting round', () => {
   const { m } = setup({ n: 3, chips: { a: 1, b: 30, c: 30 } });
   assert.equal(phase(m), 'calls');
   assert.equal(pub(m).hand.cap, 1);
+  assert.equal(pub(m).hand.board.length, 4, 'all 4 board cards are turned for the calls');
+  m.dispose();
+});
+
+test('the board comes out 2, then 1, then 1, with a betting round after each', () => {
+  const { m, ids } = setup({ n: 3, deal: hand1({ starter: 'a', hole: { a: [9, 9] }, board: [2, 9, 5, 9] }) });
+  const steps = [];
+  while (phase(m) !== 'calls') {
+    const v = pub(m);
+    steps.push([v.hud.phase, v.hud.label, v.hand.board.join(' '), actor(m)]);
+    for (const id of ids) assert.deepEqual(m.view(id).hand.board, v.hand.board);
+    checkDown1(m);
+  }
+  assert.deepEqual(steps, [
+    ['betting-1', 'Betting round 1', '2 9', 'a'],
+    ['betting-2', 'Betting round 2', '2 9 5', 'a'],
+    ['betting-3', 'Betting round 3', '2 9 5 9', 'a'],
+  ]);
+  assert.deepEqual(pub(m).hand.board, [2, 9, 5, 9]);
+  assert.deepEqual(m.view('a').you.hand, { type: 'quads', number: 9 }, 'your hand uses all 4 board cards only at the end');
+  m.dispose();
+});
+
+/** Everyone checks (or matches) through one betting round. */
+function checkDown1(m) {
+  const p = phase(m);
+  while (phase(m) === p) {
+    const id = actor(m);
+    act(m, id, m.view(id).you.options.check ? { type: 'check' } : { type: 'match' });
+  }
+}
+
+test('your hand label grows with the board: 2, 3, then 4 board cards', () => {
+  const { m } = setup({ n: 2, deal: hand1({ starter: 'a', hole: { a: [9, 9] }, board: [2, 9, 5, 9] }) });
+  assert.deepEqual(m.view('a').you.hand, { type: 'trips', number: 9 });
+  assert.equal(m.view('a').you.final, false);
+  checkDown1(m);
+  assert.deepEqual(m.view('a').you.hand, { type: 'trips', number: 9 }, 'the 5 adds nothing');
+  assert.equal(m.view('a').you.final, false);
+  checkDown1(m);
+  assert.deepEqual(m.view('a').you.hand, { type: 'quads', number: 9 });
+  assert.equal(m.view('a').you.final, true, 'the board is complete in round 3');
   m.dispose();
 });
 
@@ -338,7 +382,8 @@ test('every hand called: the pot is split evenly; odd chips from the starting pl
   m.dispose();
 });
 
-test('call timeout: pass (20 s)', () => {
+test('call timeout: pass (30 s)', () => {
+  assert.equal(CALL_MS, 30_000);
   const { m, clock } = setup({ n: 3, deal: hand1(EXAMPLE) });
   checkDown(m);
   assert.equal(pub(m).hud.deadline, clock.now() + CALL_MS);
@@ -395,7 +440,7 @@ test('tie-break 4: still tied, split; odd chips from the starting player clockwi
 test('reaching the target: safe, T leaves play, the surplus is given away (any split)', () => {
   // T = 75. a wins 3 antes: 74 - 1 + 3 = 76 → safe with 1 surplus for b or c.
   const deal = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4] }, board: [3, 5, 8, 9] };
-  const { m, clock } = setup({ n: 3, chips: { a: 74, b: 50, c: 56 }, deal: hand1(deal) });
+  const { m, clock } = setup({ target: 75, n: 3, chips: { a: 74, b: 50, c: 56 }, deal: hand1(deal) });
   checkDown(m);
   passAll(m);
   let v = pub(m);
@@ -427,7 +472,7 @@ test('reaching the target: safe, T leaves play, the surplus is given away (any s
 test('surplus: every player at 0 gets at least 1; with too few chips, 1 each to different players at 0', () => {
   // a 70, b 5, c 5: cap 5; everyone in for 5; a wins 15 → 80, surplus 5; b and c at 0.
   const deal = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4] }, board: [3, 5, 8, 9] };
-  let { m } = setup({ n: 3, chips: { a: 70, b: 5, c: 5 }, deal: hand1(deal) });
+  let { m } = setup({ target: 75, n: 3, chips: { a: 70, b: 5, c: 5 }, deal: hand1(deal) });
   act(m, 'a', { type: 'bet', amount: 4 });
   act(m, 'b', { type: 'match' });
   act(m, 'c', { type: 'match' });
@@ -441,7 +486,7 @@ test('surplus: every player at 0 gets at least 1; with too few chips, 1 each to 
 
   // 4 players: a 71 wins 8 → 77, surplus 2, but b, c and d are all at 0.
   const deal4 = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4], d: [2, 4] }, board: [3, 5, 8, 9] };
-  ({ m } = setup({ n: 4, chips: { a: 71, b: 2, c: 2, d: 2 }, deal: hand1(deal4) }));
+  ({ m } = setup({ target: 75, n: 4, chips: { a: 71, b: 2, c: 2, d: 2 }, deal: hand1(deal4) }));
   act(m, 'a', { type: 'bet', amount: 1 });
   act(m, 'b', { type: 'match' });
   act(m, 'c', { type: 'match' });
@@ -458,7 +503,7 @@ test('surplus: every player at 0 gets at least 1; with too few chips, 1 each to 
 test('surplus timeout (20 s): equal shares, leftovers to players at 0, then the lowest stack', () => {
   // a 74 + 3 antes - 1 = 76... use a bigger pot: a bets 9 → b, c, d match → pot 40.
   const deal4 = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4], d: [2, 4] }, board: [3, 5, 8, 9] };
-  const { m, clock } = setup({ n: 4, chips: { a: 52, b: 30, c: 13, d: 40 }, deal: hand1(deal4) });
+  const { m, clock } = setup({ target: 75, n: 4, chips: { a: 52, b: 30, c: 13, d: 40 }, deal: hand1(deal4) });
   act(m, 'a', { type: 'bet', amount: 9 });
   for (const id of ['b', 'c', 'd']) act(m, id, { type: 'match' });
   checkDown(m);
@@ -475,7 +520,7 @@ test('surplus timeout (20 s): equal shares, leftovers to players at 0, then the 
 
 test('default split: zeros first (clockwise from the safe player), ties for lowest go clockwise too', () => {
   const deal4 = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4], d: [2, 4] }, board: [3, 5, 8, 9] };
-  let { m, clock } = setup({ n: 4, chips: { a: 71, b: 2, c: 2, d: 2 }, deal: hand1(deal4) });
+  let { m, clock } = setup({ target: 75, n: 4, chips: { a: 71, b: 2, c: 2, d: 2 }, deal: hand1(deal4) });
   act(m, 'a', { type: 'bet', amount: 1 });
   for (const id of ['b', 'c', 'd']) act(m, id, { type: 'match' });
   passAll(m);
@@ -485,7 +530,7 @@ test('default split: zeros first (clockwise from the safe player), ties for lowe
   m.dispose();
 
   // Equal lowest stacks: the leftover goes to the first clockwise from the safe player.
-  ({ m, clock } = setup({ n: 3, chips: { a: 74, b: 40, c: 40 }, deal: hand1({ ...deal4, hole: { a: [10, 10], b: [1, 2], c: [1, 4] } }) }));
+  ({ m, clock } = setup({ target: 75, n: 3, chips: { a: 74, b: 40, c: 40 }, deal: hand1({ ...deal4, hole: { a: [10, 10], b: [1, 2], c: [1, 4] } }) }));
   act(m, 'a', { type: 'bet', amount: 1 });
   act(m, 'b', { type: 'match' });
   act(m, 'c', { type: 'match' });
@@ -499,7 +544,7 @@ test('default split: zeros first (clockwise from the safe player), ties for lowe
 test('several safe at once: highest stack first; a player pushed to T by surplus is safe in the same check', () => {
   // a 70 and b 68 tie the showdown and split 40: a 80, b 78. a goes first.
   const deal = { starter: 'c', hole: { a: [10, 10], b: [10, 10], c: [1, 2], d: [1, 4] }, board: [3, 5, 8, 9] };
-  const { m, clock } = setup({ n: 4, chips: { a: 70, b: 68, c: 40, d: 40 }, deal: hand1(deal) });
+  const { m, clock } = setup({ target: 75, n: 4, chips: { a: 70, b: 68, c: 40, d: 40 }, deal: hand1(deal) });
   act(m, 'c', { type: 'bet', amount: 9 });
   for (const id of ['d', 'a', 'b']) act(m, id, { type: 'match' });
   checkDown(m);
@@ -525,7 +570,7 @@ test('several safe at once: highest stack first; a player pushed to T by surplus
 
 test('equal stacks reaching T together: the first clockwise from the starting player goes first', () => {
   const deal = { starter: 'b', hole: { a: [10, 10], b: [10, 10], c: [1, 2], d: [1, 4] }, board: [3, 5, 8, 9] };
-  const { m } = setup({ n: 4, chips: { a: 70, b: 70, c: 40, d: 40 }, deal: hand1(deal) });
+  const { m } = setup({ target: 75, n: 4, chips: { a: 70, b: 70, c: 40, d: 40 }, deal: hand1(deal) });
   act(m, 'b', { type: 'bet', amount: 9 });
   for (const id of ['c', 'd', 'a']) act(m, id, { type: 'match' });
   checkDown(m);
@@ -537,7 +582,7 @@ test('equal stacks reaching T together: the first clockwise from the starting pl
 test('pushed to T by surplus: safe in the same check; one player left: surplus goes to them at once', () => {
   // a 74 bets, b folds, c matches: a 85 → gives b 6 → b 75 → safe, surplus 0; c is last: game over.
   const deal = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4] }, board: [3, 5, 8, 9] };
-  const { m, clock } = setup({ n: 3, chips: { a: 74, b: 70, c: 36 }, deal: hand1(deal) });
+  const { m, clock } = setup({ target: 75, n: 3, chips: { a: 74, b: 70, c: 36 }, deal: hand1(deal) });
   act(m, 'a', { type: 'bet', amount: 9 });
   act(m, 'b', { type: 'fold' });
   act(m, 'c', { type: 'match' });
@@ -574,8 +619,9 @@ test('surplus with a single player left goes to them without waiting', () => {
   passAll(m);
   const v = pub(m);
   assert.equal(v.hud.phase, 'showdown');
-  assert.deepEqual(v.hand.events, [{ type: 'safe', id: 'a', chips: 120, surplus: 45, gifts: { b: 45 } }]);
-  assert.equal(chipsOf(m, 'b'), 45);
+  // The real 2-player target, 100: a has all 120 chips, so 20 go to b.
+  assert.deepEqual(v.hand.events, [{ type: 'safe', id: 'a', chips: 120, surplus: 20, gifts: { b: 20 } }]);
+  assert.equal(chipsOf(m, 'b'), 20);
   m.dispose();
 });
 
@@ -692,7 +738,7 @@ test("presence 'away': every decision they owe resolves at once, now and later, 
 
 test("presence 'away' for the safe player: the default split at once", () => {
   const deal = { starter: 'a', hole: { a: [10, 10], b: [1, 2], c: [1, 4] }, board: [3, 5, 8, 9] };
-  const { m, clock } = setup({ n: 3, chips: { a: 74, b: 50, c: 56 }, deal: hand1(deal) });
+  const { m, clock } = setup({ target: 75, n: 3, chips: { a: 74, b: 50, c: 56 }, deal: hand1(deal) });
   checkDown(m);
   passAll(m);
   assert.equal(phase(m), 'safety');
@@ -785,7 +831,7 @@ test('hud: phases, labels, absolute deadlines, actor and yourTurn; every phase h
     m.dispose();
   }
   for (const p of seen) assert.ok(p in rules.phaseToTab, `phase ${p} maps to a rulebook tab`);
-  for (const p of ['betting-1', 'betting-2', 'calls', 'safety', 'showdown', 'over']) assert.ok(seen.has(p), `saw ${p}`);
+  for (const p of ['betting-1', 'betting-2', 'betting-3', 'calls', 'safety', 'showdown', 'over']) assert.ok(seen.has(p), `saw ${p}`);
 });
 
 test('chips are conserved: at every hand start, the table holds 60N - T x safe players', () => {

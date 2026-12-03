@@ -4,10 +4,10 @@
 
 export default {
   intro: {
-    goal: 'Reach the target chip count to finish safe. The last player who is not safe loses.',
+    goal: 'Reach the target chip count to finish safe. Run out of chips and you are bust.',
     bullets: [
       'You get 2 hole cards and share 4 board cards. Your hand is the best 5 of your 6.',
-      'Bet over two rounds as the board cards come out.',
+      'The board cards come out 2, then 1, then 1, with a round of betting after each.',
       'Before the showdown, everyone may call out one hand, like “8 straight”. A hand that matches a call drops to the bottom.',
       'The best hand nobody called takes the pot.',
       'Reach the target and you are safe: you leave the table and give your extra chips away.',
@@ -22,7 +22,7 @@ export default {
         {
           heading: 'Goal',
           body: [
-            'Win chips until you reach the **target** and finish safe. Safe players leave the table in the order they got there; the last player who is not safe loses.',
+            'Win chips until you reach the **target** and finish safe. Safe players leave the table in the order they got there and rank first; players who run out of chips are bust and rank last.',
             'Every player plays for themselves. There are no teams.',
           ],
         },
@@ -45,17 +45,14 @@ export default {
         },
         {
           heading: 'The target',
-          body: [
-            'The target is set by the number of players at the start and never changes.',
-            'With 6 or more players it is 60 × players ÷ (players − 1), rounded down, minus 2, because 75 would be out of reach for everyone at a bigger table.',
-          ],
+          body: 'The target is set by the number of players at the start and never changes. It is a little lower at bigger tables.',
           table: {
             head: ['Players', 'Target'],
             rows: [
-              ['2 to 5', '75'],
-              ['6', '70'],
-              ['7', '68'],
-              ['8', '66'],
+              ['2 to 5', '100'],
+              ['6', '95'],
+              ['7', '93'],
+              ['8', '91'],
             ],
           },
         },
@@ -74,7 +71,7 @@ export default {
         },
         {
           heading: 'Betting',
-          body: 'The starting player acts first, then play goes clockwise. Betting round 2 starts with the starting player again, or with the next player clockwise who is still in if they folded.',
+          body: 'The starting player acts first, then play goes clockwise. Betting rounds 2 and 3 start with the starting player again, or with the next player clockwise who is still in if they folded.',
         },
         {
           heading: 'Calls',
@@ -92,8 +89,10 @@ export default {
             '**Hole cards.** Everyone gets 2 cards that only they can see.',
             '**Board.** 2 board cards are turned face up. The board is shared by everyone.',
             '**Betting round 1.**',
-            '**Board.** 2 more board cards are turned up, 4 in all.',
+            '**Board.** A third board card is turned up.',
             '**Betting round 2.**',
+            '**Board.** The fourth and last board card is turned up.',
+            '**Betting round 3.**',
             '**Calls.**',
             '**Showdown.** The hole cards of everyone still in are shown (folded hands stay hidden) and the pot is paid out.',
             '**Safety check.**',
@@ -102,7 +101,7 @@ export default {
         {
           id: 'everyone-else-folds',
           heading: 'When everyone else folds',
-          body: 'If all players but one fold, the last player in takes the pot at once without showing their cards. Steps 5 to 8 are skipped; the safety check still happens.',
+          body: 'If all players but one fold, the last player in takes the pot at once without showing their cards. Board cards still face down stay down, and the rest of the betting, the calls and the showdown are skipped; the safety check still happens.',
         },
         {
           heading: 'Between hands',
@@ -224,7 +223,7 @@ export default {
         {
           id: 'end-of-a-betting-round',
           heading: 'End of a betting round',
-          body: 'A betting round ends when every player still in has checked or matched the highest bet. If everyone still in has already put in the cap, the round is skipped.',
+          body: 'A betting round ends when every player still in has checked or matched the highest bet. If everyone still in has already put in the cap, the round is skipped; the board cards are still turned up.',
         },
         {
           heading: 'Call and pass',
@@ -252,7 +251,7 @@ export default {
           id: 'getting-safe',
           heading: 'Getting safe',
           body: 'After the payout, any player with the target or more is **safe**. They leave the table, target-many chips are removed from play, and they must give away all the rest (the surplus) to players still at the table.',
-          example: 'The target is 75. Ana wins a pot and has 83. She is safe: 75 chips leave play and she gives away the other 8, say 5 to Bo and 3 to Cy.',
+          example: 'The target is 100. Ana wins a pot and has 108. She is safe: 100 chips leave play and she gives away the other 8, say 5 to Bo and 3 to Cy.',
         },
       ],
     },
@@ -290,7 +289,7 @@ export default {
             head: ['Decision', 'Time', 'If time runs out'],
             rows: [
               ['Betting', '30 s', 'Check if you can, otherwise fold.'],
-              ['Call', '20 s', 'Pass.'],
+              ['Call', '30 s', 'Pass.'],
               ['Give away surplus', '20 s', 'Spread evenly; the chips left over go to the lowest stack (equal stacks: the first clockwise from the safe player). If there are fewer chips than players, players at 0 get 1 each first, clockwise from the safe player.'],
             ],
           },
@@ -339,6 +338,7 @@ export default {
     lobby: 'overview',
     'betting-1': 'actions',
     'betting-2': 'actions',
+    'betting-3': 'actions',
     calls: 'calls',
     safety: 'scoring/getting-safe',
     showdown: 'scoring',

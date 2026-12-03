@@ -1,12 +1,13 @@
 // Called Shot engine (games/README.md has the interface).
 //
 // A 40-card deck (1 to 10, four of each). Everyone starts with 60 chips and plays to reach the
-// target T (75 with 2–5 players, floor(60N / (N - 1)) - 2 with 6 or more), set from the player
+// target T (100 with 2–5 players, floor(60N / (N - 1)) + 23 with 6 or more), set from the player
 // count at the start. Each hand:
-//   1. ante 1 each, fresh shuffled deck      5. 2 more board cards (4 in all)
-//   2. 2 hole cards each                     6. betting round 2
-//   3. 2 board cards                         7. calls: one call (type + name number) or pass each
-//   4. betting round 1                       8. showdown and payout, 9. safety check
+//   1. ante 1 each, fresh shuffled deck      6. betting round 2
+//   2. 2 hole cards each                     7. the fourth and last board card
+//   3. 2 board cards                         8. betting round 3
+//   4. betting round 1                       9. calls: one call (type + name number) or pass each
+//   5. a third board card                   10. showdown and payout, 11. safety check
 // Betting: check / bet / match / raise / fold ("match" is what poker calls a call; "call" here
 // is the hand-naming move). Min bet 1, min raise = the previous bet or raise this round, and
 // nobody commits more in a hand (ante included) than the smallest stack at the start of it.
@@ -16,7 +17,8 @@
 // Assumptions (also in rules.js, where players can read them):
 // - Raising to exactly the cap is always allowed, even when it is less than a full raise.
 // - A betting round where everyone still in has already put in the cap is skipped.
-// - Round 2 and the calls start with the starting player, or the next player still in.
+// - Rounds 2 and 3 and the calls start with the starting player, or the next player still in.
+// - A skipped betting round still turns its board card, so a showdown always has all 4.
 // - Folding is allowed even when checking is.
 // - Hole cards are shown at a showdown for the players in it; folded hands are never shown.
 // - Equal stacks reaching T together: the first clockwise from the starting player goes first.
@@ -30,13 +32,16 @@ import { bestHand, compareHands, isCallable, hits, handLabel, VALUES, COPIES } f
 
 export const START_CHIPS = 60;
 export const ACTION_MS = 30_000; // a betting decision
-export const CALL_MS = 20_000; // a call or pass
+export const CALL_MS = 30_000; // a call or pass
 export const SPLIT_MS = 20_000; // a safe player's surplus split
 export const SHOWDOWN_MS = 7_000; // the showdown stays up this long before the next hand
 export const FOLDED_MS = 4_000; // a hand won because everyone else folded
+/** Board cards face up in betting rounds 1, 2 and 3: 2, then 1 more, then the last. */
+export const SHOWN = [2, 3, 4];
+const ROUNDS = SHOWN.length;
 
-/** The target for a table of `n` players at the start. */
-export const targetFor = (n) => (n <= 5 ? 75 : Math.floor((60 * n) / (n - 1)) - 2);
+/** The target for a table of `n` players at the start: 100 for 2–5, then 95, 93 and 91 for 6, 7 and 8. */
+export const targetFor = (n) => (n <= 5 ? 100 : Math.floor((60 * n) / (n - 1)) + 23);
 
 const OK = Object.freeze({ ok: true });
 const no = (error) => ({ ok: false, error });
@@ -51,11 +56,12 @@ const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
  * @param {(hand: number, ids: string[]) => ({ starter?, hole?, board? } | null)} [o.rig] tests only:
  *   fix the starting player of hand 1 and some cards ({ hole: { id: [a, b] }, board: [a, b, c, d] }).
  * @param {Record<string, number>} [o.chips] tests only: starting stacks.
+ * @param {number} [o.target] tests only: the target, in place of targetFor(player count).
  */
-export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null, chips = null }) {
+export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null, chips = null, target = null }) {
   const order = seats.map((s) => s.id); // clockwise
   const names = new Map(seats.map((s) => [s.id, s.name]));
-  const T = targetFor(order.length);
+  const T = target ?? targetFor(order.length);
   const P = new Map(
     order.map((id) => [
       id,
@@ -66,7 +72,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null
   let handNo = 0;
   let starter = null;
   let hand = null;
-  let phase = 'betting-1'; // betting-1 | betting-2 | calls | safety | showdown | over
+  let phase = 'betting-1'; // betting-1 | betting-2 | betting-3 | calls | safety | showdown | over
   let split = null; // { id, surplus, recipients, event } while a safe player gives away surplus
   let last = null; // the previous hand, summed up
   let over = false;
@@ -89,7 +95,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null
   const inHand = (id) => !!hand && hand.dealt.has(id) && !hand.folded.has(id);
   const live = () => from(hand.starter).filter(inHand);
   const pot = () => [...hand.commit.values()].reduce((a, b) => a + b, 0);
-  const betting = () => phase === 'betting-1' || phase === 'betting-2';
+  const betting = () => phase.startsWith('betting-');
 
   // ---- timers -------------------------------------------------------------------------------
 
@@ -191,7 +197,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null
 
   function openRound(r) {
     hand.round = r;
-    hand.shown = r === 1 ? 2 : 4;
+    hand.shown = SHOWN[r - 1];
     phase = `betting-${r}`;
     hand.base = hand.commit.get(live()[0]);
     hand.high = hand.base;
@@ -256,7 +262,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null
 
   function closeRound() {
     hand.toAct = null;
-    if (hand.round === 1) openRound(2);
+    if (hand.round < ROUNDS) openRound(hand.round + 1);
     else openCalls();
   }
 
@@ -477,8 +483,7 @@ export function createMatch({ seats, clock, rng, onChange = () => {}, rig = null
 
   function hudLabel() {
     if (over) return 'Main Match over';
-    if (phase === 'betting-1') return 'Betting round 1';
-    if (phase === 'betting-2') return 'Betting round 2';
+    if (betting()) return `Betting round ${hand.round}`;
     if (phase === 'calls') return 'Calls';
     if (phase === 'safety') return `${name(split.id)} is safe`;
     return hand.result?.kind === 'fold' ? 'Everyone else folded' : 'Showdown';

@@ -1101,9 +1101,11 @@
 .g-called-shot .cs-ledger .cs-button {
   flex: none;
 }
-/* the second line starts under the name (the seat number's width and the row's gap) */
+/* the second line starts under the name (the seat number's width and the row's gap); it never
+   grows past the row, so every gauge stays in one column */
 .g-called-shot .cs-p-sub {
   flex: 0 0 calc(100% - 32px);
+  min-width: 0;
   margin-left: 32px;
   display: flex;
   align-items: center;
@@ -1193,9 +1195,9 @@
     .g-called-shot .cs-side {
       gap: 12px;
     }
-    /* the sight */
+    /* the sight: plates small enough that the pot, with a 3-digit target, stays inside the table */
     .g-called-shot .cs-scope {
-      --plate-h: clamp(56px, min(100cqh - 52px, (100cqw - 200px) * 0.35), 132px);
+      --plate-h: clamp(56px, min(100cqh - 52px, (100cqw - 232px) * 0.35), 132px);
       grid-template-columns: minmax(12px, 1fr) auto minmax(12px, 1fr) auto;
     }
     .g-called-shot .cs-frame {
@@ -1213,12 +1215,14 @@
       gap: 10px;
       padding-left: 6px;
     }
-    /* the ledger: a shorter gauge and smaller calls, so a long call still clears the gauge */
+    /* the ledger: a shorter gauge and smaller calls, so a long call still clears the gauge; the
+       number keeps room for 3 digits (100 to the target at 0 chips) */
+    .g-called-shot .cs-p-sub {
+      gap: 8px;
+    }
     .g-called-shot .cs-gauge {
       width: 72px;
-    }
-    .g-called-shot .cs-gauge-n {
-      width: 18px;
+      gap: 6px;
     }
     .g-called-shot .cs-status .cs-target {
       font-size: 11px;
